@@ -728,4 +728,8 @@ Still blocking TestFlight (user/ops):
   and the `--distribute` DMG path has no provisioning-profile assertion.
 
 Verification after the fixes: iOS build, iPhone iCloud opt-in screen, iOS
-`-iostest` ALL IOS CHECKS PASSED, macOS build + `-selftest` 182. DMG pending.
+`-iostest` ALL IOS CHECKS PASSED, macOS build + `-selftest` 182, audit
+`--require-dmg` **7 passed / 0 failures**. DMG:
+`build/Montra-1.0-icloud-optin.dmg` (12.2 MB, ad-hoc local QA; its unsigned
+entitlements keep sync off, so use a signed Xcode/TestFlight build for a real
+CloudKit test).

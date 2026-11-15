@@ -733,3 +733,19 @@ Verification after the fixes: iOS build, iPhone iCloud opt-in screen, iOS
 `build/Montra-1.0-icloud-optin.dmg` (12.2 MB, ad-hoc local QA; its unsigned
 entitlements keep sync off, so use a signed Xcode/TestFlight build for a real
 CloudKit test).
+
+### 2026-11-15 — notarized Mac release
+
+- Built `build/Montra-1.0-mac-all-notarized.dmg` (12.3 MB) with Developer ID +
+  the **Montra Developer ID** profile.
+- Verified inside the mounted DMG: `aps-environment = production`, iCloud
+  container `iCloud.app.finance.montra`, Production CloudKit environment, no
+  `get-task-allow`, Gatekeeper `accepted` / `Notarized Developer ID`; notary
+  submission `Accepted`, ticket stapled.
+- `-selftest` 182 checks, macOS snapshots rendered 49 screens, audit
+  `--require-dmg` **7 passed / 0 failures**.
+- `Scripts/make-dmg.sh` now accepts `MONTRA_PROVISIONING_PROFILE` for the
+  `--distribute` path; without it iCloud entitlements cannot be preserved.
+- Local data and all macOS features work. iCloud sync remains opt-in and off by
+  default; enabling it needs the Production CloudKit schema, and the known
+  period-rule/seed races are still open before external testers/TestFlight.

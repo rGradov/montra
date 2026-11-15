@@ -229,6 +229,20 @@ xcrun simctl launch booted app.finance.montra
 `CODE_SIGNING_ALLOWED=NO` is for local simulator builds without a provisioning
 profile. Device and App Store builds use normal signing.
 
+### Notarized Mac build
+
+The Mac release uses Developer ID plus the `Montra Developer ID` profile, which
+carries iCloud Production and APS Production. Pass the profile explicitly:
+
+```bash
+MONTRA_PROVISIONING_PROFILE="Montra Developer ID" \
+  Scripts/make-dmg.sh mac-all --distribute
+```
+
+The script builds Release, runs `-selftest`, signs with Developer ID, notarizes
+and staples the DMG. Without the profile the iCloud entitlement is stripped and
+the app stays local.
+
 ### TestFlight
 
 A TestFlight build needs distribution signing, which is not part of a normal

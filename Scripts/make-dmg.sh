@@ -6,6 +6,8 @@
 #   Scripts/make-dmg.sh <tag> [--open] [--distribute]
 #
 # For a local QA image without a Developer ID provisioning profile, set
+# MONTRA_PROVISIONING_PROFILE: explicit profile for --distribute; needed when
+# the app uses iCloud/APS entitlements (for example "Montra Developer ID").
 # MONTRA_LOCAL_SIGN=1: the app is built unsigned and ad-hoc signed before the
 # image is created. The default path keeps the normal signing behaviour.
 #
@@ -106,6 +108,9 @@ if [[ "$distribute" == "1" ]]; then
         "CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO"
         "OTHER_CODE_SIGN_FLAGS=--timestamp"
     )
+    if [[ -n "${MONTRA_PROVISIONING_PROFILE:-}" ]]; then
+        build_flags+=("PROVISIONING_PROFILE_SPECIFIER=$MONTRA_PROVISIONING_PROFILE")
+    fi
 fi
 app="$derived/Build/Products/Release/Montra.app"
 

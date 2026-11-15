@@ -18,6 +18,10 @@ the simulator and unsigned/ad-hoc builds deliberately stay local.
 - `SyncService` checks `CKContainer.accountStatus`; `ICloudSheet` shows
   checking/iCloud available/unavailable/off and says that app settings and the
   period rule are not synced. Foregrounding or `CKAccountChanged` retries.
+- The notarized Mac release uses the **Montra Developer ID** profile with
+  `aps-environment = production`, iCloud container `iCloud.app.finance.montra`
+  and the Production CloudKit environment. Build it with
+  `MONTRA_PROVISIONING_PROFILE="Montra Developer ID" Scripts/make-dmg.sh <tag> --distribute`.
 - Still required before TestFlight: App Store provisioning profile with iCloud
   + Push, CloudKit schema deployed to **production**, and a two-device check.
   Settings KVS is not implemented.

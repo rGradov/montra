@@ -69,8 +69,12 @@ bar is built from `GlassEffectContainer` and `glassEffect` because iPadOS has no
 system bottom tab bar; iPhone uses the native `TabView`.
 
 The Local API, MCP bridge, Touch Bar and Spotlight integration remain macOS
-features. iCloud sync is still the documented configuration change, not enabled
-in the app.
+features. iCloud sync is **opt-in**: Settings → iCloud → **Sync with iCloud** is
+off by default. After enabling it and relaunching, a signed device/TestFlight
+build with the iCloud entitlement uses CloudKit; simulator and unsigned/ad-hoc
+builds stay local. App settings (appearance, currency, period rule) are not
+synced yet, and the CloudKit production schema and App Store profile are still
+deployment steps.
 
 ## Onboarding
 
@@ -180,8 +184,11 @@ checks, and edge cases.
   All, Expenses, Income, Missed, and Upcoming filters.
 - **Animated lists.** New transactions slide into place with a brief highlight.
   Amounts and counts animate digit changes.
-- **iCloud groundwork.** Montra includes CloudKit-compatible models, repositories,
-  `SyncService`, and setup instructions. Sync is currently disabled.
+- **iCloud sync (opt-in).** Off by default. Turn on **Settings → iCloud → Sync
+  with iCloud** and relaunch; a signed build then uses a CloudKit-backed
+  SwiftData store and falls back to the local store when the container is
+  unavailable. Accounts, operations, categories and periods sync; app settings
+  do not yet. The simulator and unsigned builds stay local by design.
 
 ## Backups
 

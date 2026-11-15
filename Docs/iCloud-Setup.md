@@ -1,6 +1,28 @@
 # Setting up iCloud
 
-Montra has the prerequisites for iCloud sync. Follow these steps to enable it.
+Montra has a CloudKit-backed store. Signed device/TestFlight builds use it;
+the simulator and unsigned/ad-hoc builds deliberately stay local.
+
+## Current implementation (November 15, 2026)
+
+- Sync is **opt-in** (`montra.icloudSyncEnabled`, default `false`). The iCloud
+  sheet has a **Sync with iCloud** toggle and says a relaunch is required.
+- With the opt-in on, `ModelContainerFactory` opens
+  `.private(SyncService.containerIdentifier)` when the build has the iCloud
+  entitlement. It checks `SecTask` on macOS, uses `false` in the iOS simulator
+  and `true` on iOS devices. If CloudKit cannot open, it tries the existing
+  local store; if that also fails it currently falls back to memory (known
+  P1 — make the failure loud before shipping).
+- iOS builds carry `aps-environment` (`development` in Debug, `production` in
+  Release) and `UIBackgroundModes = remote-notification` from `Montra/Info.plist`.
+- `SyncService` checks `CKContainer.accountStatus`; `ICloudSheet` shows
+  checking/iCloud available/unavailable/off and says that app settings and the
+  period rule are not synced. Foregrounding or `CKAccountChanged` retries.
+- Still required before TestFlight: App Store provisioning profile with iCloud
+  + Push, CloudKit schema deployed to **production**, and a two-device check.
+  Settings KVS is not implemented.
+
+Follow these steps to finish the deployment.
 
 ## Existing setup
 
@@ -35,30 +57,22 @@ Montra has the prerequisites for iCloud sync. Follow these steps to enable it.
    background mode. The port leaves sync disabled, so it ships without that
    background mode.
 
-   ```bash
-   cp Docs/Montra.entitlements Montra/Montra.entitlements
-   ```
+   Do **not** copy `Docs/Montra.entitlements` over
+   `Montra/Montra-iOS.entitlements`: the iOS file is tracked and carries
+   `aps-environment`. Configure the macOS and iOS entitlements separately in
+   Xcode. The macOS template is local and does not include the iOS APS key.
 
-3. In `ModelContainerFactory.make()` in `Montra/App/MontraApp.swift`, replace
-   `cloudKitDatabase: .none` with the following. This is the only code change
-   required to enable sync.
-
-   ```swift
-   cloudKitDatabase: .private(SyncService.containerIdentifier)
-   ```
+3. `ModelContainerFactory` already selects
+   `.private(SyncService.containerIdentifier)` for signed builds with the
+   entitlement **and the opt-in on**. No further code edit is needed.
 
 4. Run the app with the container enabled on a Mac and on an iPhone/iPad signed
    into the same Apple ID. SwiftData creates records in the development
    environment. Inspect them in **CloudKit Console → Database**, then deploy the
    schema to production before distributing the build.
-5. To replace the default `.notConfigured` status with live status, pass a
-   provider. A `CloudKitProvider: SyncProvider` can use an
-   `NSPersistentCloudKitContainer`-style setup to track status and retries for
-   the SwiftData container already configured for CloudKit.
-
-   ```swift
-   await SyncService.shared.start(provider: CloudKitProvider())
-   ```
+5. `CloudKitProvider` already reports the account status and the sheet retries
+   it when opened. It does not prove that the last record synced: treat
+   "connected" as "iCloud account available".
 
 6. Create a transaction on the Mac and check for it on the iPhone/iPad (and
    vice versa) using the same Apple ID. If it does not appear, verify that both devices use the
@@ -71,4 +85,18 @@ Montra has the prerequisites for iCloud sync. Follow these steps to enable it.
 - Transfers and conflict merging have no custom sync handling. Concurrent
   edits follow SwiftData's last-write-wins behavior.
 - Each device seeds demo data independently. Clear the demo data on one device
-  when enabling sync.
+  when enabling sync. A new device can race the first CloudKit import and create
+  duplicate starter categories/periods; this is a known P1 to fix before
+  TestFlight (deterministic seed marker or wait for the first import).
+- The period rule is local while `Period` rows sync; until the rule moves to
+  KVS, two devices with different rules can hold overlapping/mixed periods and
+  `regenerate` can delete/recreate the other device's rows. This is a known P1.
+- If both the CloudKit store and the local store fail, the current code still
+  falls back to an in-memory container; make this a visible recovery screen
+  before shipping.
+- Settings use `UserDefaults` and are **not** synced. Enabling key-value sync
+  needs `NSUbiquitousKeyValueStore`, a KVS entitlement and a migration for
+  existing per-device settings.
+- Simulator and unsigned/ad-hoc builds are local by design; only a signed
+  device, TestFlight or Mac build with the iCloud entitlement exercises
+  CloudKit.

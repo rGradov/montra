@@ -1,6 +1,6 @@
 # Montra feature inventory and test plan
 
-As of **November 9, 2026**. The code in `Montra/` is the source of truth.
+As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
 > Automated coverage includes **182 checks** in `-selftest` and full screen
@@ -20,6 +20,7 @@ Each area has IDs, checks, expected outcomes, and negative or edge cases.
 | `PER` | Financial periods |
 | `PLN` | Recurring payments |
 | `SET` | Settings, rates, API, iCloud, CSV, backups |
+| `SYN` | iCloud/CloudKit sync |
 | `DEL` | Deletion and confirmations |
 | `DAT` | SwiftData, migrations, persistence |
 | `API` | Local HTTP API |
@@ -227,7 +228,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-04 | Financial period | Mode, payday, length, Periods link, regeneration, and persistence | ui/unit |
 | SET-05 | Rates | National Bank of Belarus or fallback source, table, Refresh, updated state, error, six-hour cache, and disabled control during refresh | ui/unit |
 | SET-06 | Local API | On and off, unavailable before onboarding, 127.0.0.1 and port, copy token, allowDelete, and persistence | ui/integration |
-| SET-07 | iCloud | Disconnected status and instructions sheet. Data stays local and sync is inactive | ui/manual |
+| SET-07 | iCloud | Sheet reflects the real state: iCloud available, checking, unavailable or off. Sync is opt-in (off by default); the toggle is device-local and a relaunch applies it. It names the container and says settings/period rule are not synced. Signed builds use CloudKit only after opt-in; simulator and unsigned/ad-hoc builds stay local | ui/manual |
 | SET-08 | CSV | Export all recorded transactions. Header, `;` delimiter, BOM, CRLF, escaping, date sort, cancellation and error, and plans excluded | unit/ui |
 | SET-09 | Delete All Data | See ONB-07. Check alert text, immediate onboarding, and resulting category, period, plan, account, and transaction state | ui/persistence |
 | SET-10 | About in Settings | Static version and storage rows | ui |
@@ -467,3 +468,19 @@ Start `LocalHTTPServer` in API tests and check HTTP status and JSON, including
 the token and onboarding gate. Compare PNGs from `-snapshot` against baselines.
 Check static header and dimensions. Video and frame-by-frame animation checks
 are optional. Copy the store before destructive tests and restore it afterward.
+
+## 10. iCloud sync
+
+Sync is opt-in and off by default. A signed device/TestFlight build uses
+CloudKit only after **Sync with iCloud** is enabled and the app is relaunched;
+the iCloud entitlement is required. Simulator and unsigned/ad-hoc builds
+deliberately stay local. The CloudKit production schema, App Store profile,
+period-rule sync and settings KVS are still open.
+
+| ID | Check | Type | Priority |
+|---|---|---|---|
+| `SYN-01` | With the opt-in on, a normal signed container opens with `.private(SyncService.containerIdentifier)`; with it off, `inMemory`, simulator and unsigned paths use `.none`. A CloudKit init failure tries the existing local store; if that also fails it currently falls back to memory (known P1) | integration | P0 |
+| `SYN-02` | iOS carries `aps-environment` from the build (`development` in Debug, `production` in Release) and `UIBackgroundModes = remote-notification`; the macOS plist does not get the iOS background key | unit/integration | P0 |
+| `SYN-03` | Settings → iCloud shows checking/iCloud available/unavailable/off, the sidebar shows the same connected state, and "available" means the account exists — not that the last record landed. Foregrounding or an account change retries | ui | P1 |
+| `SYN-04` | Two devices under one Apple ID receive an account, an operation and a category after opt-in; a device with no iCloud account stays local and reports unavailable; the CloudKit schema is deployed to production before TestFlight | manual | P0 |
+| `SYN-05` | The opt-in is off on first launch, persists per device, and shows a relaunch hint after changing; onboarding/About never promise local-only data while sync is on | ui | P1 |

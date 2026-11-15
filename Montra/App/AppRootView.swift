@@ -1,9 +1,11 @@
+import CloudKit
 import SwiftData
 import SwiftUI
 
 struct AppRootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
 
@@ -14,6 +16,7 @@ struct AppRootView: View {
 
     @StateObject private var app: AppModel
     @StateObject private var headerHost = DetailHeaderHost()
+    @StateObject private var sync = SyncService.shared
     @State private var didBootstrap = false
     @State private var showsOnboarding: Bool
     @State private var showsOnboardingIntro: Bool
@@ -135,6 +138,13 @@ struct AppRootView: View {
         .focusedSceneValue(\.appModel, app)
         #endif
         .task {
+            if ModelContainerFactory.isUsingCloudKit {
+                await SyncService.shared.startIfNeeded(
+                    provider: CloudKitProvider(identifier: SyncService.containerIdentifier)
+                )
+            } else if ModelContainerFactory.cloudInitFailed {
+                SyncService.shared.markUnavailable()
+            }
             // The welcome flow creates the categories and the first account; a
             // launch that opens onboarding must not seed the full default set
             // behind it.
@@ -146,6 +156,13 @@ struct AppRootView: View {
             // toggling the setting later cannot make it appear retroactively.
             if reduceMotion { showsOnboardingIntro = false }
             await rates.refreshIfNeeded()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            refreshSyncStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+            refreshSyncStatus()
         }
         .onChange(of: settings.rule) { _, _ in
             PeriodService.regenerate(context: context, settings: settings)
@@ -191,6 +208,18 @@ struct AppRootView: View {
         }
     }
 
+    private func refreshSyncStatus() {
+        if ModelContainerFactory.isUsingCloudKit {
+            Task {
+                await SyncService.shared.startIfNeeded(
+                    provider: CloudKitProvider(identifier: SyncService.containerIdentifier)
+                )
+            }
+        } else if ModelContainerFactory.cloudInitFailed {
+            SyncService.shared.markUnavailable()
+        }
+    }
+
     @ViewBuilder
     private var appShell: some View {
         #if os(macOS)
@@ -199,7 +228,7 @@ struct AppRootView: View {
                 route: $app.route,
                 accounts: accounts,
                 categoryCount: categories.count,
-                iCloudConnected: false,
+                iCloudConnected: sync.isConnected,
                 hiddenAccountID: hiddenSidebarAccountID,
                 onNewAccount: { app.present(.newAccount(isSavings: false)) },
                 onNewSavingsAccount: { app.present(.newAccount(isSavings: true)) },

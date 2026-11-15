@@ -2,12 +2,14 @@ import SwiftUI
 
 struct ICloudSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var sync = SyncService.shared
+    @AppStorage("montra.icloudSyncEnabled") private var syncEnabled = false
 
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "common.icloud_sync"),
-                subtitle: String(localized: "sync.ready_to_set_up"),
+                subtitle: syncSubtitle,
                 onClose: { dismiss() }
             )
 
@@ -21,42 +23,41 @@ struct ICloudSheet: View {
                         valueRow(title: String(localized: "common.storage"), value: String(localized: "common.swiftdata"))
                     }
 
-                    #if os(macOS)
-                    VStack(alignment: .leading, spacing: AppStyle.Spacing.xSmall) {
-                        Text(String(localized: "common.whats_ready"))
-                            .font(AppStyle.Typography.metadataEmphasis)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .padding(.horizontal, AppStyle.Spacing.xxSmall)
-
-                        InsetCard {
-                            bullet(
-                                String(localized: "sync.all_accounts_transactions_categories_and")
-                            )
-                            InsetCardDivider()
-                            bullet(String(localized: "sync.writes_go_through_repositories_giving"))
-                            InsetCardDivider()
-                            bullet(String(localized: "sync.app_settings_are_stored_separately"))
+                    InsetCard {
+                        HStack(alignment: .center, spacing: AppStyle.Spacing.small) {
+                            VStack(alignment: .leading, spacing: AppStyle.Spacing.xxxSmall) {
+                                Text(String(localized: "sync.enable_title"))
+                                    .font(AppStyle.Typography.headline)
+                                Text(String(localized: "sync.enable_detail"))
+                                    .font(AppStyle.Typography.callout)
+                                    .foregroundStyle(AppColors.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: AppStyle.Spacing.small)
+                            Toggle("", isOn: $syncEnabled)
+                                .labelsHidden()
+                                .toggleStyle(.montraSwitch)
                         }
+                        .padding(.horizontal, AppStyle.Spacing.medium)
+                        .padding(.vertical, AppStyle.Spacing.small)
                     }
-                    #endif
 
-                    #if os(macOS)
-                    VStack(alignment: .leading, spacing: AppStyle.Spacing.xxSmall) {
-                        Text(String(localized: "sync.to_enable_sync"))
-                            .font(AppStyle.Typography.callout.weight(.semibold))
-                        Text(String(localized: "sync.setup_steps \(SyncService.containerIdentifier)"))
+                    if syncEnabled,
+                       ModelContainerFactory.cloudSyncAvailable,
+                       !ModelContainerFactory.isUsingCloudKit,
+                       !ModelContainerFactory.cloudInitFailed {
+                        Text(String(localized: "sync.relaunch_hint"))
                             .font(AppStyle.Typography.callout)
-                            .foregroundStyle(AppColors.textSecondary)
+                            .foregroundStyle(AppColors.statusCheckText)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, AppStyle.Spacing.xxSmall)
                     }
-                    .padding(.top, AppStyle.Spacing.xxSmall)
-                    #else
-                    Text(String(localized: "sync.not_connected_user_explanation"))
-                        .font(AppStyle.Typography.callout)
-                        .foregroundStyle(AppColors.textSecondary)
+
+                    Text(String(localized: "sync.settings_not_synced"))
+                        .font(AppStyle.Typography.metadata)
+                        .foregroundStyle(AppColors.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, AppStyle.Spacing.xxSmall)
-                    #endif
+                        .padding(.horizontal, AppStyle.Spacing.xxSmall)
                 }
                 .padding(.horizontal, AppStyle.Spacing.large)
                 .padding(.bottom, AppStyle.Spacing.medium)
@@ -78,26 +79,57 @@ struct ICloudSheet: View {
         }
         .sheetContentFrame(width: 470, height: 580)
         .background(AppColors.surfaceBase)
+        .task {
+            guard ModelContainerFactory.isUsingCloudKit else { return }
+            await SyncService.shared.startIfNeeded(
+                provider: CloudKitProvider(identifier: SyncService.containerIdentifier)
+            )
+        }
+    }
+
+    private var syncSubtitle: String {
+        guard syncEnabled else { return String(localized: "sync.subtitle_disabled") }
+        guard ModelContainerFactory.cloudSyncAvailable else {
+            return String(localized: "sync.subtitle_unavailable")
+        }
+        switch sync.state {
+        case .ready: return String(localized: "sync.subtitle_connected")
+        case .syncing: return String(localized: "sync.subtitle_checking")
+        case .failed: return String(localized: "sync.subtitle_unavailable")
+        case .notConfigured: return String(localized: "sync.subtitle_pending")
+        }
+    }
+
+    private var syncDetail: String {
+        sync.isConnected
+            ? String(localized: "sync.detail_connected")
+            : String(localized: "sync.detail_local")
+    }
+
+    private var syncTone: AppBadge.Tone {
+        switch sync.state {
+        case .ready: .accent
+        case .syncing: .neutral
+        case .failed: .danger
+        case .notConfigured: .warning
+        }
     }
 
     private var statusRow: some View {
         HStack(spacing: AppStyle.Spacing.small) {
-            IconTile(symbol: "icloud.slash", color: AppColors.Chart.neutralTile)
+            IconTile(
+                symbol: sync.isConnected ? "icloud" : "icloud.slash",
+                color: sync.isConnected ? AppColors.accent : AppColors.Chart.neutralTile
+            )
             VStack(alignment: .leading, spacing: AppStyle.Spacing.xxxSmall) {
                 Text(String(localized: "common.icloud"))
                     .font(AppStyle.Typography.headline)
-                Group {
-                    #if os(iOS)
-                    Text(String(localized: "sync.your_data_stays_on_this_device"))
-                    #else
-                    Text(String(localized: "sync.your_data_stays_on_this"))
-                    #endif
-                }
-                .font(AppStyle.Typography.callout)
-                .foregroundStyle(AppColors.textSecondary)
+                Text(syncDetail)
+                    .font(AppStyle.Typography.callout)
+                    .foregroundStyle(AppColors.textSecondary)
             }
             Spacer(minLength: AppStyle.Spacing.small)
-            AppBadge(text: String(localized: "common.not_connected"), tone: .warning)
+            AppBadge(text: sync.state.title, tone: syncTone)
         }
         .padding(.horizontal, AppStyle.Spacing.medium)
         .padding(.vertical, AppStyle.Spacing.small)

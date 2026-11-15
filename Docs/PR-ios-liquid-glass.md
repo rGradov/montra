@@ -159,3 +159,29 @@ steps keep their step-level Skip so onboarding can finish without categories or
 a first expense.
 
 ![Onboarding intro](Docs/screenshots/ios-port/feedback-onboarding-intro.png)
+
+## iCloud sync (opt-in)
+
+Sync is now a real, opt-in CloudKit path:
+
+- **Off by default.** `Settings → iCloud → Sync with iCloud` is a device-local
+  opt-in; the app asks for a relaunch after changing it. Onboarding/About copy
+  explains that enabling it also stores data in the user's private iCloud.
+- **Container.** With the opt-in on and the entitlement present,
+  `ModelContainerFactory` uses `.private(SyncService.containerIdentifier)`;
+  simulator and unsigned/ad-hoc builds stay local. A CloudKit failure logs and
+  tries the existing local store; the memory last resort remains a known P1.
+- **Status.** `CloudKitProvider` checks the account; the sheet and Mac sidebar
+  show checking/iCloud available/unavailable/off. "iCloud available" does not
+  promise that a record has landed.
+- **Push/background.** iOS carries `aps-environment` (`development` Debug,
+  `production` Release) and `UIBackgroundModes = remote-notification`; an
+  `IOSAppDelegate` registers for remote notifications.
+- **Docs/critic.** `Docs/iCloud-Sync-Critic.md` returned **NOT READY**; the
+  fixed items and the remaining P0/P1 are recorded in `Progress.md`.
+
+![iCloud opt-in](Docs/screenshots/ios-port/feedback-icloud-optin.png)
+
+Still required before TestFlight: Production CloudKit schema, an App Store
+profile with iCloud + Push, distribution-signed entitlements, and fixes for the
+period-rule/seed races.

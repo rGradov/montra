@@ -11,9 +11,22 @@
 		A1B000000000000000000011 /* Montra.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Montra.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A39CF5F030A9B74800FD5CC0 /* Exceptions for "Montra" folder in "Montra" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A1B000000000000000000006 /* Montra */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A1B000000000000000000002 /* Montra */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A39CF5F030A9B74800FD5CC0 /* Exceptions for "Montra" folder in "Montra" target */,
+			);
 			path = Montra;
 			sourceTree = "<group>";
 		};
@@ -190,9 +203,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				APS_ENVIRONMENT = development;
 				CODE_SIGN_ENTITLEMENTS = Montra/Montra.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Montra/Montra-iOS.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Montra/Montra-iOS.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Montra/Montra-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Montra/Montra-iOS.entitlements";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -201,6 +215,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphoneos*]" = Montra/Info.plist;
+				"INFOPLIST_FILE[sdk=iphonesimulator*]" = Montra/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Montra;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -236,9 +252,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				APS_ENVIRONMENT = production;
 				CODE_SIGN_ENTITLEMENTS = Montra/Montra.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Montra/Montra-iOS.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Montra/Montra-iOS.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Montra/Montra-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Montra/Montra-iOS.entitlements";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -247,6 +264,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphoneos*]" = Montra/Info.plist;
+				"INFOPLIST_FILE[sdk=iphonesimulator*]" = Montra/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Montra;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";

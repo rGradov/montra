@@ -194,13 +194,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data stays on this Mac. You can enable iCloud sync later."
+            "value": "Your data is stored on this Mac. Turn on iCloud sync in Settings to keep it in your private iCloud too."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Данные остаются на этом Mac. Синхронизацию iCloud можно включить позже."
+            "value": "Данные хранятся на этом Mac. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud."
           }
         }
       }
@@ -4817,8 +4817,8 @@
     "onboarding.your_data_stays_on_this_device": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Your data stays on this device. You can enable iCloud later." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Данные остаются на этом устройстве. iCloud можно включить позже." } }
+        "en": { "stringUnit": { "state": "translated", "value": "Your data is stored on this device. Turn on iCloud sync in Settings to keep it in your private iCloud too." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Данные хранятся на этом устройстве. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud." } }
       }
     },
     "account.stays_out_of_overview": {
@@ -4847,6 +4847,90 @@
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Hidden accounts are excluded from the total, balance bar, and list. You can still open them from here." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Скрытые счета не попадают в итог, полосу и этот список. Открыть их можно здесь." } }
+      }
+    },
+    "sync.connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "iCloud available" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iCloud доступен" } }
+      }
+    },
+    "sync.subtitle_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "iCloud account is available." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Аккаунт iCloud доступен." } }
+      }
+    },
+    "sync.subtitle_checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checking iCloud…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверяем iCloud…" } }
+      }
+    },
+    "sync.subtitle_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "iCloud is unavailable. Your data stays on this device." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iCloud недоступен. Данные остаются на этом устройстве." } }
+      }
+    },
+    "sync.subtitle_disabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "iCloud sync is off. Your data stays on this device." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Синхронизация iCloud выключена. Данные остаются на этом устройстве." } }
+      }
+    },
+    "sync.detail_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Changes sync in the background." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Изменения синхронизируются в фоне." } }
+      }
+    },
+    "sync.detail_local": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Data is stored on this device only." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Данные хранятся только на этом устройстве." } }
+      }
+    },
+    "sync.settings_not_synced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "App settings (appearance, currency, period rule) are not synced yet; periods may differ between devices." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Настройки приложения (тема, валюта, правило периода) пока не синхронизируются; периоды могут отличаться на устройствах." } }
+      }
+    },
+    "sync.enable_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sync with iCloud" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Синхронизация с iCloud" } }
+      }
+    },
+    "sync.enable_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Accounts, operations, categories and periods are stored in your private iCloud. Changes sync between your devices." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Счета, операции, категории и периоды хранятся в вашем личном iCloud. Изменения синхронизируются между устройствами." } }
+      }
+    },
+    "sync.relaunch_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Quit and reopen Montra to apply this change." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Закройте и снова откройте Montra, чтобы применить изменение." } }
+      }
+    },
+    "sync.subtitle_pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Relaunch Montra to finish enabling iCloud sync." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Перезапустите Montra, чтобы завершить включение синхронизации iCloud." } }
       }
     },
     "common.edit": {
@@ -8552,13 +8636,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data stays on this Mac. You can enable iCloud later."
+            "value": "Your data is stored on this Mac. Turn on iCloud sync in Settings to keep it in your private iCloud too."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Данные остаются на этом Mac. iCloud можно включить позже."
+            "value": "Данные хранятся на этом Mac. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud."
           }
         }
       }
@@ -12160,13 +12244,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data stays on this device. You can enable iCloud sync later."
+            "value": "Your data is stored on this device. Turn on iCloud sync in Settings to keep it in your private iCloud too."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Данные остаются на этом устройстве. Синхронизацию iCloud можно включить позже."
+            "value": "Данные хранятся на этом устройстве. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud."
           }
         }
       }

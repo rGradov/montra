@@ -1,6 +1,13 @@
 import AppIntents
+import os
 import SwiftData
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+#if os(macOS)
+import Security
+#endif
 
 @main
 struct MontraApp: App {
@@ -13,6 +20,9 @@ struct MontraApp: App {
     @StateObject private var settings: SettingsStore
     @StateObject private var integration: LocalIntegration
     @StateObject private var rates: RateStore
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(IOSAppDelegate.self) private var appDelegate
+    #endif
 
     @MainActor
     init() {
@@ -288,25 +298,108 @@ private struct WindowConfigurator: NSViewRepresentable {
 #endif
 
 enum ModelContainerFactory {
+    private static let logger = Logger(subsystem: "app.finance.montra", category: "cloudkit")
     static let schema = Schema([Account.self, Category.self, Operation.self, Period.self, PlannedOperation.self])
 
+    /// False in the simulator and in unsigned/ad-hoc builds (no iCloud
+    /// entitlement). Signed device/TestFlight/Mac builds take the CloudKit path.
+    static var cloudSyncAvailable: Bool {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let value = SecTaskCopyValueForEntitlement(
+            task,
+            "com.apple.developer.icloud-container-identifiers" as CFString,
+            nil
+        )
+        return value != nil
+        #elseif os(iOS)
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        return true
+        #endif
+        #else
+        return false
+        #endif
+    }
+
+    /// Set by `make`; the status screen only claims "connected" when CloudKit
+    /// actually opened. A CloudKit failure falls back to the local store.
+    private(set) static var isUsingCloudKit = false
+    /// True when the build had an iCloud entitlement but CloudKit could not
+    /// open; the UI then says "unavailable" rather than "off for this build".
+    private(set) static var cloudInitFailed = false
+
     static func make(inMemory: Bool = false) -> ModelContainer {
-        // iCloud: switch `cloudKitDatabase` to `.private(SyncService.containerIdentifier)`
-        // once the container exists in the developer account and the entitlement is
-        // added. See Docs/iCloud-Setup.md. The models already satisfy CloudKit's rules.
+        let wantsCloud = !inMemory
+            && cloudSyncAvailable
+            && UserDefaults.standard.bool(forKey: SyncPreference.key)
         let configuration = ModelConfiguration(
             "Montra",
             schema: schema,
             isStoredInMemoryOnly: inMemory,
-            cloudKitDatabase: .none
+            cloudKitDatabase: wantsCloud ? .private(SyncService.containerIdentifier) : .none
         )
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            isUsingCloudKit = wantsCloud
+            cloudInitFailed = false
+            return container
         } catch {
-            // A corrupt store should not keep the app closed; fall back to memory and
-            // let the user reset from Settings.
+            // A missing/disabled iCloud container must not take the app down.
+            // Keep the local store; the iCloud sheet reports sync as unavailable.
+            if wantsCloud {
+                logger.error("CloudKit container failed: \(error.localizedDescription)")
+                let local = ModelConfiguration(
+                    "Montra",
+                    schema: schema,
+                    isStoredInMemoryOnly: false,
+                    cloudKitDatabase: .none
+                )
+                if let localContainer = try? ModelContainer(for: schema, configurations: [local]) {
+                    isUsingCloudKit = false
+                    cloudInitFailed = true
+                    logger.notice("Fell back to the local store after CloudKit failed.")
+                    return localContainer
+                }
+            }
+            isUsingCloudKit = false
+            cloudInitFailed = wantsCloud
+            logger.error("Local store failed too; using memory: \(error.localizedDescription)")
+            // A corrupt local store should not keep the app closed either; fall
+            // back to memory and let the user reset from Settings.
             assertionFailure(String(localized: "storage.open_error \(error.localizedDescription)"))
             return try! ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
         }
     }
 }
+
+#if os(iOS)
+/// CloudKit mirroring needs a device token for silent pushes. Registering does
+/// not ask for alert permission; SwiftData still owns the actual sync.
+final class IOSAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        Logger(subsystem: "app.finance.montra", category: "cloudkit")
+            .error("Remote notifications registration failed: \(error.localizedDescription)")
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        completionHandler(.newData)
+    }
+}
+#endif

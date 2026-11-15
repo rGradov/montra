@@ -1,4 +1,10 @@
+import CloudKit
 import Foundation
+
+/// Device-local opt-in. Sync is off until the person turns it on in Settings.
+enum SyncPreference {
+    static let key = "montra.icloudSyncEnabled"
+}
 
 /// The seam for iCloud. Montra writes everything through its repositories and
 /// keeps every model CloudKit-safe, so turning sync on is a configuration change
@@ -12,7 +18,7 @@ enum CloudSyncState: Equatable {
     var title: String {
         switch self {
         case .notConfigured: String(localized: "common.not_connected")
-        case .ready: String(localized: "common.done")
+        case .ready: String(localized: "sync.connected")
         case .syncing: String(localized: "common.syncing")
         case .failed: String(localized: "common.error")
         }
@@ -20,8 +26,8 @@ enum CloudSyncState: Equatable {
 
     var isConnected: Bool {
         switch self {
-        case .ready, .syncing: true
-        case .notConfigured, .failed: false
+        case .ready: true
+        case .syncing, .notConfigured, .failed: false
         }
     }
 }
@@ -46,8 +52,21 @@ final class SyncService: ObservableObject {
 
     private init() {}
 
-    /// Called if a future build ships the entitlement and a provider. With no
-    /// entitlement this reports the honest state instead of pretending.
+    private var didStart = false
+
+    /// Starts once. With no entitlement/provider the screen stays honest.
+    func startIfNeeded(provider: SyncProvider?) async {
+        let canRetry: Bool
+        if case .failed = state { canRetry = true } else { canRetry = !didStart }
+        guard canRetry else { return }
+        didStart = true
+        await start(provider: provider)
+    }
+
+    func markUnavailable() {
+        state = .failed("CloudKit container is unavailable.")
+    }
+
     func start(provider: SyncProvider?) async {
         guard let provider else {
             state = .notConfigured
@@ -61,4 +80,24 @@ final class SyncService: ObservableObject {
             state = .failed(error.localizedDescription)
         }
     }
+}
+
+/// Checks the real iCloud account. SwiftData owns the record sync; this provider
+/// only replaces the old fake status so Settings can say connected/unavailable.
+struct CloudKitProvider: SyncProvider {
+    let identifier: String
+
+    func start() async throws {
+        let container = CKContainer(identifier: identifier)
+        let status = try await container.accountStatus()
+        guard status == .available else {
+            throw NSError(
+                domain: "Montra.CloudKit",
+                code: Int(status.rawValue),
+                userInfo: [NSLocalizedDescriptionKey: "iCloud account is not available."]
+            )
+        }
+    }
+
+    func stop() {}
 }

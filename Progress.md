@@ -667,3 +667,65 @@ User feedback on the iPhone sheets, Analytics calendar and iPad bar.
 - Evidence: `Docs/screenshots/ios-port/feedback-onboarding-intro.png`.
 - DMG: `build/Montra-1.0-onboarding-cleanup.dmg` (12.2 MB, ad-hoc local
   sign); audit `--require-dmg`: **7 passed, 0 failures**.
+
+### 2026-11-15 — iCloud/CloudKit sync enabled
+
+- `ModelContainerFactory` now opens `.private(SyncService.containerIdentifier)`
+  when the entitlement exists, with a real local-store fallback (not memory) if
+  CloudKit cannot open. In-memory, simulator and unsigned/ad-hoc builds stay
+  local.
+- iOS entitlements gained `aps-environment = $(APS_ENVIRONMENT)`; Debug is
+  `development`, Release `production`. `Montra/Info.plist` carries
+  `UIBackgroundModes = remote-notification`; per-SDK `INFOPLIST_FILE` keeps it
+  out of the macOS plist.
+- `CloudKitProvider` checks `CKContainer.accountStatus`; `SyncService` starts at
+  launch and retries from the iCloud sheet. The sheet shows checking, connected,
+  unavailable or off, and explicitly says settings are not synced.
+- Still user-side: App Store profile with iCloud/Push, CloudKit schema deploy to
+  production, two-device test, settings KVS. CloudKit init failure/absent account
+  leaves data local.
+- Tests: iOS build + iostest still green; simulator shows the honest "sync is off
+  for this build" state. macOS/selftest, DMG and critic still pending.
+
+### 2026-11-15 — iCloud opt-in after the sync critic
+
+The independent critic (`Docs/iCloud-Sync-Critic.md`) returned **NOT READY**:
+4 P0 / 10 P1 / 11 P2. Fixed in code:
+
+- **P0-1 privacy/consent.** Sync is now opt-in and **off by default**
+  (`montra.icloudSyncEnabled`). The iCloud sheet has a **Sync with iCloud**
+  toggle and a relaunch hint. Onboarding/About copy no longer promises
+  local-only data; it explains that turning sync on also stores data in the
+  user's private iCloud.
+- **P0-3.** `Montra/Info.plist` (remote-notification background mode) is part of
+  the tree; the per-SDK `INFOPLIST_FILE` still excludes it from macOS.
+- **P1-1.** The Mac sidebar now reads `SyncService.isConnected` instead of a
+  hard-coded `false`.
+- **P1-2.** "Connected" became "iCloud available"; the badge is accent, not
+  green safe, and the copy no longer claims records have synced. `.syncing` is
+  no longer treated as connected.
+- **P1-7.** Foregrounding and `CKAccountChanged` refresh the status; the sheet
+  retries a failed check.
+- **P1-8.** `IOSAppDelegate` registers for remote notifications and logs
+  registration failures; CloudKit still owns the actual sync.
+- **P1-5 (partial).** CloudKit/local failures are logged through `os.Logger`;
+  `cloudInitFailed` makes the UI say "unavailable" instead of "off for this
+  build". The in-memory last resort and a visible recovery screen remain open.
+- **P1-10 (partial).** README, Feature Inventory, iCloud setup and the App Store
+  review no longer claim sync is disabled or that the network is only two GETs.
+
+Still blocking TestFlight (user/ops):
+- **P0-2:** deploy the CloudKit schema to **Production**; TestFlight uses
+  Production, and SwiftData does not create it there.
+- **P0-4:** regenerate the App Store profile with iCloud + Push and produce a
+  distribution-signed archive whose app entitlements show
+  `aps-environment = production`, the Production iCloud environment and no
+  `get-task-allow`.
+- **P1-3/P1-4:** the period rule is still local while `Period` rows sync, and a
+  new install can seed starter categories before the first CloudKit import.
+  Both can duplicate/mix data; fix before inviting external testers.
+- **P1-9:** the macOS local entitlements still hardcode a development APS value
+  and the `--distribute` DMG path has no provisioning-profile assertion.
+
+Verification after the fixes: iOS build, iPhone iCloud opt-in screen, iOS
+`-iostest` ALL IOS CHECKS PASSED, macOS build + `-selftest` 182. DMG pending.

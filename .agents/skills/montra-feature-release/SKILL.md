@@ -323,7 +323,7 @@ MCP: <tools, parameters, docs>
 Localization: <new ru/en keys>
 Tests: <self-test count, smoke, snapshots>
 Audit: <result>
-DMG: build/Montra-1.0-<tag>.dmg (<size>), version 1.0 (1)
+DMG: build/Montra-1.1.0-<tag>.dmg (<size>), version 1.1.0 (2)
 PR: <URL if opened>
 Manual verification: <two to four steps>
 ```

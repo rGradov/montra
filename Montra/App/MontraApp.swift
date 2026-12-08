@@ -162,6 +162,12 @@ struct MontraApp: App {
                 }
             }
 
+            CommandGroup(after: .appInfo) {
+                Button(String(localized: "app.check_for_updates")) {
+                    MontraUpdater.shared.checkForUpdates()
+                }
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button(String(localized: "transaction.new")) {
                     NotificationCenter.default.post(name: .montraNewOperation, object: nil)
@@ -344,6 +350,14 @@ enum ModelContainerFactory {
 /// Commits any pending edits before the app quits. The upload itself happens on
 /// CloudKit's own schedule; nothing in the public API can push it.
 final class MontraAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MontraUpdater.shared.startIfNeeded()
+        // Lets a launch prove the Update button's action without clicking.
+        if CommandLine.arguments.contains("-check-for-updates") {
+            MontraUpdater.shared.checkForUpdates()
+        }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated { SyncService.shared.flush() }
         return .terminateNow

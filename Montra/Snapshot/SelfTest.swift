@@ -1543,6 +1543,27 @@ enum SelfTest {
         check(LedgerReconcile.run(context: reconcileContext).isEmpty,
               "повторный reconcile ничего не меняет")
 
+        let info = Bundle.main.infoDictionary ?? [:]
+        check(Bundle.main.bundleIdentifier == "app.finance.montra", "bundle id остаётся app.finance.montra")
+        check(SyncService.containerIdentifier == "iCloud.app.finance.montra", "контейнер iCloud остаётся прежним")
+        check(info["SUFeedURL"] as? String == MontraUpdater.feedURL, "лента обновлений указывает на appcast")
+        check(info["SUPublicEDKey"] as? String == MontraUpdater.publicKey, "публичный ключ Sparkle вшит в приложение")
+        check((info["SUEnableAutomaticChecks"] as? Bool) == true, "проверка обновлений включена")
+        check((info["SUEnableSystemProfiling"] as? Bool) == false, "профиль компьютера в проверку не уходит")
+        let interval = (info["SUScheduledCheckInterval"] as? NSNumber)?.intValue
+            ?? (info["SUScheduledCheckInterval"] as? Int)
+        check(interval == 86400, "проверка обновлений раз в сутки")
+        check(!MontraUpdater.shouldStart(arguments: ["-selftest"]), "selftest не запускает Sparkle")
+        check(!MontraUpdater.shouldStart(arguments: ["-snapshot"]), "снимки не запускают Sparkle")
+        check(!MontraUpdater.shouldStart(arguments: [], environment: ["MONTRA_DISABLE_UPDATES": "1"]), "флаг отключает Sparkle")
+        check(MontraUpdater.shouldStart(arguments: []), "обычный запуск включает Sparkle")
+        check(MontraUpdater.shouldStart(arguments: ["-check-for-updates"]), "запрос обновления запускает Sparkle")
+        let updateButton = String(localized: "settings.update_button")
+        check(
+            updateButton == "Обновиться" || updateButton == "Update",
+            "кнопка обновления локализована: \(updateButton)"
+        )
+
         print(failures == 0 ? "ALL CHECKS PASSED" : "\(failures) CHECK(S) FAILED")
         exit(failures == 0 ? 0 : 1)
     }

@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **183 checks** in `-selftest` and full screen
+> Automated coverage includes **239 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -231,6 +231,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and when the ledger last changed; the sheet explains that transfers follow the system schedule and offers a route to the Apple Account pane when signed out. In-memory modes stay offline | ui/manual |
 | SET-08 | CSV | Export all recorded transactions. Header, `;` delimiter, BOM, CRLF, escaping, date sort, cancellation and error, and plans excluded | unit/ui |
 | SET-09 | Delete All Data | See ONB-07. Check alert text, immediate onboarding, and resulting category, period, plan, account, and transaction state | ui/persistence |
+| SET-10 | Update | macOS Settings shows Update, and the application menu has the same action. It asks Sparkle to check `appcast.xml`. `-selftest`, snapshots, and `MONTRA_DISABLE_UPDATES` do not start the updater. The bundle id and `iCloud.app.finance.montra` stay unchanged. Replacing the app keeps the local store and the private CloudKit database | unit/manual |
 | SET-10 | About in Settings | Static version and storage rows | ui |
 | SET-11 | Save backup | Dated `.montra` filename. Includes accounts, both transfer sides, categories and parents, plans, periods, settings, rates, and API switches. Last backup date, cancel and write failure, and repeat save without overwriting | unit/ui |
 | SET-12 | Load backup | Open panel filters by extension. Reject unrelated files, unsupported old or new format versions, checksum tampering, and broken references. Sheet shows date, version, counts, replacement warning, option to save current state, and success screen | ui/persistence |
@@ -314,7 +315,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 161)
+## 4. Current automated coverage (`-selftest`, 239)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -343,6 +344,9 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   plan, periods, settings, rates, and API switches. It verifies balances,
   category parents, transfer links, plans, manual periods, and failure on a
   broken reference before deleting current data.
+- macOS updates keep `app.finance.montra` and `iCloud.app.finance.montra`,
+  embed the Sparkle feed and public key, and refuse to start Sparkle for
+  `-selftest`, snapshots, or `MONTRA_DISABLE_UPDATES`.
 
 ## 5. Gaps in automated coverage
 

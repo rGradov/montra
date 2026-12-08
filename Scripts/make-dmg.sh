@@ -70,6 +70,80 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Sparkle 2.9 is the version the Xcode project resolves. sign_update from that
+# release signs the stapled DMG; the private seed never enters the repository.
+sparkle_tools_version="2.10.1"
+
+require_newer_than_appcast() {
+    local appcast="$root/appcast.xml"
+    local build_number highest=0 existing
+    build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+    [[ "$build_number" =~ ^[0-9]+$ ]] || { echo "CFBundleVersion must be an integer" >&2; exit 1; }
+    if [[ -f "$appcast" ]]; then
+        while read -r existing; do
+            [[ "$existing" =~ ^[0-9]+$ ]] || continue
+            if (( 10#$existing > highest )); then
+                highest=$((10#$existing))
+            fi
+        done < <(grep -oE '<sparkle:version>[0-9]+</sparkle:version>' "$appcast" | grep -oE '[0-9]+' || true)
+    fi
+    if (( 10#$build_number <= highest )); then
+        echo "CFBundleVersion $build_number must be greater than appcast sparkle:version $highest" >&2
+        exit 1
+    fi
+}
+
+verify_sparkle_nested() {
+    local framework="$app/Contents/Frameworks/Sparkle.framework"
+    local relative path details
+    [[ -d "$framework" ]] || { echo "Sparkle.framework is missing from $app" >&2; exit 1; }
+    for relative in \
+        "Versions/B/Autoupdate" \
+        "Versions/B/Updater.app" \
+        "Versions/B/XPCServices/Installer.xpc" \
+        "Versions/B/XPCServices/Downloader.xpc"
+    do
+        path="$framework/$relative"
+        [[ -e "$path" ]] || { echo "Sparkle is missing $relative" >&2; exit 1; }
+        if [[ "$distribute" == "1" ]]; then
+            codesign --verify --strict "$path"
+            details="$(codesign -dv --verbose=4 "$path" 2>&1)"
+            [[ "$details" == *"Timestamp="* ]] || { echo "$relative has no secure timestamp" >&2; exit 1; }
+            [[ "$details" == *"Developer ID Application"* ]] || { echo "$relative is not signed with Developer ID" >&2; exit 1; }
+        fi
+    done
+}
+
+sign_sparkle_update() {
+    local key="${MONTRA_SPARKLE_PRIVATE_KEY:-$HOME/.montra/sparkle-private-key}"
+    local tool="${MONTRA_SIGN_UPDATE:-}"
+    local archive signature short build
+    [[ -f "$key" ]] || { echo "Sparkle private key is missing at $key" >&2; exit 1; }
+    if [[ -z "$tool" ]]; then
+        mkdir -p "$root/build/sparkle-bin"
+        archive="$root/build/sparkle-bin/Sparkle-${sparkle_tools_version}.tar.xz"
+        if [[ ! -x "$root/build/sparkle-bin/bin/sign_update" ]]; then
+            curl -fsSL -o "$archive" \
+                "https://github.com/sparkle-project/Sparkle/releases/download/${sparkle_tools_version}/Sparkle-${sparkle_tools_version}.tar.xz"
+            tar -xJf "$archive" -C "$root/build/sparkle-bin" bin/sign_update
+        fi
+        tool="$root/build/sparkle-bin/bin/sign_update"
+    fi
+    [[ -x "$tool" ]] || { echo "sign_update is missing at $tool" >&2; exit 1; }
+    signature="$("$tool" --ed-key-file "$key" "$dmg")"
+    short="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+    build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+    echo
+    echo "Appcast item for ${dmg##*/}:"
+    echo "<item>"
+    echo "  <title>Version ${short}</title>"
+    echo "  <sparkle:version>${build}</sparkle:version>"
+    echo "  <sparkle:shortVersionString>${short}</sparkle:shortVersionString>"
+    echo "  <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>"
+    echo "  <enclosure url=\"https://github.com/rGradov/montra/releases/download/v${short}/Montra-${short}.dmg\" ${signature} type=\"application/octet-stream\" />"
+    echo "</item>"
+}
+
 # Apple's macro plugin server nests sandbox-exec, which the DSH workspace
 # sandbox blocks. SwiftData's macro is Apple's own; disabling its extra sandbox
 # keeps the build usable from the agent. Set MONTRA_DISABLE_MACRO_SANDBOX=0 in a
@@ -139,6 +213,11 @@ echo "==> Running the money and period self-test"
 
 echo "==> Verifying the signature"
 codesign --verify --deep --strict "$app"
+echo "==> Checking Sparkle"
+verify_sparkle_nested
+if [[ "$distribute" == "1" ]]; then
+    require_newer_than_appcast
+fi
 
 echo "==> Staging"
 case "$staging" in
@@ -199,6 +278,8 @@ if [[ "$distribute" == "1" ]]; then
     xcrun stapler validate "$image"
     spctl --assess --type open --context context:primary-signature --verbose "$image"
     mv -f -- "$image" "$dmg"
+    echo "==> Signing the stapled image for Sparkle"
+    sign_sparkle_update
 fi
 
 size="$(du -h "$dmg" | cut -f1)"

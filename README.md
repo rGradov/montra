@@ -6,7 +6,7 @@ month that runs **from payday to payday**. The Mac keeps its sidebar; iPhone and
 iPad move the same sections into a bottom Liquid Glass menu, with every form in a
 bottom sheet.
 
-Built with SwiftUI and SwiftData without third-party dependencies. The interface
+Built with SwiftUI and SwiftData. macOS updates use Sparkle. The interface
 uses Onest typography, SF Rounded numerals, warm graphite tones, and raised cards.
 
 ![Overview](Docs/screenshots/overview.png)
@@ -188,6 +188,12 @@ checks, and edge cases.
   database, so the same Apple Account sees the same books on every Mac. The
   sidebar and Settings report the account state and when the ledger last changed.
   Transfers follow the system's own schedule; there is no "sync now" button.
+- **Updates.** On the Mac, Settings → Updates → Update downloads a signed
+  build and replaces the app. The ledger and iCloud stay. The same build is
+  installed with `brew tap rGradov/tap` and `brew install --cask rGradov/tap/mori`.
+  See [Homebrew](Docs/Homebrew.md).
+
+  ![Update](Docs/screenshots/settings-update.png)
 
 ## Backups
 

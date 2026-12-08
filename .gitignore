@@ -30,6 +30,8 @@ Montra 20*/
 *.xcresult/
 
 # Local credentials and signing material.
+# The Sparkle EdDSA seed lives at ~/.montra/sparkle-private-key, never in git.
+sparkle-private-key
 .env
 .env.*
 !.env.example

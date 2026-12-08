@@ -1,0 +1,53 @@
+name: Update personal Homebrew tap
+
+# Phase 1 publishes the cask only to rGradov/homebrew-tap.
+# A pull request to Homebrew/homebrew-cask is a later phase. See Docs/Homebrew.md.
+on:
+  release:
+    types: [released]
+
+jobs:
+  tap:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require a stable version tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must look like v1.2.3"; exit 1; }
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+
+      - name: Hash the notarized disk image
+        run: |
+          asset="Montra-${VERSION}.dmg"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${asset}"
+          curl -fL --retry 3 -o "$asset" "$url"
+          echo "SHA=$(shasum -a 256 "$asset" | awk '{print $1}')" >> "$GITHUB_ENV"
+
+      - name: Update rGradov/homebrew-tap
+        env:
+          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [[ -z "${TOKEN}" ]]; then
+            echo "HOMEBREW_TAP_TOKEN is not set, so the personal tap was not updated."
+            exit 1
+          fi
+          git clone "https://x-access-token:${TOKEN}@github.com/rGradov/homebrew-tap.git" tap
+          cask="tap/Casks/mori.rb"
+          if [[ ! -f "$cask" ]]; then
+            mkdir -p tap/Casks
+            cp packaging/homebrew/mori.rb "$cask"
+          fi
+          perl -i -pe 's/^  version "[^"]*"/  version "'"$VERSION"'"/' "$cask"
+          perl -i -pe 's/^  sha256 "[^"]*"/  sha256 "'"$SHA"'"/' "$cask"
+          git -C tap config user.name "Montra release"
+          git -C tap config user.email "actions@github.com"
+          git -C tap add Casks/mori.rb
+          if git -C tap diff --cached --quiet; then
+            echo "tap already matches ${VERSION}"
+            exit 0
+          fi
+          git -C tap commit -m "mori ${VERSION}"
+          git -C tap push

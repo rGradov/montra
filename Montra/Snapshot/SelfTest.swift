@@ -22,6 +22,24 @@ enum SelfTest {
         let missingSymbols = categorySymbols.filter {
             NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil
         }
+        let entities = Dictionary(uniqueKeysWithValues: ModelContainerFactory.schema.entities.map { ($0.name, $0) })
+        let unpaired = ModelContainerFactory.schema.entities.flatMap { entity in
+            entity.relationships.compactMap { relationship -> String? in
+                let namedInverse = relationship.inverseName.flatMap { name -> Schema.Relationship? in
+                    guard !name.isEmpty else { return nil }
+                    return entities[relationship.destination]?.relationshipsByName[name]
+                }
+                let linked = namedInverse != nil || relationship.inverseKeyPath != nil
+                return linked ? nil : "\(entity.name).\(relationship.name)"
+            }
+        }
+        let uniqueEntities = ModelContainerFactory.schema.entities
+            .filter { !$0.uniquenessConstraints.isEmpty }
+            .map(\.name)
+        check(
+            unpaired.isEmpty && uniqueEntities.isEmpty,
+            "схема совместима с CloudKit: \(unpaired.joined(separator: ", ")) \(uniqueEntities.joined(separator: ", "))"
+        )
         check(missingSymbols.isEmpty, "все иконки категорий доступны: \(missingSymbols)")
         check(["hand.heart.fill", "cigarette.fill"].allSatisfy {
             categorySymbols.contains(AppIconSymbol.resolved($0))

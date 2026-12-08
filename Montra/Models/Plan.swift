@@ -195,7 +195,9 @@ final class PlannedOperation {
     var weekdayMask: Int = 0
     var seriesStart: Date = Date()
     var seriesEnd: Date = Date()
+    /// Inverse is `Account.plannedOperations`. CloudKit will not open without it.
     var account: Account?
+    /// Inverse is `Category.plannedOperations`. CloudKit will not open without it.
     var category: Category?
     var linkedOperationID: UUID?
 

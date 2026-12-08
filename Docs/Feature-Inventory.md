@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **182 checks** in `-selftest` and full screen
+> Automated coverage includes **183 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -246,7 +246,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | DEL-04 | Delete category | See CAT-05. Reassign to fallback and promote children | unit |
 | DEL-05 | Delete plan | Occurrence or series, retain linked transactions, and confirm | unit/ui |
 | DEL-06 | Delete all | See ONB-07 | persistence |
-| DAT-01 | SwiftData schema | Account, Category, Operation, Period, and PlannedOperation. CloudKit-compatible defaults, optionals, inverses, and no unique constraints | unit |
+| DAT-01 | SwiftData schema | Account, Category, Operation, Period, and PlannedOperation. CloudKit-compatible defaults, optionals, inverses, and no unique constraints. `PlannedOperation.account` and `.category` inverse `Account.plannedOperations` (cascade) and `Category.plannedOperations` (nullify); `-selftest` fails if any relationship has no inverse | unit |
 | DAT-02 | Migration | Upgrade older store to PlannedOperation schema without losing data. Check counts and backup | persistence |
 | DAT-03 | Repositories | Single write path, save and rollback, cascades, and fallbacks | unit |
 | DAT-04 | Relaunch | Accounts, transactions, plans, settings, and periods persist. Deleted records stay deleted | persistence |
@@ -318,6 +318,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
+- SwiftData schema: every relationship has an inverse, including planned
+  payments, and no entity has a uniqueness constraint.
 - Balances, signs, mandatory spending, allocation shares, conversions, totals,
   and compact BTC.
 - Savings and Hide from Overview flags persist and can be cleared, with
@@ -427,7 +429,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 182
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 183
 `-selftest` checks.
 
 | ID | Check | Type | Priority |

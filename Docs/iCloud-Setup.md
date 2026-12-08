@@ -32,6 +32,10 @@ Follow these steps to finish the deployment.
 
 1. **CloudKit-compatible models.** Every attribute has a default, relationships
    are optional with declared inverses, and the models use no `@Attribute(.unique)`.
+   `PlannedOperation.account` inverses `Account.plannedOperations` (cascade) and
+   `PlannedOperation.category` inverses `Category.plannedOperations` (nullify).
+   CloudKit refuses to open the store when any relationship has no inverse, and
+   the app then stays on the local store. `-selftest` checks the schema.
 2. **Single container factory.** `ModelContainerFactory` in
    `Montra/App/MontraApp.swift` creates the model container.
 3. **Repository writes.** Sync hooks belong in `AccountRepository`,

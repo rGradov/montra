@@ -27,6 +27,10 @@ final class Account {
 
     @Relationship(deleteRule: .cascade, inverse: \Operation.account)
     var operations: [Operation]? = []
+    /// CloudKit rejects the store unless `PlannedOperation.account` has an
+    /// inverse. Deleting the account removes its scheduled payments with it.
+    @Relationship(deleteRule: .cascade, inverse: \PlannedOperation.account)
+    var plannedOperations: [PlannedOperation]? = []
 
     init(
         name: String,
@@ -114,6 +118,10 @@ final class Category {
 
     @Relationship(deleteRule: .nullify, inverse: \Operation.category)
     var operations: [Operation]? = []
+    /// Inverse of `PlannedOperation.category`. Nullify keeps a scheduled
+    /// payment when the category goes away; deletion moves it to the fallback.
+    @Relationship(deleteRule: .nullify, inverse: \PlannedOperation.category)
+    var plannedOperations: [PlannedOperation]? = []
     /// One level of nesting is enough: a category may sit under a top-level one.
     var parent: Category?
     @Relationship(inverse: \Category.parent) var children: [Category]? = []

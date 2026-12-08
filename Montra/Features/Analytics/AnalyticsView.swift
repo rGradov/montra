@@ -1,5 +1,7 @@
-import AppKit
 import SwiftData
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 
 /// The Analytics screen: how much left, where it went, whether the pace is
@@ -269,6 +271,7 @@ struct AnalyticsView: View {
                     .padding(.horizontal, AppDetailPageLayout.horizontalInset)
                     .padding(.bottom, AppStyle.Spacing.large + shotBottomRoom)
                 }
+                .shellBottomRoom()
                 .background(AppColors.surfaceBase)
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.y
@@ -280,9 +283,11 @@ struct AnalyticsView: View {
                 }
                 .task { await prepareDebugLaunch(proxy) }
             }
+            #if os(macOS)
             .overlayPreferenceValue(AnalyticsHeatAnchorKey.self) { anchors in
                 popupOverlay(anchors)
             }
+            #endif
         }
         .background(AppColors.surfaceBase)
         .onAppear {
@@ -313,6 +318,7 @@ struct AnalyticsView: View {
             closePopup()
             return .handled
         }
+        #if os(macOS)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
             // QA captures drive the app while the harness owns the screen, so an
             // activation change must not remove the popup mid-capture.
@@ -323,6 +329,8 @@ struct AnalyticsView: View {
             guard !isShotMode else { return }
             closePopup()
         }
+        #endif
+        #if os(macOS)
         .modifier(
             AnalyticsPopupDismissModifier(
                 isActive: popupDay != nil,
@@ -331,6 +339,14 @@ struct AnalyticsView: View {
                 onDismiss: closePopup
             )
         )
+        #else
+        .sheet(item: $popupDay) { day in
+            AnalyticsDaySheet(day: day, currency: displayCurrency, masked: masked)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationContentInteraction(.scrolls)
+        }
+        #endif
     }
 
     private var heatCardID: String { "analytics.heat" }
@@ -386,10 +402,11 @@ struct AnalyticsView: View {
                     day: day,
                     currency: displayCurrency,
                     masked: masked,
+                    width: layout.width,
                     caretX: layout.caretX,
                     caretSide: layout.side
                 )
-                .frame(width: AnalyticsPopupLayout.width)
+                .frame(width: layout.width)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self) { proxy in
                     proxy.size
@@ -445,7 +462,7 @@ struct AnalyticsView: View {
         CGRect(
             x: origin.x + layout.x,
             y: origin.y + layout.y,
-            width: AnalyticsPopupLayout.width,
+            width: layout.width,
             height: popupSize.height
         )
     }
@@ -462,7 +479,8 @@ struct AnalyticsView: View {
     /// Scrolls the heat card into view and opens the requested day, then reports
     /// the layout to the screenshot harness.
     private func prepareDebugLaunch(_ proxy: ScrollViewProxy) async {
-        guard isShotMode || debugPopupDay != nil || ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SCOPE"] != nil else {
+        let popupRequest = ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_POPUP"]
+        guard isShotMode || popupRequest != nil || ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SCOPE"] != nil else {
             return
         }
         // The first pass still reads `@Query` and applies the debug scope.
@@ -476,7 +494,9 @@ struct AnalyticsView: View {
             proxy.scrollTo(heatCardID, anchor: anchor)
             try? await Task.sleep(nanoseconds: 450_000_000)
         }
-        if let id = debugPopupDay, let day = snapshot?.days.first(where: { $0.id == id }) {
+        if ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_POPUP"] == "first" {
+            popupDay = snapshot?.days.first(where: { !$0.groups.isEmpty })
+        } else if let id = debugPopupDay, let day = snapshot?.days.first(where: { $0.id == id }) {
             popupDay = day.groups.isEmpty ? nil : day
         }
         guard isShotMode else { return }
@@ -502,7 +522,7 @@ struct AnalyticsView: View {
         let popup = CGRect(
             x: shotBox.pageOrigin.x + layout.x,
             y: shotBox.pageOrigin.y + layout.y,
-            width: AnalyticsPopupLayout.width,
+            width: layout.width,
             height: popupSize.height
         )
         let cell = shotBox.cell.offsetBy(dx: shotBox.pageOrigin.x, dy: shotBox.pageOrigin.y)
@@ -550,17 +570,26 @@ struct AnalyticsView: View {
         fflush(stdout)
     }
 
+    /// Window telemetry feeds the macOS screenshot harness only; on iOS the
+    /// shot mode is driven by `simctl` and needs no window coordinates.
+    private var windowScale: CGFloat {
+        #if os(macOS)
+        shotWindow?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
+        #else
+        1
+        #endif
+    }
+
+    #if os(macOS)
     private var shotWindow: NSWindow? {
         NSApp.windows.first { $0.isVisible && $0.contentView != nil }
     }
-
-    private var windowScale: CGFloat {
-        shotWindow?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
-    }
+    #endif
 
     /// The window's frame in the same corner-based space `screencapture -R` uses,
     /// so the harness can capture exactly the window.
     private func windowJSON() -> [String: Double] {
+        #if os(macOS)
         guard let window = shotWindow else {
             return ["x": 0, "y": 0, "w": Double(AppWindowLayout.width),
                     "h": Double(AppWindowLayout.defaultHeight)]
@@ -573,6 +602,9 @@ struct AnalyticsView: View {
             "w": Double(window.frame.width),
             "h": Double(window.frame.height),
         ]
+        #else
+        return ["x": 0, "y": 0, "w": 0, "h": 0]
+        #endif
     }
 
     private func rectJSON(_ rect: CGRect) -> [String: Double] {
@@ -939,7 +971,7 @@ private struct SummaryCell: View {
                 .font(AnalyticsStyle.figure)
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.55)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : AppMotion.number, value: value)
             sub
@@ -1550,6 +1582,19 @@ private struct AnalyticsHeatCard: View {
 
     var body: some View {
         OverviewCard {
+            #if os(iOS)
+            // A phone cannot hold the title and the whole legend on one line
+            // without the words overlapping the title, so the legend sits under
+            // it.
+            VStack(alignment: .leading, spacing: AppStyle.Spacing.xxSmallPlus) {
+                Text(figures: title, style: AppStyle.Typography.headline)
+                legend
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
+            .padding(.top, AppStyle.Row.cardHorizontalPadding)
+            .padding(.bottom, AppStyle.Spacing.xSmall)
+            #else
             HStack {
                 Text(figures: title, style: AppStyle.Typography.headline)
                 Spacer(minLength: AppStyle.Spacing.small)
@@ -1558,6 +1603,7 @@ private struct AnalyticsHeatCard: View {
             .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
             .padding(.top, AppStyle.Row.cardHorizontalPadding)
             .padding(.bottom, AppStyle.Spacing.xSmall)
+            #endif
 
             HStack(spacing: AppStyle.Spacing.xxSmallPlus) {
                 ForEach(weekdays, id: \.self) { weekday in
@@ -1712,7 +1758,7 @@ private struct AnalyticsHeatCard: View {
                     HStack {
                         Spacer(minLength: 0)
                         if day.amount > 0 {
-                            Text(masked ? "••••" : MoneyFormat.number(day.amount, fractionDigits: 2))
+                            Text(masked ? "••••" : heatAmountText(day))
                                 .font(AnalyticsStyle.heatAmount)
                                 .foregroundStyle(textColor)
                                 .lineLimit(1)
@@ -1789,6 +1835,17 @@ private struct AnalyticsHeatCard: View {
         popupDay = nil
     }
 
+    /// The figure inside a heat cell. The Mac's cells are wide enough for two
+    /// decimals; a phone's ~44 pt cell only has room for whole units, and the
+    /// exact amount is in the readout below the grid and in the day's popup.
+    private func heatAmountText(_ day: AnalyticsDay) -> String {
+        #if os(iOS)
+        MoneyFormat.number(day.amount, fractionDigits: 0, grouping: false)
+        #else
+        MoneyFormat.number(day.amount, fractionDigits: 2)
+        #endif
+    }
+
     private func accessibilityText(_ day: AnalyticsDay) -> String {
         let date = AppDate.short(day.date)
         if day.amount > 0 {
@@ -1807,7 +1864,15 @@ private struct AnalyticsHeatCard: View {
 // MARK: - Shared styles and formatting
 
 private enum AnalyticsStyle {
-    static let figure = AppStyle.TextStyle(family: .rounded, size: 22, weight: .bold, tracking: 0)
+    /// Three summary figures share a phone's width, so the iOS size is a step
+    /// smaller than the desktop one; the Mac's card is unchanged.
+    static var figure: AppStyle.TextStyle {
+        #if os(iOS)
+        AppStyle.TextStyle(family: .rounded, size: 18, weight: .bold, tracking: 0)
+        #else
+        AppStyle.TextStyle(family: .rounded, size: 22, weight: .bold, tracking: 0)
+        #endif
+    }
     static let amount = AppStyle.TextStyle(family: .rounded, size: 15, weight: .semibold, tracking: 0)
     static let heatDay = AppStyle.TextStyle(family: .rounded, size: 10, weight: .semibold, tracking: 0)
     static let heatAmount = AppStyle.TextStyle(family: .rounded, size: 11, weight: .semibold, tracking: 0)
@@ -1956,6 +2021,9 @@ struct AnalyticsPopupLayout {
 
     let x: CGFloat
     let y: CGFloat
+    /// The popup's width on this page: the designed 340 pt, or less on a narrow
+    /// phone so the card and its caret never run off the edge.
+    let width: CGFloat
     /// Caret apex in the popup's own horizontal space.
     let caretX: CGFloat
     let side: Side
@@ -1971,6 +2039,7 @@ struct AnalyticsPopupLayout {
         pageOriginY: CGFloat = 0
     ) -> AnalyticsPopupLayout {
         let height = max(popupHeight, 1)
+        let popupWidth = min(Self.width, max(200, pageSize.width - pageInset * 2))
         let topLimit = pageInset
         let bottomLimit = pageSize.height - pageInset
         let aboveRoom = cell.minY - topLimit
@@ -1994,14 +2063,15 @@ struct AnalyticsPopupLayout {
         let y = min(max(preferredY, minY), maxY)
 
         let x = min(
-            max(cell.midX - width / 2, pageInset),
-            max(pageInset, pageSize.width - width - pageInset)
+            max(cell.midX - popupWidth / 2, pageInset),
+            max(pageInset, pageSize.width - popupWidth - pageInset)
         )
-        let caretX = min(max(cell.midX - x, caretInset), width - caretInset)
+        let caretX = min(max(cell.midX - x, caretInset), popupWidth - caretInset)
 
         return AnalyticsPopupLayout(
             x: x,
             y: y,
+            width: popupWidth,
             caretX: caretX,
             side: side,
             isClamped: isClamped,
@@ -2015,6 +2085,8 @@ private struct AnalyticsDayPopup: View {
     let day: AnalyticsDay
     let currency: Currency
     let masked: Bool
+    /// The width the layout resolved for this page.
+    let width: CGFloat
     let caretX: CGFloat
     let caretSide: AnalyticsPopupLayout.Side
 
@@ -2033,7 +2105,7 @@ private struct AnalyticsDayPopup: View {
             InsetCardDivider(horizontalInset: 12)
             rows
         }
-        .frame(width: AnalyticsPopupLayout.width, alignment: .leading)
+        .frame(width: width, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: AppStyle.Radius.lg, style: .continuous)
                 .fill(AppColors.surfaceRaised)
@@ -2131,7 +2203,7 @@ private struct AnalyticsDayPopup: View {
         }
         .frame(width: Self.caretWidth, height: Self.caretHeight)
         .offset(
-            x: caretX - AnalyticsPopupLayout.width / 2,
+            x: caretX - width / 2,
             y: caretSide == .above ? Self.caretOffset : -Self.caretOffset
         )
     }
@@ -2146,6 +2218,79 @@ private struct AnalyticsDayPopup: View {
 
     private func groupAccessibility(_ group: AnalyticsDayGroup) -> String {
         "\(group.title), \(expenseText(group.amount)), \(Finance.operationsCountText(group.count))"
+    }
+}
+
+/// The iOS day detail. It mirrors the Mac popup's groups, but as a bottom
+/// sheet: the sheet's material, detents and drag indicator are native, and the
+/// rows are full-width touch targets.
+private struct AnalyticsDaySheet: View {
+    let day: AnalyticsDay
+    let currency: Currency
+    let masked: Bool
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(
+                title: AppDate.short(day.date),
+                subtitle: MoneyFormat.string(day.amount, currency: currency, masked: masked),
+                onClose: { dismiss() }
+            )
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    InsetCard {
+                        ForEach(Array(day.groups.enumerated()), id: \.element.id) { index, group in
+                            if index > 0 { InsetCardDivider() }
+                            row(group)
+                        }
+                    }
+                }
+                .padding(.horizontal, AppStyle.Spacing.large)
+                .padding(.bottom, AppStyle.Spacing.large)
+            }
+        }
+        .background(AppColors.surfaceBase)
+    }
+
+    private func row(_ group: AnalyticsDayGroup) -> some View {
+        HStack(spacing: AppStyle.Spacing.small) {
+            ListRowIcon(
+                symbol: group.sample.displayIcon,
+                color: group.sample.displayColor,
+                frameSize: 26
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(figures: group.title, style: AppStyle.Typography.body)
+                    .lineLimit(1)
+                Text(figures: Finance.operationsCountText(group.count), style: AppStyle.Typography.metadata)
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+
+            Spacer(minLength: AppStyle.Spacing.small)
+
+            Text(
+                figures: MoneyFormat.string(
+                    -group.amount,
+                    currency: currency,
+                    sign: .always,
+                    masked: masked
+                ),
+                style: AppStyle.Typography.body.weight(.semibold)
+            )
+            .monospacedDigit()
+            .lineLimit(1)
+        }
+        .frame(minHeight: 44)
+        .padding(.horizontal, AppStyle.Spacing.medium)
+        .padding(.vertical, AppStyle.Spacing.xxSmall)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(group.title), \(MoneyFormat.string(-group.amount, currency: currency, sign: .always, masked: masked)), \(Finance.operationsCountText(group.count))"
+        )
     }
 }
 
@@ -2207,6 +2352,7 @@ private struct AnalyticsPopupDismissModifier: ViewModifier {
     }
 
     private func install() {
+        #if os(macOS)
         guard isActive, monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { event in
             if event.type == .keyDown {
@@ -2218,12 +2364,15 @@ private struct AnalyticsPopupDismissModifier: ViewModifier {
             state.dismissIfOutside(window: window, event: event)
             return event
         }
+        #endif
     }
 
     private func remove() {
+        #if os(macOS)
         guard let monitor else { return }
         NSEvent.removeMonitor(monitor)
         self.monitor = nil
+        #endif
     }
 }
 
@@ -2241,6 +2390,7 @@ private final class AnalyticsPopupDismissState {
     var anchorCellFrame: CGRect = .null
     var onDismiss: (() -> Void)?
 
+    #if os(macOS)
     func dismissIfOutside(window: NSWindow, event: NSEvent) {
         let point = Self.point(for: event, in: window)
         // The anchor cell keeps its own tap, which toggles the popup: the monitor
@@ -2259,7 +2409,103 @@ private final class AnalyticsPopupDismissState {
         let y = view.isFlipped ? local.y : view.bounds.height - local.y
         return CGPoint(x: local.x - view.bounds.minX, y: y - view.bounds.minY)
     }
+    #endif
 }
+
+#if os(iOS)
+/// Closes the day popup on a tap anywhere outside it. The Mac uses an `NSEvent`
+/// monitor, which does not exist on iOS, so this installs the UIKit equivalent
+/// on the window. It observes taps without cancelling them, so the page still
+/// scrolls and its own controls still work while the popup is up — the same
+/// behaviour the Mac has.
+private struct AnalyticsTapOutsideCatcher: UIViewRepresentable {
+    let isActive: Bool
+    let popupFrame: CGRect
+    let anchorFrame: CGRect
+    let onDismiss: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.isHidden = true
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.popupFrame = popupFrame
+        coordinator.anchorFrame = anchorFrame
+        coordinator.onDismiss = onDismiss
+        // The window only exists once the view is mounted and attached.
+        DispatchQueue.main.async {
+            coordinator.sync(isActive: isActive, window: uiView.window)
+        }
+    }
+
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.remove()
+    }
+
+    final class Coordinator: NSObject {
+        var popupFrame: CGRect = .null
+        var anchorFrame: CGRect = .null
+        var onDismiss: (() -> Void)?
+        private var recognizer: UITapGestureRecognizer?
+        private weak var installedWindow: UIWindow?
+
+        func sync(isActive: Bool, window: UIWindow?) {
+            if isActive, let window {
+                install(on: window)
+            } else if !isActive {
+                remove()
+            }
+        }
+
+        private func install(on window: UIWindow) {
+            if let recognizer, installedWindow === window {
+                window.addGestureRecognizer(recognizer)
+                return
+            }
+            remove()
+            let tap = UITapGestureRecognizer(target: self, action: #selector(handle(_:)))
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+            window.addGestureRecognizer(tap)
+            recognizer = tap
+            installedWindow = window
+        }
+
+        func remove() {
+            if let recognizer {
+                recognizer.view?.removeGestureRecognizer(recognizer)
+            }
+            recognizer = nil
+            installedWindow = nil
+        }
+
+        /// The anchor cell keeps its own tap, which toggles the popup. Every
+        /// other tap outside the card dismisses it.
+        @objc private func handle(_ recognizer: UITapGestureRecognizer) {
+            guard let window = recognizer.view else { return }
+            let point = recognizer.location(in: window)
+            if anchorFrame.contains(point) { return }
+            if !popupFrame.isEmpty, popupFrame.contains(point) { return }
+            onDismiss?()
+        }
+    }
+}
+
+extension AnalyticsTapOutsideCatcher.Coordinator: UIGestureRecognizerDelegate {
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+}
+#endif
 
 private struct AnalyticsCaret: Shape {
     let pointsUp: Bool

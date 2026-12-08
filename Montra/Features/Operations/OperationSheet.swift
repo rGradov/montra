@@ -204,12 +204,22 @@ struct OperationSheet: View {
                             transferFields
                             dateField
                         } else {
+                            #if os(iOS)
+                            // Two half-width values on a phone leave neither
+                            // readable (the account name is the first to go), so
+                            // each field takes its own row.
+                            VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
+                                accountField
+                                dateField
+                            }
+                            #else
                             HStack(alignment: .top, spacing: AppStyle.Spacing.small) {
                                 accountField
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 dateField
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            #endif
 
                             categoryField
 
@@ -238,10 +248,28 @@ struct OperationSheet: View {
                         }
                     }
                 }
+                #if os(macOS)
                 .frame(height: isTransfer ? 494 : 413)
+                #else
+                .frame(maxHeight: .infinity)
+                #endif
+                .sheetKeyboardScrolling()
             }
 
             SheetFooter {
+                #if os(iOS)
+                VStack(spacing: AppStyle.Spacing.xSmall) {
+                    if isEditing {
+                        SheetActionButton(title: String(localized: "common.delete"), role: .destructive) {
+                            isConfirmingDelete = true
+                        }
+                    }
+                    SheetActionButton(title: footerTitle) { save() }
+                        .disabled(isTransfer ? !transferIsValid : (repeats && !isEditing ? (!isValid || !planIsValid) : !isValid))
+                        .keyboardShortcut(.defaultAction)
+                }
+                .frame(maxWidth: .infinity)
+                #else
                 if isEditing {
                     Button(String(localized: "common.delete")) { isConfirmingDelete = true }
                         .buttonStyle(.montra(.destructive))
@@ -253,9 +281,10 @@ struct OperationSheet: View {
                     .buttonStyle(.montra(.primary))
                     .disabled(isTransfer ? !transferIsValid : (repeats && !isEditing ? (!isValid || !planIsValid) : !isValid))
                     .keyboardShortcut(.defaultAction)
+                #endif
             }
         }
-        .frame(width: 470)
+        .sheetContentFrame(width: 470)
         .background(AppColors.surfaceBase)
         .onAppear(perform: prepare)
         .onChange(of: kind) { _, _ in
@@ -464,24 +493,30 @@ struct OperationSheet: View {
                     .foregroundStyle(AppColors.textSecondary)
             }
 
+            #if os(iOS)
+            VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
+                accountPicker(title: String(localized: "common.from"), selected: fromAccount, onSelect: selectFrom)
+
+                HStack {
+                    Spacer(minLength: 0)
+                    swapTransferButton
+                    Spacer(minLength: 0)
+                }
+
+                accountPicker(title: String(localized: "common.to"), selected: toAccount, onSelect: selectTo)
+            }
+            #else
             HStack(alignment: .top, spacing: AppStyle.Spacing.xSmall) {
                 accountPicker(title: String(localized: "common.from"), selected: fromAccount, onSelect: selectFrom)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Button {
-                    swapTransferAccounts()
-                } label: {
-                    Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .buttonStyle(.montra(.secondary, width: .square))
-                .padding(.top, 23)
-                .help(String(localized: "transaction.form.swap_accounts"))
-                .accessibilityLabel(String(localized: "transaction.form.swap_accounts"))
+                swapTransferButton
+                    .padding(.top, 23)
 
                 accountPicker(title: String(localized: "common.to"), selected: toAccount, onSelect: selectTo)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            #endif
 
             TransferAmountField(
                 title: String(localized: "transfer.amount_sent"),
@@ -526,6 +561,18 @@ struct OperationSheet: View {
                     .foregroundStyle(AppColors.textSecondary)
             }
         }
+    }
+
+    private var swapTransferButton: some View {
+        Button {
+            swapTransferAccounts()
+        } label: {
+            Image(systemName: "arrow.left.arrow.right")
+                .font(.system(size: 11, weight: .semibold))
+        }
+        .buttonStyle(.montra(.secondary, width: .square))
+        .platformHelp(String(localized: "transaction.form.swap_accounts"))
+        .accessibilityLabel(String(localized: "transaction.form.swap_accounts"))
     }
 
     private var transferRateHint: String {
@@ -656,6 +703,7 @@ struct OperationSheet: View {
                 .pointingHandOnHover()
                 .popover(isPresented: $isCategoryPickerPresented, arrowEdge: .bottom) {
                     CategoryPickerPopover(categories: availableCategories, selection: $categoryID)
+                        .montraPopoverContent()
                 }
                 .accessibilityLabel(String(localized: "common.all_categories"))
             }
@@ -748,8 +796,9 @@ struct OperationSheet: View {
                     Text(String(localized: "transaction.form.schedule_future_payments_without_recording"))
                         .font(AppStyle.Typography.metadata)
                         .foregroundStyle(AppColors.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(RepeatCaption.lineLimit)
                         .minimumScaleFactor(0.92)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: AppStyle.Spacing.small)
@@ -899,7 +948,7 @@ struct OperationSheet: View {
                     }
                     .buttonStyle(.montra(.secondary, width: .square))
                     .frame(width: 32, height: 32)
-                    .help(String(localized: "transaction.form.use_my_location"))
+                    .platformHelp(String(localized: "transaction.form.use_my_location"))
                     .disabled(location.isLocating)
                     .accessibilityLabel(String(localized: "transaction.form.use_my_location"))
                 }
@@ -1033,5 +1082,18 @@ struct OperationSheet: View {
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = 8
         return formatter.string(from: NSDecimalNumber(decimal: value)) ?? ""
+    }
+}
+
+
+/// The repeat switch's caption fits one line on the Mac's 470 pt sheet; a phone
+/// needs the second line rather than an ellipsis in the middle of the sentence.
+private enum RepeatCaption {
+    static var lineLimit: Int {
+        #if os(iOS)
+        2
+        #else
+        1
+        #endif
     }
 }

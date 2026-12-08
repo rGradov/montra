@@ -1,5 +1,7 @@
-import AppKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// Explains what iCloud is doing right now. Every word comes from
 /// `CloudSyncState`'s appearance, so this sheet, the sidebar and the Settings
@@ -42,8 +44,16 @@ struct ICloudSheet: View {
             }
             .padding(.horizontal, AppStyle.Spacing.large)
             .padding(.bottom, AppStyle.Spacing.medium)
+            #if os(iOS)
+            .sheetScrollHeight(480)
+            .sheetKeyboardScrolling()
+            #endif
 
             SheetFooter {
+                #if os(iOS)
+                SheetActionButton(title: String(localized: "common.ok")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+                #else
                 Spacer(minLength: AppStyle.Spacing.small)
 
                 if let action = appearance.action {
@@ -62,9 +72,14 @@ struct ICloudSheet: View {
                 Button(String(localized: "common.done")) { dismiss() }
                     .buttonStyle(.montra(.primary))
                     .keyboardShortcut(.defaultAction)
+                #endif
             }
         }
+        #if os(iOS)
+        .sheetContentFrame(width: 470, height: 580)
+        #else
         .frame(width: 470)
+        #endif
         .background(AppColors.surfaceBase)
         .onAppear { sync.refresh() }
     }
@@ -102,6 +117,7 @@ struct ICloudSheet: View {
         .padding(.vertical, AppStyle.Spacing.small)
     }
 
+    #if os(macOS)
     /// Opens the Apple Account pane. The URL scheme is undocumented, so it falls
     /// back to System Settings itself rather than failing silently.
     private func openAppleAccountSettings() {
@@ -110,4 +126,5 @@ struct ICloudSheet: View {
         if let specific, NSWorkspace.shared.open(specific) { return }
         if let fallback { NSWorkspace.shared.open(fallback) }
     }
+    #endif
 }

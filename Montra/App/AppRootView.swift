@@ -1,13 +1,14 @@
+import CloudKit
 import SwiftData
 import SwiftUI
 
 struct AppRootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
     @EnvironmentObject private var sync: SyncService
-    @Environment(\.scenePhase) private var scenePhase
 
     @Query(sort: [SortDescriptor(\Account.sortIndex, order: .forward)]) private var accounts: [Account]
     @Query(sort: [SortDescriptor(\Category.sortIndex, order: .forward)]) private var categories: [Category]
@@ -34,10 +35,13 @@ struct AppRootView: View {
     @State private var heroShowsChrome = true
     @State private var hiddenSidebarAccountID: UUID?
 
-    init(initialRoute: Route = .overview, needsOnboarding: Bool = false) {
+    private let initialSheet: AppSheet?
+
+    init(initialRoute: Route = .overview, needsOnboarding: Bool = false, initialSheet: AppSheet? = nil) {
         _app = StateObject(wrappedValue: AppModel(route: initialRoute))
         _showsOnboarding = State(initialValue: needsOnboarding)
         _showsOnboardingIntro = State(initialValue: needsOnboarding)
+        self.initialSheet = initialSheet
     }
 
     var body: some View {
@@ -46,6 +50,7 @@ struct AppRootView: View {
                 .opacity(showsOnboarding && !isOnboardingExiting ? 0 : 1)
                 .blur(radius: showsOnboarding && !isOnboardingExiting ? 10 : 0)
                 .allowsHitTesting(!showsOnboarding)
+                .accessibilityHidden(showsOnboarding || onboardingReplay != nil)
 
             if showsOnboarding {
                 OnboardingFlowView(
@@ -101,6 +106,7 @@ struct AppRootView: View {
         .onPreferenceChange(OnboardingWelcomeArtworkKey.self) { welcomeArtworkFrame = $0 ?? .zero }
         .animation(.easeInOut(duration: 0.45), value: isOnboardingExiting)
         .background {
+            #if os(macOS)
             TouchBarHost(
                 accounts: accounts.map {
                     .init(id: $0.id, name: $0.name, iconName: $0.iconName, isSavings: $0.isSavings)
@@ -119,20 +125,37 @@ struct AppRootView: View {
                     }
                 )
             )
+            #endif
         }
         .sheet(item: $app.sheet) { sheet in
             sheetContent(sheet)
                 .environmentObject(settings)
+                .environmentObject(rates)
         }
+        #if os(iOS)
+        // The iPad menu bar and hardware keyboard act on the focused window's
+        // model. macOS keeps its `NotificationCenter` menu bus below.
+        .focusedSceneValue(\.appModel, app)
+        #endif
         .task {
             // The welcome flow creates the categories and the first account; a
             // launch that opens onboarding must not seed the full default set
             // behind it.
-            if !showsOnboarding { bootstrap() }
+            if !showsOnboarding {
+                bootstrap()
+                if let initialSheet { app.present(initialSheet) }
+            }
             // With Reduce Motion on the intro is skipped; mark it consumed so
             // toggling the setting later cannot make it appear retroactively.
             if reduceMotion { showsOnboardingIntro = false }
             await rates.refreshIfNeeded()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            sync.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+            sync.refresh()
         }
         .onChange(of: settings.rule) { _, _ in
             PeriodService.regenerate(context: context, settings: settings)
@@ -178,7 +201,9 @@ struct AppRootView: View {
         }
     }
 
+    @ViewBuilder
     private var appShell: some View {
+        #if os(macOS)
         HStack(spacing: 0) {
             SidebarView(
                 route: $app.route,
@@ -204,6 +229,16 @@ struct AppRootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppColors.surfaceBase)
+        #else
+        // Five roots behind one bottom menu: the system tab bar on iPhone, the
+        // custom Liquid Glass bar on iPad. Both own a `NavigationStack` per tab,
+        // so each tab keeps its own page and history.
+        IOSNavigationShell(
+            app: app,
+            rootContent: { tab in AnyView(screen(tab.route)) },
+            destinationContent: { route in AnyView(screen(route)) }
+        )
+        #endif
     }
 
     private var isCovered: Bool {
@@ -411,6 +446,7 @@ struct AppRootView: View {
         }
     }
 
+    #if os(macOS)
     private var detail: some View {
         VStack(spacing: 0) {
             SharedDetailHeader(host: headerHost)
@@ -419,77 +455,7 @@ struct AppRootView: View {
                 AppColors.surfaceBase.ignoresSafeArea()
 
                 Group {
-                    switch app.route {
-                case .overview:
-                    OverviewView(
-                        periodRevision: periodRevision,
-                        onNewOperation: { account in
-                            app.present(.newOperation(OperationSource(account: account, kind: nil)))
-                        },
-                        onNewAccount: { app.present(.newAccount(isSavings: false)) },
-                        onOpenAccount: { account in app.open(.account(account.id)) },
-                        onOpenPeriods: { app.present(.periods) },
-                        onOpenOperations: { app.open(.operations) },
-                        onEditOperation: openOperation
-                    )
-
-                case .operations:
-                    OperationsView(
-                        onBack: { app.open(.overview) },
-                        onNewOperation: { kind in
-                            app.present(.newOperation(OperationSource(account: nil, kind: kind)))
-                        },
-                        onEditOperation: openOperation,
-                        onOpenPlan: { plan in app.present(.planActions(plan.id)) }
-                    )
-
-                case .categories:
-                    CategoriesView(
-                        onNewCategory: { kind in app.present(.newCategory(kind)) },
-                        onEditCategory: { category in app.present(.editCategory(category)) }
-                    )
-
-                case .analytics:
-                    AnalyticsView(
-                        onNewOperation: {
-                            app.present(.newOperation(OperationSource(account: nil, kind: nil)))
-                        }
-                    )
-
-                case .settings:
-                    SettingsView(
-                        onOpenPeriods: { app.present(.periods) },
-                        onOpenICloud: { app.present(.iCloud) },
-                        onDataCleared: showOnboardingAfterClear,
-                        onDataRestored: showAfterRestore
-                    )
-
-                case .about:
-                    AboutView(onReplayOnboarding: startOnboardingReplay)
-
-                case .account(let id):
-                    if let account = accounts.first(where: { $0.id == id }) {
-                        AccountDetailView(
-                            account: account,
-                            onBack: { app.open(.overview) },
-                            onEdit: { app.present(.editAccount(account)) },
-                            onNewOperation: { kind in
-                                app.present(.newOperation(OperationSource(account: account, kind: kind)))
-                            },
-                            onEditOperation: openOperation,
-                            onOpenPlan: { plan in app.present(.planActions(plan.id)) }
-                        )
-                        .id(account.id)
-                    } else {
-                        EmptyState(
-                            symbol: "questionmark.circle",
-                            title: String(localized: "app.account_not_found"),
-                            message: String(localized: "app.it_may_have_been_deleted"),
-                            actionTitle: String(localized: "app.back_to_overview"),
-                            action: { app.open(.overview) }
-                        )
-                    }
-                    }
+                    screen(app.route)
                 }
                 .id(routeKey)
                 .transition(.opacity)
@@ -500,9 +466,102 @@ struct AppRootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    #endif
 
+    /// One page. The macOS shell shows the current route here; the iOS shell
+    /// builds each tab's root and every pushed page from the same switch, so the
+    /// two platforms can never drift apart.
+    @ViewBuilder
+    private func screen(_ route: Route) -> some View {
+        switch route {
+        case .overview:
+            OverviewView(
+                periodRevision: periodRevision,
+                onNewOperation: { account in
+                    app.present(.newOperation(OperationSource(account: account, kind: nil)))
+                },
+                onNewAccount: { app.present(.newAccount(isSavings: false)) },
+                onOpenAccount: { account in app.open(.account(account.id)) },
+                onOpenPeriods: { app.present(.periods) },
+                onOpenOperations: { app.open(.operations) },
+                onEditOperation: openOperation
+            )
+
+        case .operations:
+            OperationsView(
+                onBack: { app.open(.overview) },
+                onNewOperation: { kind in
+                    app.present(.newOperation(OperationSource(account: nil, kind: kind)))
+                },
+                onEditOperation: openOperation,
+                onOpenPlan: { plan in app.present(.planActions(plan.id)) }
+            )
+
+        case .categories:
+            CategoriesView(
+                onNewCategory: { kind in app.present(.newCategory(kind)) },
+                onEditCategory: { category in app.present(.editCategory(category)) }
+            )
+
+        case .analytics:
+            AnalyticsView(
+                onNewOperation: {
+                    app.present(.newOperation(OperationSource(account: nil, kind: nil)))
+                }
+            )
+
+        case .settings:
+            SettingsView(
+                onOpenPeriods: { app.present(.periods) },
+                onOpenICloud: { app.present(.iCloud) },
+                onOpenAbout: { app.present(.about) },
+                onDataCleared: showOnboardingAfterClear,
+                onDataRestored: showAfterRestore
+            )
+
+        case .about:
+            AboutView(onReplayOnboarding: startOnboardingReplay)
+
+        case .account(let id):
+            if let account = accounts.first(where: { $0.id == id }) {
+                AccountDetailView(
+                    account: account,
+                    onBack: { app.open(.overview) },
+                    onEdit: { app.present(.editAccount(account)) },
+                    onNewOperation: { kind in
+                        app.present(.newOperation(OperationSource(account: account, kind: kind)))
+                    },
+                    onEditOperation: openOperation,
+                    onOpenPlan: { plan in app.present(.planActions(plan.id)) }
+                )
+                .id(account.id)
+            } else {
+                EmptyState(
+                    symbol: "questionmark.circle",
+                    title: String(localized: "app.account_not_found"),
+                    message: String(localized: "app.it_may_have_been_deleted"),
+                    actionTitle: String(localized: "app.back_to_overview"),
+                    action: { app.open(.overview) }
+                )
+            }
+        }
+    }
+
+    /// Every sheet's content. The iOS presentation chrome (detents, drag
+    /// indicator, form sizing) is applied once, here, so no sheet repeats it.
     @ViewBuilder
     private func sheetContent(_ sheet: AppSheet) -> some View {
+        #if os(iOS)
+        BottomSheetHost(sheet: sheet) {
+            sheetBody(sheet)
+        }
+        #else
+        sheetBody(sheet)
+        #endif
+    }
+
+    @ViewBuilder
+    private func sheetBody(_ sheet: AppSheet) -> some View {
         switch sheet {
         case .newOperation(let source):
             OperationSheet(mode: .create(source))
@@ -530,6 +589,18 @@ struct AppRootView: View {
             PeriodsSheet()
         case .iCloud:
             ICloudSheet()
+        case .about:
+            AboutSheet(onReplayOnboarding: replayOnboardingFromSheet)
+        }
+    }
+
+    /// A replay starts from a sheet that has to be gone first: the welcome flow
+    /// is a full-window overlay behind the presentation.
+    private func replayOnboardingFromSheet() {
+        app.sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            startOnboardingReplay()
         }
     }
 

@@ -5,6 +5,12 @@
 # Usage:
 #   Scripts/make-dmg.sh <tag> [--open] [--distribute]
 #
+# For a local QA image without a Developer ID provisioning profile, set
+# MONTRA_PROVISIONING_PROFILE: explicit profile for --distribute; needed when
+# the app uses iCloud/APS entitlements (for example "Montra Developer ID").
+# MONTRA_LOCAL_SIGN=1: the app is built unsigned and ad-hoc signed before the
+# image is created. The default path keeps the normal signing behaviour.
+#
 # Example:
 #   Scripts/make-dmg.sh hidden-accounts
 #   -> build/Montra-1.0-hidden-accounts.dmg
@@ -73,6 +79,11 @@ if [[ "${MONTRA_DISABLE_MACRO_SANDBOX:-1}" == "1" ]]; then
     build_flags+=("OTHER_SWIFT_FLAGS=-disable-sandbox")
 fi
 
+local_sign="${MONTRA_LOCAL_SIGN:-0}"
+if [[ "$local_sign" == "1" ]]; then
+    build_flags+=("CODE_SIGNING_ALLOWED=NO")
+fi
+
 if [[ "$distribute" == "1" ]]; then
     notary_profile="${MONTRA_NOTARY_PROFILE:-montra-notary}"
     identities="$(security find-identity -v -p codesigning)"
@@ -101,6 +112,9 @@ if [[ "$distribute" == "1" ]]; then
         "OTHER_CODE_SIGN_FLAGS=--timestamp"
         "PROVISIONING_PROFILE_SPECIFIER=$developer_id_profile"
     )
+    if [[ -n "${MONTRA_PROVISIONING_PROFILE:-}" ]]; then
+        build_flags+=("PROVISIONING_PROFILE_SPECIFIER=$MONTRA_PROVISIONING_PROFILE")
+    fi
 fi
 app="$derived/Build/Products/Release/Montra.app"
 
@@ -114,6 +128,11 @@ xcodebuild \
     build
 
 [[ -d "$app" ]] || { echo "build finished without $app" >&2; exit 1; }
+
+if [[ "$local_sign" == "1" ]]; then
+    # Ad-hoc signature: valid locally, but not notarized and not for distribution.
+    codesign --force --deep --sign - "$app" >/dev/null
+fi
 
 echo "==> Running the money and period self-test"
 "$app/Contents/MacOS/Montra" -selftest
@@ -144,6 +163,11 @@ codesign --verify --deep --strict "$mount_point/Montra.app"
 image_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$mount_point/Montra.app/Contents/Info.plist")"
 image_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$mount_point/Montra.app/Contents/Info.plist")"
 detach_image
+
+local_sign="${MONTRA_LOCAL_SIGN:-0}"
+if [[ "$local_sign" == "1" ]]; then
+    build_flags+=("CODE_SIGNING_ALLOWED=NO")
+fi
 
 if [[ "$distribute" == "1" ]]; then
     echo "==> Signing the disk image with the app's Developer ID"

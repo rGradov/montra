@@ -1,9 +1,9 @@
 # Montra feature inventory and test plan
 
-As of **November 9, 2026**. The code in `Montra/` is the source of truth.
+As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **182 checks** in `-selftest` and full screen
+> Automated coverage includes **183 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -20,6 +20,7 @@ Each area has IDs, checks, expected outcomes, and negative or edge cases.
 | `PER` | Financial periods |
 | `PLN` | Recurring payments |
 | `SET` | Settings, rates, API, iCloud, CSV, backups |
+| `SYN` | iCloud/CloudKit sync |
 | `DEL` | Deletion and confirmations |
 | `DAT` | SwiftData, migrations, persistence |
 | `API` | Local HTTP API |
@@ -105,6 +106,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | ONB-12 | Account transition | Completion moves and scales the account card into its sidebar row. The row stays hidden until landing. Reduce Motion or missing frame measurements use a fade | ui |
 | ONB-11 | Onboarding categories | No categories before the category step. Create selected system categories and Other for both kinds. Skip creates only Other. Repeating creates no duplicates | unit/ui |
 | ONB-14 | Mascot hand-off into the icon | After the intro, the mascot flies into the welcome icon and shrinks onto the mascot painted inside it. Position and scale come from the eyes measured in both PNGs. While it flies, the icon is defocused and the copy and the button are hidden by opacity only, so the icon never shifts. It dissolves while the icon is still soft, so the swap is invisible, and the icon then focuses up. Reduce Motion, or a missing measurement, falls back to the old cross-fade | ui |
+| ONB-15 | Intro controls | No Skip button and no sound toggle on macOS, iPhone or iPad. The intro runs its timeline and hands off to Welcome; Space/Escape no longer skip it. The Categories and Expense steps keep their step-level Skip so the flow cannot dead-end without categories or an expense | ui | P1 |
 
 ### 2.3 Accounts
 
@@ -244,7 +246,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | DEL-04 | Delete category | See CAT-05. Reassign to fallback and promote children | unit |
 | DEL-05 | Delete plan | Occurrence or series, retain linked transactions, and confirm | unit/ui |
 | DEL-06 | Delete all | See ONB-07 | persistence |
-| DAT-01 | SwiftData schema | Account, Category, Operation, Period, and PlannedOperation. CloudKit-compatible defaults, optional relationships, an inverse on every relationship including `PlannedOperation.account`/`.category`, no unique constraints, no `.deny` rule | unit |
+| DAT-01 | SwiftData schema | Account, Category, Operation, Period, and PlannedOperation. CloudKit-compatible defaults, optional relationships, an inverse on every relationship including `PlannedOperation.account`/`.category`, no unique constraints, no `.deny` rule. `-selftest` fails if any relationship has no inverse | unit |
 | DAT-02 | Migration | Upgrade older store to PlannedOperation schema without losing data. Check counts and backup | persistence |
 | DAT-03 | Repositories | Single write path, save and rollback, cascades, and fallbacks | unit |
 | DAT-04 | Relaunch | Accounts, transactions, plans, settings, and periods persist. Deleted records stay deleted | persistence |
@@ -316,6 +318,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
+- SwiftData schema: every relationship has an inverse, including planned
+  payments, and no entity has a uniqueness constraint.
 - Balances, signs, mandatory spending, allocation shares, conversions, totals,
   and compact BTC.
 - Savings and Hide from Overview flags persist and can be cleared, with
@@ -420,7 +424,28 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
     chart, click a day cell to open and close its popup, then verify the empty
     state on a store without spending.
 
-## 8. Coverage priorities
+
+## 8. iOS / iPadOS presentation
+
+As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
+differences from the Mac. Automated coverage is the iOS data self-test
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 183
+`-selftest` checks.
+
+| ID | Check | Type | Priority |
+|---|---|---|---|
+| `IOS-SHEET-01` | iOS bottom sheets close with the header X or a downward swipe. There is no Cancel button in a sheet footer; the primary action spans the sheet width with horizontal padding. Destructive actions stack above the primary. | `ui` | P1 |
+| `IOS-SHEET-02` | A sheet's only primary action is disabled until its form is valid; the disabled state keeps the full-width shape. | `ui` | P1 |
+| `IOS-ANA-01` | Tapping an Analytics heat-map day presents a bottom sheet (medium/large detents, drag indicator, scrollable groups), not an anchored popup. macOS keeps the anchored popup. | `ui` | P1 |
+| `IOS-PER-01` | The Periods sheet omits the adjacent-periods hint on iOS and makes Done full width. macOS keeps the hint. | `ui` | P2 |
+| `IOS-BAR-01` | iPad uses one glass platter for the custom bottom bar with an accent selection fill; iPhone uses the native system tab bar. | `visual` | P1 |
+| `IOS-BAR-02` | The iPad bar keeps 44 pt targets, VoiceOver labels/selected traits, Dynamic Type clamping and pointer hover. | `a11y` | P1 |
+
+Manual checks: open New Operation and New Category (no Cancel, full-width
+primary); open Periods (no hint); tap a heat-map day in Analytics (bottom
+sheet); compare the iPad bar at full width and in a narrow Split View.
+
+## 9. Coverage priorities
 
 1. **P0 money logic.** `Finance`, `PeriodService`, `PlanSchedule`,
    `MoneyFormat`, `CSVExporter`, and repository writes, cascades, and fallbacks.
@@ -445,3 +470,19 @@ Start `LocalHTTPServer` in API tests and check HTTP status and JSON, including
 the token and onboarding gate. Compare PNGs from `-snapshot` against baselines.
 Check static header and dimensions. Video and frame-by-frame animation checks
 are optional. Copy the store before destructive tests and restore it afterward.
+
+## 10. iCloud sync
+
+Sync is opt-in and off by default. A signed device/TestFlight build uses
+CloudKit only after **Sync with iCloud** is enabled and the app is relaunched;
+the iCloud entitlement is required. Simulator and unsigned/ad-hoc builds
+deliberately stay local. The CloudKit production schema, App Store profile,
+period-rule sync and settings KVS are still open.
+
+| ID | Check | Type | Priority |
+|---|---|---|---|
+| `SYN-01` | With the opt-in on, a normal signed container opens with `.private(SyncService.containerIdentifier)`; with it off, `inMemory`, simulator and unsigned paths use `.none`. A CloudKit init failure tries the existing local store; if that also fails it currently falls back to memory (known P1) | integration | P0 |
+| `SYN-02` | iOS carries `aps-environment` from the build (`development` in Debug, `production` in Release) and `UIBackgroundModes = remote-notification`; the macOS plist does not get the iOS background key | unit/integration | P0 |
+| `SYN-03` | Settings → iCloud shows checking/iCloud available/unavailable/off, the sidebar shows the same connected state, and "available" means the account exists — not that the last record landed. Foregrounding or an account change retries | ui | P1 |
+| `SYN-04` | Two devices under one Apple ID receive an account, an operation and a category after opt-in; a device with no iCloud account stays local and reports unavailable; the CloudKit schema is deployed to production before TestFlight | manual | P0 |
+| `SYN-05` | The opt-in is off on first launch, persists per device, and shows a relaunch hint after changing; onboarding/About never promise local-only data while sync is on | ui | P1 |

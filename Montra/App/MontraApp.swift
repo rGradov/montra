@@ -1,7 +1,13 @@
 import AppIntents
-import AppKit
+import os
 import SwiftData
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct MontraApp: App {
@@ -10,18 +16,27 @@ struct MontraApp: App {
     /// QA launches that screenshot the Analytics heat map open that screen
     /// directly; a normal launch keeps the Overview.
     private let launchRoute: Route
+    private let launchSheet: AppSheet?
     @StateObject private var settings: SettingsStore
     @StateObject private var integration: LocalIntegration
     @StateObject private var rates: RateStore
     @StateObject private var sync = SyncService.shared
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
     @NSApplicationDelegateAdaptor(MontraAppDelegate.self) private var appDelegate
+    #elseif os(iOS)
+    @UIApplicationDelegateAdaptor(IOSAppDelegate.self) private var appDelegate
+    #endif
 
     @MainActor
     init() {
         AppFonts.register()
+        #if os(macOS)
         if SelfTest.runIfRequested() { exit(0) }
         if OnboardingIntroSnapshot.renderIfRequested() { exit(0) }
+        #else
+        if let code = IOSSelfTest.runIfRequested() { exit(code) }
+        #endif
 
         // `-preview-onboarding` runs the welcome flow on a throwaway store, so it
         // can be tried without touching real data. Used by the README and for QA.
@@ -31,7 +46,12 @@ struct MontraApp: App {
         let rendersOnly = CommandLine.arguments.contains("-snapshot")
             || CommandLine.arguments.contains("-animate-header")
             || CommandLine.arguments.contains("-animate-onboarding-intro")
-        let container = previewOnboarding || rendersOnly
+        #if DEBUG
+        let qaDemo = QAFixtures.isEnabled
+        #else
+        let qaDemo = false
+        #endif
+        let container = previewOnboarding || rendersOnly || qaDemo
             ? ModelContainerFactory.make(inMemory: true)
             : ModelContainerFactory.make()
         self.container = container
@@ -41,18 +61,49 @@ struct MontraApp: App {
         )
 
         let settings: SettingsStore
-        if previewOnboarding {
+        if qaDemo {
+            let qaDefaults = UserDefaults(suiteName: "montra.qa") ?? .standard
+            qaDefaults.removePersistentDomain(forName: "montra.qa")
+            settings = SettingsStore(defaults: qaDefaults)
+            #if DEBUG
+            if let appearance = QAFixtures.appearance { settings.appearance = appearance }
+            // The same store the macOS snapshots render: same rows, same rates,
+            // so the platforms are compared on identical figures.
+            QAFixtures.seedStore(container.mainContext, settings: settings)
+            #endif
+        } else if previewOnboarding {
             let previewDefaults = UserDefaults(suiteName: "montra.preview") ?? .standard
             previewDefaults.removePersistentDomain(forName: "montra.preview")
             settings = SettingsStore(defaults: previewDefaults)
+            #if DEBUG
+            if let appearance = QAFixtures.appearance { settings.appearance = appearance }
+            #endif
         } else {
             settings = SettingsStore()
         }
         let analyticsLaunch = ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SHOT"] == "1"
             || ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SCOPE"] != nil
-        launchRoute = analyticsLaunch ? .analytics : .overview
+        var initialRoute: Route = analyticsLaunch ? .analytics : .overview
+        #if DEBUG
+        if qaDemo {
+            let accounts = (try? container.mainContext.fetch(
+                FetchDescriptor<Account>(sortBy: [SortDescriptor(\.sortIndex)])
+            )) ?? []
+            initialRoute = QAFixtures.route(accounts: accounts) ?? initialRoute
+        }
+        #endif
+        launchRoute = initialRoute
+        #if DEBUG
+        launchSheet = qaDemo ? QAFixtures.sheet : nil
+        #else
+        launchSheet = nil
+        #endif
         _settings = StateObject(wrappedValue: settings)
+        #if DEBUG
+        let rates = qaDemo ? QAFixtures.makeRates() : RateStore()
+        #else
         let rates = RateStore()
+        #endif
         _rates = StateObject(wrappedValue: rates)
         _integration = StateObject(wrappedValue: LocalIntegration(container: container, available: !previewOnboarding))
 
@@ -63,9 +114,12 @@ struct MontraApp: App {
         let accountCount = previewOnboarding
             ? 0
             : ((try? container.mainContext.fetchCount(FetchDescriptor<Account>())) ?? 0)
-        needsOnboarding = previewOnboarding
-            || OnboardingLaunch.needsOnboarding(accountCount: accountCount, settings: settings)
+        needsOnboarding = qaDemo
+            ? false
+            : (previewOnboarding
+                || OnboardingLaunch.needsOnboarding(accountCount: accountCount, settings: settings))
 
+        #if os(macOS)
         if #available(macOS 26.0, *) {
             let isPersistent = container.configurations.contains { !$0.isStoredInMemoryOnly }
             let ledger = SpotlightLedger(
@@ -75,24 +129,13 @@ struct MontraApp: App {
         }
 
         SnapshotRunner.runIfRequested(container: container, settings: settings)
+        #endif
     }
 
     var body: some Scene {
+        #if os(macOS)
         WindowGroup {
-            AppRootView(initialRoute: launchRoute, needsOnboarding: needsOnboarding)
-                .environmentObject(settings)
-                .environmentObject(rates)
-                .environmentObject(integration)
-                .environmentObject(sync)
-                .modelContainer(container)
-                .onChange(of: scenePhase) { _, phase in
-                    // Coming back to the app is the best moment to notice what
-                    // CloudKit delivered while it was in the background.
-                    if phase == .active { sync.refresh() }
-                }
-                .onChange(of: settings.hasCompletedOnboarding, initial: true) { _, completed in
-                    integration.startIfEnabled(onboardingComplete: completed)
-                }
+            root
                 .background(WindowConfigurator())
                 .frame(minWidth: AppWindowLayout.width, maxWidth: AppWindowLayout.width,
                        minHeight: AppWindowLayout.minHeight)
@@ -145,6 +188,50 @@ struct MontraApp: App {
                     .keyboardShortcut(",", modifiers: .command)
             }
         }
+        #else
+        // One shared `ModelContainer` for every window: a second container over
+        // the same store is the classic SwiftData trap. A window opens on the
+        // tab it was asked for (`openWindow(id:value:)`), otherwise on the
+        // launch route.
+        WindowGroup(id: AppSceneID.main, for: AppTab.self) { tab in
+            root(initialTab: tab.wrappedValue)
+        }
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 1180, height: 820)
+        .commands {
+            IOSAppCommands()
+        }
+        #endif
+    }
+
+    private var root: some View {
+        root(initialTab: nil)
+    }
+
+    @ViewBuilder
+    private func root(initialTab: AppTab?) -> some View {
+        AppRootView(
+            initialRoute: initialTab?.route ?? launchRoute,
+            needsOnboarding: needsOnboarding,
+            initialSheet: launchSheet
+        )
+            .environmentObject(settings)
+            .environmentObject(rates)
+            .environmentObject(integration)
+            .environmentObject(sync)
+            .modelContainer(container)
+            .onChange(of: scenePhase) { _, phase in
+                // Coming back to the app is the best moment to notice what
+                // CloudKit delivered while it was in the background.
+                if phase == .active { sync.refresh() }
+            }
+            .onChange(of: settings.hasCompletedOnboarding, initial: true) { _, completed in
+                integration.startIfEnabled(onboardingComplete: completed)
+            }
+            #if os(iOS)
+            .preferredColorScheme(settings.appearance.colorScheme)
+            .tint(AppColors.accent)
+            #endif
     }
 }
 
@@ -168,6 +255,7 @@ enum AppWindowLayout {
 
 /// Pins the window to the app's one width and clears the title bar, leaving the
 /// traffic lights floating over the sidebar exactly as the reference does.
+#if os(macOS)
 private struct WindowConfigurator: NSViewRepresentable {
     /// `MONTRA_ANALYTICS_SHOT` keeps the window's top-left corner on the screen's
     /// top-left corner so `screencapture -R 0,0,<w>,<h>` frames the window.
@@ -221,6 +309,7 @@ private struct WindowConfigurator: NSViewRepresentable {
         NSRunningApplication.current.activate()
     }
 }
+#endif
 
 enum ModelContainerFactory {
     /// Set when the real store could not be opened and the app fell back to
@@ -251,7 +340,7 @@ enum ModelContainerFactory {
     }
 }
 
-
+#if os(macOS)
 /// Commits any pending edits before the app quits. The upload itself happens on
 /// CloudKit's own schedule; nothing in the public API can push it.
 final class MontraAppDelegate: NSObject, NSApplicationDelegate {
@@ -260,3 +349,34 @@ final class MontraAppDelegate: NSObject, NSApplicationDelegate {
         return .terminateNow
     }
 }
+#endif
+
+#if os(iOS)
+/// CloudKit mirroring needs a device token for silent pushes. Registering does
+/// not ask for alert permission; SwiftData still owns the actual sync.
+final class IOSAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        application.registerForRemoteNotifications()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        Logger(subsystem: "app.finance.montra", category: "cloudkit")
+            .error("Remote notifications registration failed: \(error.localizedDescription)")
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        completionHandler(.newData)
+    }
+}
+#endif

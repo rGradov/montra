@@ -81,7 +81,8 @@ struct PlanActionSheet: View {
                         linkContent(plan)
                     }
                 }
-                .frame(height: 500)
+                .sheetScrollHeight(500)
+                .sheetKeyboardScrolling()
 
                 footer(plan)
             } else {
@@ -93,7 +94,7 @@ struct PlanActionSheet: View {
                 Spacer()
             }
         }
-        .frame(width: 470)
+        .sheetContentFrame(width: 470)
         .background(AppColors.surfaceBase)
         .alert(
             deleteScope == .series ? String(localized: "schedule.delete_the_entire_series") : String(localized: "schedule.delete_this_payment"),
@@ -333,6 +334,29 @@ struct PlanActionSheet: View {
 
     private func footer(_ plan: PlannedOperation) -> some View {
         SheetFooter {
+            #if os(iOS)
+            VStack(spacing: AppStyle.Spacing.xSmall) {
+                if mode == .link {
+                    SheetActionButton(title: String(localized: "common.back"), role: .quiet) {
+                        mode = .actions
+                    }
+                }
+                if mode == .actions {
+                    SheetActionButton(title: String(localized: "schedule.link_to_transaction"), role: .secondary) {
+                        mode = .link
+                    }
+                    .disabled(operations.isEmpty)
+                    SheetActionButton(title: String(localized: "schedule.record_as_transaction")) {
+                        onSaveAsFact(plan)
+                    }
+                } else {
+                    SheetActionButton(title: String(localized: "schedule.record_as_transaction")) {
+                        onSaveAsFact(plan)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            #else
             if mode == .link {
                 Button(String(localized: "common.back")) { mode = .actions }
                     .buttonStyle(.montra(.quiet))
@@ -348,6 +372,7 @@ struct PlanActionSheet: View {
                 Button(String(localized: "schedule.record_as_transaction")) { onSaveAsFact(plan) }
                     .buttonStyle(.montra(.primary))
             }
+            #endif
         }
     }
 

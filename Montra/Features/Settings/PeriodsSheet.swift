@@ -73,9 +73,14 @@ struct PeriodsSheet: View {
                 .padding(.horizontal, AppStyle.Spacing.large)
                 .padding(.bottom, AppStyle.Spacing.medium)
             }
-            .frame(maxHeight: 520)
+            .sheetScrollHeight(520)
+            .sheetKeyboardScrolling()
 
             SheetFooter {
+                #if os(iOS)
+                SheetActionButton(title: String(localized: "common.done")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+                #else
                 Text(String(localized: "period.adjacent_periods_will_move_with"))
                     .font(AppStyle.Typography.metadata)
                     .foregroundStyle(AppColors.textTertiary)
@@ -83,9 +88,10 @@ struct PeriodsSheet: View {
                 Button(String(localized: "common.done")) { dismiss() }
                     .buttonStyle(.montra(.primary))
                     .keyboardShortcut(.defaultAction)
+                #endif
             }
         }
-        .frame(width: 520, height: 660)
+        .sheetContentFrame(width: 520, height: 660)
         .background(AppColors.surfaceBase)
         .onAppear(perform: selectCurrent)
         .onChange(of: periods.count) { _, _ in

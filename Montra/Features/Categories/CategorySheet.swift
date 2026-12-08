@@ -100,9 +100,25 @@ struct CategorySheet: View {
                 .padding(.horizontal, AppStyle.Spacing.large)
                 .padding(.bottom, AppStyle.Spacing.medium)
             }
-            .frame(maxHeight: 535)
+            .sheetScrollHeight(535)
+            .sheetKeyboardScrolling()
 
             SheetFooter {
+                #if os(iOS)
+                VStack(spacing: AppStyle.Spacing.xSmall) {
+                    if isEditing, editingCategory?.isSystem == false {
+                        SheetActionButton(title: String(localized: "common.delete"), role: .destructive) {
+                            isConfirmingDelete = true
+                        }
+                    }
+                    SheetActionButton(
+                        title: isEditing ? String(localized: "common.save") : String(localized: "common.create")
+                    ) { save() }
+                        .disabled(!isValid)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .frame(maxWidth: .infinity)
+                #else
                 if isEditing, editingCategory?.isSystem == false {
                     Button(String(localized: "common.delete")) { isConfirmingDelete = true }
                         .buttonStyle(.montra(.destructive))
@@ -114,9 +130,10 @@ struct CategorySheet: View {
                     .buttonStyle(.montra(.primary))
                     .disabled(!isValid)
                     .keyboardShortcut(.defaultAction)
+                #endif
             }
         }
-        .frame(width: 470)
+        .sheetContentFrame(width: 470)
         .background(AppColors.surfaceBase)
         .onChange(of: kind) { oldKind, newKind in
             if newKind == .income { isMandatory = false }

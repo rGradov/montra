@@ -1,7 +1,11 @@
-import AppKit
 import AVFoundation
 import ImageIO
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 // MARK: - Timeline
 //
@@ -53,7 +57,6 @@ struct OnboardingIntroView: View {
     @State private var revealsMori = false
     @State private var showsCaption = false
     @State private var isDismissing = false
-    @State private var isMuted = false
     @State private var didStart = false
 
     /// Where the welcome icon sits. The root view hands this down once the
@@ -67,7 +70,23 @@ struct OnboardingIntroView: View {
     @State private var flightProgress: CGFloat = 0
     @State private var flightOpacity: Double = 1
 
-    private let mascotSize = OnboardingHero.mascotSize
+    /// The intro's own geometry is sized for a window. On a 13-inch iPad it reads
+    /// small, so the mascot, its glow and the sparkle field scale with the
+    /// screen; the Mac keeps its original sizes. This is geometry only: every
+    /// timing, curve and delay below is untouched.
+    @State private var viewSize: CGSize = .zero
+
+    private var artworkScale: CGFloat {
+        #if os(iOS)
+        let smallest = min(viewSize.width, viewSize.height)
+        guard smallest > 1 else { return 1 }
+        return min(1.55, max(1, smallest / 720))
+        #else
+        1
+        #endif
+    }
+
+    private var mascotSize: CGFloat { OnboardingHero.mascotSize * artworkScale }
 
     init(
         playsSound: Bool = true,
@@ -110,11 +129,13 @@ struct OnboardingIntroView: View {
             }
             .offset(y: -6)
 
-            controls
-                .opacity(copyAsideOpacity)
-                .animation(.easeOut(duration: OnboardingIntroTiming.copyAside), value: isDismissing)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { proxy in
+            proxy.size
+        } action: { size in
+            if viewSize != size { viewSize = size }
+        }
         // Reduce Motion, and a run that never measured the icon, keep the plain
         // crossfade this screen used to have.
         .modifier(IntroCrossfade(isActive: isDismissing && !showsFlight))
@@ -125,16 +146,6 @@ struct OnboardingIntroView: View {
         .onChange(of: landing, initial: true) { _, newValue in
             guard let newValue else { return }
             target = newValue
-        }
-        .background {
-            // Keyboard access without a visible control taking focus.
-            Group {
-                Button(String(localized: "common.skip"), action: skip).keyboardShortcut(.space, modifiers: [])
-                Button(String(localized: "common.skip"), action: skip).keyboardShortcut(.escape, modifiers: [])
-            }
-            .frame(width: 0, height: 0)
-            .opacity(0)
-            .accessibilityHidden(true)
         }
         .task {
             guard previewProgress != nil else {
@@ -195,7 +206,7 @@ struct OnboardingIntroView: View {
                 glowField
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 IntroSparkles()
-                    .frame(width: 620, height: 540)
+                    .frame(width: 620 * artworkScale, height: 540 * artworkScale)
                     .opacity(glow)
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             }
@@ -225,8 +236,8 @@ struct OnboardingIntroView: View {
             startRadius: 12,
             endRadius: 380
         )
-        .frame(width: 880, height: 880)
-        .blur(radius: 52)
+        .frame(width: 880 * artworkScale, height: 880 * artworkScale)
+        .blur(radius: 52 * artworkScale)
         .scaleEffect(0.72 + 0.28 * glow)
     }
 
@@ -245,36 +256,6 @@ struct OnboardingIntroView: View {
         .blur(radius: showsCaption ? 0 : 5)
         .accessibilityElement(children: .combine)
         .accessibilityHidden(!showsCaption)
-    }
-
-    private var controls: some View {
-        VStack {
-            Spacer()
-            HStack(alignment: .center) {
-                Button(action: toggleMute) {
-                    Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.1.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(AppColors.textTertiary)
-                .pointingHandOnHover()
-                .help(isMuted ? String(localized: "onboarding.intro.turn_sound_on") : String(localized: "onboarding.intro.turn_sound_off"))
-                .accessibilityLabel(isMuted ? String(localized: "onboarding.intro.turn_sound_on") : String(localized: "onboarding.intro.turn_sound_off"))
-
-                Spacer()
-
-                Button(String(localized: "common.skip"), action: skip)
-                    .buttonStyle(.plain)
-                    .font(AppStyle.Typography.metadata)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .pointingHandOnHover()
-                    .accessibilityLabel(String(localized: "common.skip_onboarding"))
-            }
-            .padding(.horizontal, AppStyle.Spacing.xLarge)
-            .padding(.bottom, AppStyle.Spacing.large)
-        }
     }
 
     // MARK: Timeline
@@ -360,17 +341,6 @@ struct OnboardingIntroView: View {
             onFinished()
         }
     }
-
-    private func skip() {
-        guard !isDismissing else { return }
-        handOff(quick: true)
-    }
-
-    private func toggleMute() {
-        guard playsSound, !isDismissing else { return }
-        isMuted.toggle()
-        soundtrack.setMuted(isMuted)
-    }
 }
 
 /// The hand-off this screen used before the mascot flew: the whole intro fades
@@ -400,7 +370,7 @@ private struct MoriRevealView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.moriFlightPreview) private var previewProgress
-    @State private var frameImage: NSImage?
+    @State private var frameImage: PlatformImage?
     @State private var showsStill = false
     @State private var floats = false
     @State private var isPlaying = false
@@ -408,7 +378,7 @@ private struct MoriRevealView: View {
     var body: some View {
         ZStack {
             if let frameImage {
-                Image(nsImage: frameImage)
+                Image(platformImage: frameImage)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)

@@ -1,5 +1,17 @@
-import AppKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// The capsule's height: a comfortable field on a touch screen, the compact
+/// desktop height on the Mac.
+private enum SearchFieldMetrics {
+    #if os(iOS)
+    static let minHeight: CGFloat = 36
+    #else
+    static let minHeight: CGFloat = 0
+    #endif
+}
 
 /// The search capsule from the reference: magnifier, plain field, clear button,
 /// a focus border, Escape to clear. Clicking anywhere in the capsule focuses it,
@@ -8,12 +20,18 @@ struct CapsuleSearchField: View {
     @Binding var query: String
     var prompt: String = String(localized: "common.search")
     var width: CGFloat = 220
+    /// Takes the width it is offered instead of the fixed 220 pt capsule. A
+    /// phone page uses this so the field fills its row; the Mac keeps the
+    /// capsule it always had.
+    var fillsWidth = false
     /// Incrementing this focuses the field, so ⌘F can reach it from the page.
     var focusToken: Int = 0
 
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
     @State private var outsideClickMonitor: Any?
+    #endif
 
     private var hasText: Bool { !query.isEmpty }
 
@@ -31,8 +49,13 @@ struct CapsuleSearchField: View {
                 .foregroundStyle(AppColors.textPrimary)
                 .focused($isFocused)
                 .focusEffectDisabled()
+                #if os(iOS)
+                .submitLabel(.search)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                #endif
                 .accessibilityLabel(String(localized: "common.search_transactions"))
-                .onExitCommand {
+                .platformExitCommand {
                     if hasText {
                         query = ""
                     } else {
@@ -51,14 +74,16 @@ struct CapsuleSearchField: View {
                 }
                 .buttonStyle(.plain)
                 .contentShape(Rectangle())
-                .help(String(localized: "common.clear_search"))
+                .platformHelp(String(localized: "common.clear_search"))
                 .accessibilityLabel(String(localized: "common.clear_search"))
                 .transition(.opacity)
             }
         }
         .padding(.horizontal, AppStyle.Spacing.small)
         .padding(.vertical, AppStyle.Spacing.xxSmallPlus)
-        .frame(width: width)
+        .frame(minHeight: SearchFieldMetrics.minHeight)
+        .frame(width: fillsWidth ? nil : width)
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
         .background {
             Capsule(style: .continuous).fill(AppColors.fillSecondary)
         }
@@ -85,6 +110,7 @@ struct CapsuleSearchField: View {
     /// something non-focusable. Resigning on any outside mouse-down makes the
     /// focus border behave the way a search field should.
     private func installOutsideClickResign() {
+        #if os(macOS)
         guard outsideClickMonitor == nil else { return }
         outsideClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             guard let window = event.window,
@@ -94,12 +120,15 @@ struct CapsuleSearchField: View {
             window.makeFirstResponder(nil)
             return event
         }
+        #endif
     }
 
     private func removeOutsideClickResign() {
+        #if os(macOS)
         if let monitor = outsideClickMonitor {
             NSEvent.removeMonitor(monitor)
             outsideClickMonitor = nil
         }
+        #endif
     }
 }

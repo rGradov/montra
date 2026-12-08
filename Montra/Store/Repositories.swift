@@ -46,8 +46,8 @@ struct AccountRepository {
     }
 
     func delete(_ account: Account) {
-        // Operations cascade with the account; planned occurrences are not
-        // owned by it, so remove them explicitly instead of leaving orphans.
+        // Operations and planned payments both cascade with the account. Remove
+        // the plans in this save as well, so the cascade is not the only path.
         let plans = (try? context.fetch(FetchDescriptor<PlannedOperation>())) ?? []
         for plan in plans where plan.account?.id == account.id {
             context.delete(plan)

@@ -87,9 +87,25 @@ struct AccountSheet: View {
                 .padding(.horizontal, AppStyle.Spacing.large)
                 .padding(.bottom, AppStyle.Spacing.medium)
             }
-            .frame(maxHeight: 535)
+            .sheetScrollHeight(535)
+            .sheetKeyboardScrolling()
 
             SheetFooter {
+                #if os(iOS)
+                VStack(spacing: AppStyle.Spacing.xSmall) {
+                    if isEditing {
+                        SheetActionButton(title: String(localized: "common.delete"), role: .destructive) {
+                            isConfirmingDelete = true
+                        }
+                    }
+                    SheetActionButton(
+                        title: isEditing ? String(localized: "common.save") : String(localized: "common.create_account")
+                    ) { save() }
+                        .disabled(!isValid)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .frame(maxWidth: .infinity)
+                #else
                 if isEditing {
                     Button(String(localized: "common.delete")) { isConfirmingDelete = true }
                         .buttonStyle(.montra(.destructive))
@@ -101,9 +117,10 @@ struct AccountSheet: View {
                     .buttonStyle(.montra(.primary))
                     .disabled(!isValid)
                     .keyboardShortcut(.defaultAction)
+                #endif
             }
         }
-        .frame(width: 470, height: 650)
+        .sheetContentFrame(width: 470, height: 650)
         .background(AppColors.surfaceBase)
         .alert(String(localized: "common.delete_account"), isPresented: $isConfirmingDelete) {
             Button(String(localized: "common.delete"), role: .destructive) { deleteAccount() }
@@ -142,9 +159,9 @@ struct AccountSheet: View {
                 Text(String(localized: "common.savings_account"))
                     .font(AppStyle.Typography.metadata)
                     .foregroundStyle(isSavings ? AppColors.textSecondary : AppColors.textTertiary)
-                    .lineLimit(1)
+                    .modifier(SheetCaptionStyle())
             }
-            .help(String(localized: "account.for_money_youre_setting_aside"))
+            .platformHelp(String(localized: "account.for_money_youre_setting_aside"))
             .padding(.trailing, AppStyle.Row.cardHorizontalPadding)
         }
         .animation(AppMotion.row, value: isSavings)
@@ -164,11 +181,16 @@ struct AccountSheet: View {
                 Text(String(localized: "account.hide_from_overview"))
                     .font(AppStyle.Typography.body)
                     .foregroundStyle(AppColors.textPrimary)
-                Text(String(localized: "account.stays_in_the_sidebar"))
-                    .font(AppStyle.Typography.metadata)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.92)
+                Group {
+                    #if os(iOS)
+                    Text(String(localized: "account.stays_out_of_overview"))
+                    #else
+                    Text(String(localized: "account.stays_in_the_sidebar"))
+                    #endif
+                }
+                .font(AppStyle.Typography.metadata)
+                .foregroundStyle(AppColors.textSecondary)
+                .modifier(SheetCaptionStyle(scalesToFit: true))
             }
 
             Spacer(minLength: AppStyle.Spacing.xSmall)
@@ -190,7 +212,7 @@ struct AccountSheet: View {
             RoundedRectangle(cornerRadius: AppStyle.Radius.md, style: .continuous)
                 .strokeBorder(AppColors.borderSubtle, lineWidth: 0.5)
         }
-        .help(String(localized: "account.removes_this_account_from_the"))
+        .platformHelp(String(localized: "account.removes_this_account_from_the"))
         .animation(AppMotion.row, value: isHiddenFromOverview)
     }
 
@@ -333,5 +355,39 @@ struct AccountSheet: View {
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = 8
         return formatter.string(from: NSDecimalNumber(decimal: value)) ?? ""
+    }
+}
+
+
+/// A sheet caption that fits one line on the Mac's fixed 470 pt sheet. On a
+/// phone the same sentence needs its second line rather than an ellipsis that
+/// cuts the meaning in half. The Mac's rendering is left exactly as it was.
+private struct SheetCaptionStyle: ViewModifier {
+    var scalesToFit = false
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .lineLimit(2)
+            .multilineTextAlignment(.trailing)
+            .modifier(CaptionScaling(enabled: scalesToFit))
+        #else
+        content
+            .lineLimit(1)
+            .modifier(CaptionScaling(enabled: scalesToFit))
+        #endif
+    }
+}
+
+private struct CaptionScaling: ViewModifier {
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.minimumScaleFactor(0.92)
+        } else {
+            content
+        }
     }
 }

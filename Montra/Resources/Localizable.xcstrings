@@ -1,6 +1,29 @@
 {
   "sourceLanguage": "ru",
+  "version": "1.0",
   "strings": {
+    "%@": {},
+    "%@ · %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · Montra %@ (%@)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · Montra %2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "127.0.0.1:8766": {},
     "about.accounts_in_multiple_currencies": {
       "extractionState": "manual",
       "localizations": {
@@ -201,6 +224,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Данные остаются на этом Mac. Синхронизацию iCloud можно включить позже."
+          }
+        }
+      }
+    },
+    "about.your_data_stays_on_this_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data is stored on this device. Turn on iCloud sync in Settings to keep it in your private iCloud too."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные хранятся на этом устройстве. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud."
           }
         }
       }
@@ -524,6 +564,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Счёт останется в сайдбаре и на своей странице"
+          }
+        }
+      }
+    },
+    "account.stays_out_of_overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The account stays out of Overview and keeps its own page"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счёт не показывается в обзоре и остаётся на своей странице"
           }
         }
       }
@@ -5341,6 +5398,23 @@
         }
       }
     },
+    "common.icloud_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud connected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud подключён"
+          }
+        }
+      }
+    },
     "common.icloud_sync": {
       "extractionState": "manual",
       "localizations": {
@@ -5868,6 +5942,23 @@
         }
       }
     },
+    "common.new_window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Window"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое окно"
+          }
+        }
+      }
+    },
     "common.next_month": {
       "extractionState": "manual",
       "localizations": {
@@ -6021,6 +6112,23 @@
         }
       }
     },
+    "common.not_connected_2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не подключена"
+          }
+        }
+      }
+    },
     "common.not_set": {
       "extractionState": "manual",
       "localizations": {
@@ -6153,6 +6261,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть счёт"
+          }
+        }
+      }
+    },
+    "common.open_in_new_window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in New Window"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в новом окне"
           }
         }
       }
@@ -7262,6 +7387,23 @@
         }
       }
     },
+    "common.whats_ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s ready"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что уже готово"
+          }
+        }
+      }
+    },
     "common.year": {
       "extractionState": "manual",
       "localizations": {
@@ -8239,6 +8381,23 @@
         }
       }
     },
+    "navigation.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навигация"
+          }
+        }
+      }
+    },
     "navigation.overview": {
       "extractionState": "manual",
       "localizations": {
@@ -8545,6 +8704,23 @@
         }
       }
     },
+    "onboarding.your_data_stays_on_this_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data is stored on this device. Turn on iCloud sync in Settings to keep it in your private iCloud too."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные хранятся на этом устройстве. Включите синхронизацию iCloud в настройках, чтобы они также сохранялись в вашем личном iCloud."
+          }
+        }
+      }
+    },
     "onboarding.your_first_account": {
       "extractionState": "manual",
       "localizations": {
@@ -8728,6 +8904,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Они не попадают в итог, полосу и этот список. Сайдбар и страницы счетов работают как обычно."
+          }
+        }
+      }
+    },
+    "overview.hidden_accounts_are_excluded_from_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden accounts are excluded from the total, balance bar, and list. You can still open them from here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытые счета не попадают в итог, полосу и этот список. Открыть их можно здесь."
           }
         }
       }
@@ -10045,6 +10238,40 @@
         }
       }
     },
+    "settings.storage_not_saving": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saving to disk"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохраняется на диск"
+          }
+        }
+      }
+    },
+    "settings.swiftdata_on_this_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SwiftData, on this device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SwiftData, на этом устройстве"
+          }
+        }
+      }
+    },
     "settings.swiftdata_on_this_mac": {
       "extractionState": "manual",
       "localizations": {
@@ -10160,6 +10387,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "В ней считается общий баланс на экране обзора."
+          }
+        }
+      }
+    },
+    "sidebar.icloud_not_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud not connected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud не подключён"
+          }
+        }
+      }
+    },
+    "sidebar.icloud_not_connected_open_sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud not connected. Open sync settings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud не подключён. Открыть настройки синхронизации"
           }
         }
       }
@@ -10912,6 +11173,40 @@
         }
       }
     },
+    "sync.all_accounts_transactions_categories_and": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All accounts, transactions, categories, and periods are stored in SwiftData and compatible with CloudKit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все счета, операции, категории и периоды хранятся в SwiftData и совместимы с CloudKit."
+          }
+        }
+      }
+    },
+    "sync.app_settings_are_stored_separately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App settings are stored separately and ready for NSUbiquitousKeyValueStore."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки приложения лежат отдельно и готовы к NSUbiquitousKeyValueStore."
+          }
+        }
+      }
+    },
     "sync.badge_checking": {
       "extractionState": "manual",
       "localizations": {
@@ -11150,6 +11445,91 @@
         }
       }
     },
+    "sync.connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud available"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud доступен"
+          }
+        }
+      }
+    },
+    "sync.detail_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes sync in the background."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения синхронизируются в фоне."
+          }
+        }
+      }
+    },
+    "sync.detail_local": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data is stored on this device only."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные хранятся только на этом устройстве."
+          }
+        }
+      }
+    },
+    "sync.enable_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts, operations, categories and periods are stored in your private iCloud. Changes sync between your devices."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счета, операции, категории и периоды хранятся в вашем личном iCloud. Изменения синхронизируются между устройствами."
+          }
+        }
+      }
+    },
+    "sync.enable_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync with iCloud"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация с iCloud"
+          }
+        }
+      }
+    },
     "sync.failed_sentence": {
       "extractionState": "manual",
       "localizations": {
@@ -11303,6 +11683,23 @@
         }
       }
     },
+    "sync.not_connected_user_explanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is not connected yet. When it is enabled, Montra will use your own iCloud account; until then everything stays on this device."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация пока не подключена. Когда она появится, Montra будет использовать ваш собственный iCloud; до этого всё остаётся на этом устройстве."
+          }
+        }
+      }
+    },
     "sync.open_icloud_settings": {
       "extractionState": "manual",
       "localizations": {
@@ -11316,6 +11713,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть настройки iCloud"
+          }
+        }
+      }
+    },
+    "sync.ready_to_set_up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to set up"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовлено, но пока не включено"
+          }
+        }
+      }
+    },
+    "sync.relaunch_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit and reopen Montra to apply this change."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закройте и снова откройте Montra, чтобы применить изменение."
           }
         }
       }
@@ -11350,6 +11781,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Синхронизация между вашими Mac"
+          }
+        }
+      }
+    },
+    "sync.settings_not_synced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App settings (appearance, currency, period rule) are not synced yet; periods may differ between devices."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки приложения (тема, валюта, правило периода) пока не синхронизируются; периоды могут отличаться на устройствах."
+          }
+        }
+      }
+    },
+    "sync.setup_steps %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Create the %1$@ container in the developer account.\n2. Add the entitlement from Docs/Montra.entitlements.\n3. Set cloudKitDatabase in ModelContainerFactory to .private(…)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Создать контейнер %1$@ в аккаунте разработчика.\n2. Добавить entitlement из Docs/Montra.entitlements.\n3. Переключить cloudKitDatabase в ModelContainerFactory на .private(…)."
+          }
+        }
+      }
+    },
+    "sync.subtitle_checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking iCloud…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем iCloud…"
+          }
+        }
+      }
+    },
+    "sync.subtitle_connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud account is available."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт iCloud доступен."
+          }
+        }
+      }
+    },
+    "sync.subtitle_disabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud sync is off. Your data stays on this device."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация iCloud выключена. Данные остаются на этом устройстве."
+          }
+        }
+      }
+    },
+    "sync.subtitle_pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch Montra to finish enabling iCloud sync."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезапустите Montra, чтобы завершить включение синхронизации iCloud."
+          }
+        }
+      }
+    },
+    "sync.subtitle_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud is unavailable. Your data stays on this device."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud недоступен. Данные остаются на этом устройстве."
+          }
+        }
+      }
+    },
+    "sync.to_enable_sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To enable sync:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы включить, понадобится:"
           }
         }
       }
@@ -11435,6 +12002,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Данные лежат в вашем приватном iCloud — Montra их не видит."
+          }
+        }
+      }
+    },
+    "sync.writes_go_through_repositories_giving": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes go through repositories, giving the sync engine one integration point."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записи идут через репозитории — движок синхронизации подключается в одном месте."
+          }
+        }
+      }
+    },
+    "sync.your_data_stays_on_this": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data stays on this Mac for now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные пока остаются только на этом Mac."
+          }
+        }
+      }
+    },
+    "sync.your_data_stays_on_this_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data stays on this device for now."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока данные остаются на этом устройстве."
           }
         }
       }
@@ -12408,23 +13026,8 @@
         }
       }
     },
-    "settings.storage_not_saving": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not saving to disk"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не сохраняется на диск"
-          }
-        }
-      }
-    }
-  },
-  "version": "1.0"
+    "·": {},
+    "≈": {},
+    "≈ %@": {}
+  }
 }

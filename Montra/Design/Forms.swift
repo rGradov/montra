@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 // MARK: - Sheet chrome
 
@@ -54,6 +57,85 @@ struct SheetFooter<Content: View>: View {
     }
 }
 
+/// The main action of a sheet footer. On iOS it spans the sheet (there is no
+/// Cancel: the header's X and the drag indicator close the sheet). The Mac keeps
+/// its compact desktop button.
+struct SheetActionButton: View {
+    let title: String
+    var role: MontraButtonStyle.Role = .primary
+    let action: () -> Void
+
+    var body: some View {
+        #if os(iOS)
+        Button(title, action: action)
+            .buttonStyle(.montra(role, width: .fill))
+        #else
+        Button(title, action: action)
+            .buttonStyle(.montra(role))
+        #endif
+    }
+}
+
+// MARK: - Sheet sizing
+
+/// A sheet's outer frame. The Mac keeps the exact fixed size its window flow
+/// always used; iPhone and iPad are flexible, so the content fills the sheet the
+/// shell presents instead of leaving blank bands above and below it.
+private struct SheetContentFrame: ViewModifier {
+    let macWidth: CGFloat
+    let macHeight: CGFloat?
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        if let macHeight {
+            content.frame(width: macWidth, height: macHeight)
+        } else {
+            content.frame(width: macWidth)
+        }
+        #else
+        // The sheet's own container decides the width: that is the presented
+        // sheet on iPhone, the form-sheet card on iPad, and a narrow column in
+        // Split View. Reading the screen here would ignore all three.
+        content
+            .containerRelativeFrame(.horizontal)
+            .frame(maxHeight: .infinity)
+        #endif
+    }
+}
+
+extension View {
+    /// The sheet's size: fixed on the Mac, filling the presented sheet on iOS.
+    func sheetContentFrame(width: CGFloat, height: CGFloat? = nil) -> some View {
+        modifier(SheetContentFrame(macWidth: width, macHeight: height))
+    }
+
+    /// The height a sheet's scrolling body may take. Fixed on the Mac; on iOS it
+    /// takes whatever the sheet offers, so the form fills it.
+    @ViewBuilder
+    func sheetScrollHeight(_ macHeight: CGFloat?) -> some View {
+        #if os(macOS)
+        if let macHeight {
+            self.frame(maxHeight: macHeight)
+        } else {
+            self.frame(maxHeight: .infinity)
+        }
+        #else
+        self.frame(maxHeight: .infinity)
+        #endif
+    }
+
+    /// Keyboard-safe scrolling inside a sheet on iOS: dragging puts the keyboard
+    /// away and the system scrolls the focused field into view.
+    @ViewBuilder
+    func sheetKeyboardScrolling() -> some View {
+        #if os(iOS)
+        self.scrollDismissesKeyboard(.interactively)
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: - Fields
 
 struct FieldLabel: View {
@@ -80,7 +162,7 @@ struct MontraTextField: View {
     @Binding var text: String
     var axis: Axis = .horizontal
     var lineLimit: ClosedRange<Int> = 1...1
-    var height: CGFloat = 32
+    var height: CGFloat = AppPlatform.isMac ? 32 : 44
     var font: AppStyle.TextStyle = AppStyle.Typography.body
 
     @FocusState private var isFocused: Bool
@@ -179,7 +261,7 @@ struct PopoverMenu<Option: Hashable, Label: View>: View {
         .buttonStyle(.plain)
         .pointingHandOnHover()
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            menuContent
+            menuContent.montraPopoverContent()
         }
     }
 
@@ -202,7 +284,7 @@ struct PopoverMenu<Option: Hashable, Label: View>: View {
                     }
                     .foregroundStyle(AppColors.textPrimary)
                     .padding(.horizontal, AppStyle.Spacing.xSmall)
-                    .frame(height: 24)
+                    .frame(height: AppPlatform.isMac ? 24 : 44)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         hovered == option ? AppColors.fillSecondary : .clear,
@@ -262,7 +344,7 @@ struct DatePickerField: View {
                     .foregroundStyle(AppColors.textSecondary)
             }
             .padding(.horizontal, AppStyle.Spacing.small)
-            .frame(height: 32)
+            .frame(height: AppPlatform.isMac ? 32 : 44)
             .background(
                 AppColors.surfaceRaised,
                 in: RoundedRectangle(cornerRadius: AppStyle.Radius.md, style: .continuous)
@@ -279,6 +361,7 @@ struct DatePickerField: View {
             MontraDateTimePicker(date: $date, showsTime: showsTime, range: range)
                 .padding(AppStyle.Spacing.small)
                 .background(AppColors.surfaceBase)
+                .montraPopoverContent()
         }
     }
 }
@@ -298,7 +381,9 @@ struct NumberStepper: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFocused: Bool
     @State private var text: String = ""
+    #if os(macOS)
     @State private var outsideClickMonitor: Any?
+    #endif
 
     private var canDecrease: Bool { value - step >= range.lowerBound }
     private var canIncrease: Bool { value + step <= range.upperBound }
@@ -334,7 +419,7 @@ struct NumberStepper: View {
                             let digits = String(newValue.filter(\.isNumber).prefix(maxDigits))
                             if digits != newValue { text = digits }
                         }
-                        .onExitCommand {
+                        .platformExitCommand {
                             text = "\(value)"
                             isFocused = false
                         }
@@ -361,7 +446,7 @@ struct NumberStepper: View {
             .padding(.horizontal, AppStyle.Spacing.xxSmall)
             .contentShape(Rectangle())
             .onTapGesture { isFocused = true }
-            .help(String(localized: "common.enter_a_number_from_to \(range.lowerBound) \(range.upperBound)"))
+            .platformHelp(String(localized: "common.enter_a_number_from_to \(range.lowerBound) \(range.upperBound)"))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.12), value: isFocused)
 
             StepButton(
@@ -418,6 +503,7 @@ struct NumberStepper: View {
     /// Clicking a row or empty space must commit the typed number, and SwiftUI
     /// does not always resign a field's first responder for such clicks.
     private func installOutsideClickResign() {
+        #if os(macOS)
         guard outsideClickMonitor == nil else { return }
         outsideClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             guard let window = event.window,
@@ -427,13 +513,16 @@ struct NumberStepper: View {
             window.makeFirstResponder(nil)
             return event
         }
+        #endif
     }
 
     private func removeOutsideClickResign() {
+        #if os(macOS)
         if let monitor = outsideClickMonitor {
             NSEvent.removeMonitor(monitor)
             outsideClickMonitor = nil
         }
+        #endif
     }
 
     private func adjust(_ delta: Int) {
@@ -476,7 +565,7 @@ private struct StepButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
-                .frame(width: 28, height: AppStyle.Control.height)
+                .frame(width: AppPlatform.isMac ? 28 : 44, height: AppStyle.Control.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -485,7 +574,7 @@ private struct StepButton: View {
         .disabled(!enabled)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovering)
-        .help(help)
+        .platformHelp(help)
         .accessibilityLabel(help)
     }
 }

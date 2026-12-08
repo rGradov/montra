@@ -27,7 +27,6 @@ final class Account {
 
     @Relationship(deleteRule: .cascade, inverse: \Operation.account)
     var operations: [Operation]? = []
-
     /// Planned payments that point at this account. Declared here only to give
     /// `PlannedOperation.account` the inverse CloudKit mirroring requires.
     @Relationship(deleteRule: .nullify, inverse: \PlannedOperation.account)
@@ -119,7 +118,6 @@ final class Category {
 
     @Relationship(deleteRule: .nullify, inverse: \Operation.category)
     var operations: [Operation]? = []
-
     /// Inverse for `PlannedOperation.category`, required by CloudKit mirroring.
     @Relationship(deleteRule: .nullify, inverse: \PlannedOperation.category)
     var plannedOperations: [PlannedOperation]? = []

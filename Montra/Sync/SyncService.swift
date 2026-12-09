@@ -80,6 +80,10 @@ final class SyncService: ObservableObject {
     /// means this iCloud has no ledger yet.
     @Published private(set) var importDidFinish = false
 
+    /// Bumps every time an import ends, including ones after the first, so the
+    /// ledger can collapse rows that arrived twice.
+    @Published private(set) var importEpoch = 0
+
     private var isEnabled = false
     private var lastSignature: StoreSignature?
     private var timer: Timer?
@@ -226,6 +230,7 @@ final class SyncService: ObservableObject {
         state = .notConfigured
         importMayBePending = false
         importDidFinish = false
+        importEpoch = 0
     }
 
     /// An import event ended. Tests call this directly; the notification
@@ -233,6 +238,7 @@ final class SyncService: ObservableObject {
     func noteImportFinished() {
         importDidFinish = true
         importMayBePending = false
+        importEpoch += 1
     }
 
     private func observeImportEvents() {

@@ -1623,6 +1623,70 @@ enum SelfTest {
         check(LedgerReconcile.run(context: reconcileContext).isEmpty,
               "повторный reconcile ничего не меняет")
 
+        // The same model id uploaded under two CloudKit record names. The older
+        // row wins when the store has no record names, and a transaction that
+        // exists only on the copy moves across instead of being deleted.
+        let mirrorContainer = ModelContainerFactory.make(inMemory: true)
+        let mirror = mirrorContainer.mainContext
+        let sharedAccountID = UUID()
+        let mirrorAccount = Account(name: "signature", currency: .byn, initialAmount: 10,
+                                     iconName: "creditcard.fill", color: .blue)
+        mirrorAccount.id = sharedAccountID
+        mirrorAccount.createdAt = Date(timeIntervalSince1970: 10)
+        let mirrorCopy = Account(name: "signature", currency: .byn, initialAmount: 10,
+                                  iconName: "creditcard.fill", color: .blue)
+        mirrorCopy.id = sharedAccountID
+        mirrorCopy.createdAt = Date(timeIntervalSince1970: 20)
+        mirror.insert(mirrorAccount)
+        mirror.insert(mirrorCopy)
+        let sharedOperationID = UUID()
+        let mirrorOperation = Operation(kind: .expense, amount: 11, currency: .byn,
+                                        date: Date(timeIntervalSince1970: 30),
+                                        account: mirrorAccount, category: nil)
+        mirrorOperation.id = sharedOperationID
+        let mirrorTwin = Operation(kind: .expense, amount: 11, currency: .byn,
+                                   date: Date(timeIntervalSince1970: 30),
+                                   account: mirrorCopy, category: nil)
+        mirrorTwin.id = sharedOperationID
+        let mirrorSolo = Operation(kind: .expense, amount: 4, currency: .byn,
+                                   date: Date(timeIntervalSince1970: 40),
+                                   place: "only-on-copy",
+                                   account: mirrorCopy, category: nil)
+        mirror.insert(mirrorOperation)
+        mirror.insert(mirrorTwin)
+        mirror.insert(mirrorSolo)
+        let sharedCategoryID = UUID()
+        let mirrorCategory = Category(name: "Продукты", kind: .expense, color: .green,
+                                       iconName: "cart.fill")
+        mirrorCategory.id = sharedCategoryID
+        mirrorCategory.createdAt = Date(timeIntervalSince1970: 10)
+        let mirrorCategoryCopy = Category(name: "Продукты", kind: .expense, color: .green,
+                                           iconName: "cart.fill")
+        mirrorCategoryCopy.id = sharedCategoryID
+        mirrorCategoryCopy.createdAt = Date(timeIntervalSince1970: 20)
+        mirror.insert(mirrorCategory)
+        mirror.insert(mirrorCategoryCopy)
+        mirrorOperation.category = mirrorCategory
+        try? mirror.save()
+
+        let mirrorResult = LedgerReconcile.run(context: mirror)
+        let mirrorAccounts = (try? mirror.fetch(FetchDescriptor<Account>())) ?? []
+        let mirrorOperations = (try? mirror.fetch(FetchDescriptor<Operation>())) ?? []
+        let mirrorCategories = (try? mirror.fetch(FetchDescriptor<Category>())) ?? []
+        check(mirrorResult.accounts == 1 && mirrorAccounts.count == 1
+                && mirrorAccounts.first === mirrorAccount,
+              "один и тот же счёт из двух копий остаётся старшим")
+        check(mirrorOperations.count == 2
+                && mirrorOperations.allSatisfy { $0.account === mirrorAccount }
+                && mirrorOperations.contains { $0.id == sharedOperationID }
+                && mirrorOperations.contains { $0.place == "only-on-copy" },
+              "повтор операции удаляется, а единственная переезжает на оставшийся счёт")
+        check(mirrorResult.categories == 1 && mirrorCategories.count == 1
+                && mirrorOperation.category === mirrorCategory,
+              "одна и та же категория из двух копий остаётся старшей")
+        check(CloudRecordNames.primaryKey(of: mirrorAccount) != nil,
+              "у сохранённой строки читается ключ")
+
         let info = Bundle.main.infoDictionary ?? [:]
         check(Bundle.main.bundleIdentifier == "app.finance.montra", "bundle id остаётся app.finance.montra")
         check(SyncService.containerIdentifier == "iCloud.app.finance.montra", "контейнер iCloud остаётся прежним")

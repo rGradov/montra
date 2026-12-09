@@ -163,6 +163,9 @@ struct AppRootView: View {
         .focusedSceneValue(\.appModel, app)
         #endif
         .task {
+            // Duplicates can already be on disk from an earlier import. Collapse
+            // them before the screens read the store, and again after each import.
+            LedgerReconcile.run(context: context)
             // The welcome flow creates the categories and the first account; a
             // launch that opens onboarding must not seed the full default set
             // behind it.
@@ -183,6 +186,10 @@ struct AppRootView: View {
             if !pending { commitLedgerBootstrap() }
             guard showsCloudGate, !pending, ledgerIsEmpty() else { return }
             beginFreshOnboarding()
+        }
+        .onChange(of: sync.importEpoch) { _, epoch in
+            guard epoch > 0 else { return }
+            LedgerReconcile.run(context: context)
         }
         .onChange(of: showsOnboarding) { _, showing in
             if !showing { commitLedgerBootstrap() }

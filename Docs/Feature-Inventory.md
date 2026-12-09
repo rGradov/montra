@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **256 checks** in `-selftest` and full screen
+> Automated coverage includes **260 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -319,7 +319,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 256)
+## 4. Current automated coverage (`-selftest`, 260)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -337,6 +337,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   account, and launching an older store without onboarding. An empty first
   launch waits for iCloud without seeding; savings and all-time expenses are
   summed into one currency, and transfers are left out of the expense total.
+  The same model id, the same system category, and the same period range collapse
+  to one row at launch and after every import.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
@@ -496,3 +498,4 @@ period-rule sync and settings KVS are still open.
 | `SYN-03` | Settings → iCloud shows checking/iCloud available/unavailable/off, the sidebar shows the same connected state, and "available" means the account exists — not that the last record landed. Foregrounding or an account change retries | ui | P1 |
 | `SYN-04` | Two devices under one Apple ID receive an account, an operation and a category after opt-in; a device with no iCloud account stays local and reports unavailable; the CloudKit schema is deployed to production before TestFlight | manual | P0 |
 | `SYN-05` | The opt-in is off on first launch, persists per device, and shows a relaunch hint after changing; onboarding/About never promise local-only data while sync is on | ui | P1 |
+| `SYN-06` | Rows that share a model id collapse to one, and the copy's transactions move onto the survivor. System categories that share a kind and name, and periods that share a date range, collapse too. This runs at launch and after every import, so a second download of the same ledger does not stay duplicated | unit | P0 |

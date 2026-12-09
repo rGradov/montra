@@ -7,8 +7,9 @@ import SwiftData
 ///
 /// SwiftData mirrors the store through `NSPersistentCloudKitContainer`. The
 /// system normally chooses when a transfer runs. The sidebar reload button and
-/// a restored backup ask that transfer to run now; the state itself still only
-/// reports whether iCloud is usable and when the ledger last changed.
+/// a restored backup ask that transfer to run now. The connected state reports
+/// whether iCloud is usable and when the last import finished successfully,
+/// including an import that brought no new rows.
 enum CloudSyncState: Equatable {
     /// No iCloud capability in this build, or sync was switched off.
     case notConfigured
@@ -18,8 +19,8 @@ enum CloudSyncState: Equatable {
     case restricted
     /// The account state could not be determined.
     case unknown
-    /// iCloud is usable; the date is the last time the ledger changed.
-    case active(lastChange: Date?)
+    /// iCloud is usable. The date is the last successful import, not the newest transaction.
+    case active(lastPull: Date?)
     case failed(String)
 
     var isConnected: Bool {
@@ -56,9 +57,9 @@ struct CloudSyncAppearance {
     let action: String?
 }
 
-/// Reads iCloud availability and tracks when the ledger last changed, so the UI
-/// can show the real state instead of inventing progress. A connected Mac can
-/// also ask the mirror to export and import immediately.
+/// Reads iCloud availability and the last successful import, so the UI can show
+/// the real state instead of inventing progress. A connected Mac can also ask
+/// the mirror to export and import immediately.
 @MainActor
 final class SyncService: ObservableObject {
     static let shared = SyncService()
@@ -89,8 +90,15 @@ final class SyncService: ObservableObject {
     /// not both finished. Automatic transfers stay quiet.
     @Published private(set) var isRequestingSync = false
 
+    /// End of the last import that finished without an error. Stays put when an
+    /// import fails, and moves even when the import brought no new rows.
+    private(set) var lastSuccessfulPull: Date?
+
+    /// This Mac's pull clock. Not part of the ledger and not written into a
+    /// `.montra` backup: another Mac pulls on its own schedule.
+    static let lastSuccessfulImportDefaultsKey = "montra.sync.lastSuccessfulImportAt"
+
     private var isEnabled = false
-    private var lastSignature: StoreSignature?
     private var timer: Timer?
     private var container: ModelContainer?
     private var importObserver: NSObjectProtocol?
@@ -122,14 +130,14 @@ final class SyncService: ObservableObject {
             )
         }
         switch state {
-        case .active(let lastChange):
+        case .active(let lastPull):
             return CloudSyncAppearance(
                 symbol: "checkmark.icloud",
                 tone: .safe,
                 badge: String(localized: "sync.badge_on"),
                 needsAttention: false,
-                sentence: lastChangeText(lastChange),
-                compact: compactText(lastChange),
+                sentence: lastPullText(lastPull),
+                compact: compactText(lastPull),
                 action: nil
             )
         case .noAccount:
@@ -185,9 +193,9 @@ final class SyncService: ObservableObject {
         }
     }
 
-    /// An absolute time, because "3 min ago" was being read as a sync time while
-    /// the value really describes the last edit to the ledger.
-    private static func lastChangeText(_ date: Date?) -> String {
+    /// An absolute time of the last successful import. A relative "3 min ago"
+    /// was easy to misread, and the value is the pull, not the newest transaction.
+    private static func lastPullText(_ date: Date?) -> String {
         guard let date else { return String(localized: "sync.no_changes_yet") }
         let calendar = Calendar.current
         let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(AppLocalization.locale))
@@ -210,16 +218,18 @@ final class SyncService: ObservableObject {
             state = .notConfigured
             importMayBePending = false
             importDidFinish = false
+            lastSuccessfulPull = nil
             return
         }
         isEnabled = true
         self.container = container
+        lastSuccessfulPull = UserDefaults.standard.object(forKey: Self.lastSuccessfulImportDefaultsKey) as? Date
         if !importDidFinish { importMayBePending = true }
         observeImportEvents()
         refresh()
         timer?.invalidate()
-        // CloudKit decides when to transfer; polling only notices the result.
-        // Two minutes is frequent enough to feel live and cheap enough to ignore.
+        // CloudKit decides when to transfer. The import event, not this timer,
+        // moves the sidebar clock. Two minutes is enough to ask again.
         timer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.refresh()
@@ -243,15 +253,29 @@ final class SyncService: ObservableObject {
         importDidFinish = false
         importEpoch = 0
         isRequestingSync = false
+        lastSuccessfulPull = nil
         syncRequestGeneration += 1
     }
 
     /// An import event ended. Tests call this directly; the notification
     /// observer is the production path.
-    func noteImportFinished() {
+    ///
+    /// `succeeded` is the import's own result, the same idea as an HTTP 200:
+    /// the pull finished cleanly. An empty pull still counts. A failure leaves
+    /// the previous time in place. The in-memory self-test never writes the
+    /// clock into this Mac's defaults.
+    func noteImportFinished(succeeded: Bool = false, at endDate: Date? = nil) {
         importDidFinish = true
         importMayBePending = false
         importEpoch += 1
+        guard succeeded, let endDate else { return }
+        lastSuccessfulPull = endDate
+        if isEnabled {
+            UserDefaults.standard.set(endDate, forKey: Self.lastSuccessfulImportDefaultsKey)
+        }
+        if case .active = state {
+            state = .active(lastPull: endDate)
+        }
     }
 
     private func observeImportEvents() {
@@ -264,9 +288,10 @@ final class SyncService: ObservableObject {
             guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                 as? NSPersistentCloudKitContainer.Event,
                   event.type == .import,
-                  event.endDate != nil else { return }
+                  let endDate = event.endDate else { return }
+            let succeeded = event.succeeded
             Task { @MainActor in
-                SyncService.shared.noteImportFinished()
+                SyncService.shared.noteImportFinished(succeeded: succeeded, at: endDate)
             }
         }
     }
@@ -276,14 +301,13 @@ final class SyncService: ObservableObject {
         importMayBePending = false
     }
 
-    /// Re-reads the account state and notices ledger changes. Called at launch,
-    /// on a timer, when the window becomes active, and from the sheet.
+    /// Re-reads the account state. Called at launch, on a timer, when the window
+    /// becomes active, and from the sheet. The pull time arrives with the import event.
     func refresh() {
         guard isEnabled, refreshTask == nil else { return }
         refreshTask = Task { @MainActor in
             defer { refreshTask = nil }
             await refreshStatus()
-            updateLastChange()
         }
     }
 
@@ -293,7 +317,7 @@ final class SyncService: ObservableObject {
             switch status {
             case .available:
                 if case .active = state { return }
-                state = .active(lastChange: lastSignature?.date)
+                state = .active(lastPull: lastSuccessfulPull)
             case .noAccount:
                 state = .noAccount
                 settleWithoutImport()
@@ -308,18 +332,6 @@ final class SyncService: ObservableObject {
         } catch {
             state = .failed(error.localizedDescription)
             settleWithoutImport()
-        }
-    }
-
-    /// A cheap fingerprint of the ledger. When it changes while the app itself
-    /// is idle, CloudKit has delivered something from another Mac.
-    private func updateLastChange() {
-        guard let context = container?.mainContext else { return }
-        let signature = StoreSignature(context: context)
-        guard signature != lastSignature else { return }
-        lastSignature = signature
-        if case .active = state {
-            state = .active(lastChange: signature.date)
         }
     }
 
@@ -352,7 +364,6 @@ final class SyncService: ObservableObject {
     private func finishSyncRequest(_ generation: Int) {
         guard generation == syncRequestGeneration else { return }
         isRequestingSync = false
-        updateLastChange()
     }
 
     /// Called before the app terminates. SwiftData saves on every write, so this
@@ -362,31 +373,5 @@ final class SyncService: ObservableObject {
         if context.hasChanges {
             try? context.save()
         }
-    }
-}
-
-/// Counts rows and remembers the newest `createdAt`. Enough to notice that the
-/// store gained or lost rows, without loading them. Edits to an existing row are
-/// not detected, which is why the UI says "last change" and not "last sync".
-struct StoreSignature: Equatable {
-    let operations: Int
-    let accounts: Int
-    let categories: Int
-    let periods: Int
-    let planned: Int
-    let newestCreatedAt: Date?
-
-    var date: Date? { newestCreatedAt }
-
-    init(context: ModelContext) {
-        operations = (try? context.fetchCount(FetchDescriptor<Operation>())) ?? 0
-        accounts = (try? context.fetchCount(FetchDescriptor<Account>())) ?? 0
-        categories = (try? context.fetchCount(FetchDescriptor<Category>())) ?? 0
-        periods = (try? context.fetchCount(FetchDescriptor<Period>())) ?? 0
-        planned = (try? context.fetchCount(FetchDescriptor<PlannedOperation>())) ?? 0
-
-        var descriptor = FetchDescriptor<Operation>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-        descriptor.fetchLimit = 1
-        newestCreatedAt = (try? context.fetch(descriptor))?.first?.createdAt
     }
 }

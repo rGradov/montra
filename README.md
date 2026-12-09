@@ -192,8 +192,10 @@ checks, and edge cases.
   Amounts and counts animate digit changes.
 - **iCloud sync.** The ledger mirrors through CloudKit into the person's private
   database, so the same Apple Account sees the same books on every Mac. The
-  sidebar and Settings report the account state and when the ledger last changed.
-  Transfers follow the system's own schedule; there is no "sync now" button.
+  sidebar and Settings report the account state and the time of the last
+  successful pull, including a pull that brought nothing new. The sidebar reload
+  control and Settings ask iCloud to export and import immediately. Opening the
+  app and a two-minute heartbeat repeat that quietly.
 - **Updates.** On the Mac, a scheduled check leaves Sparkle's window closed.
   When a newer signed build exists, **Update now** appears at the bottom of
   the window, in the logo's blues. It downloads that build and replaces the

@@ -117,7 +117,9 @@ transfers on its own schedule (Apple: "generally … within about a minute") and
 exposes no progress API. Montra reports:
 
 - the iCloud account state from `CKContainer.accountStatus`, and
-- the last time the ledger changed, taken from a cheap store signature.
+- the end time of the last successful import. An import that brings no new rows
+  still moves that time. A failed import leaves it alone. The time is stored on
+  this Mac only and is not part of a `.montra` backup.
 
 The sidebar reload control and the sheet's Sync now ask that same mirror to
 export and import immediately. Restoring a `.montra` backup does it too, so a

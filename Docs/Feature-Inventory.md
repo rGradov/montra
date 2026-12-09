@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **277 checks** in `-selftest` and full screen
+> Automated coverage includes **276 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -230,7 +230,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-04 | Financial period | Mode, payday, length, Periods link, regeneration, and persistence | ui/unit |
 | SET-05 | Rates | National Bank of Belarus or fallback source, table, Refresh, updated state, error, six-hour cache, and disabled control during refresh | ui/unit |
 | SET-06 | Local API | On and off, unavailable before onboarding, 127.0.0.1 and port, copy token, allowDelete, and persistence | ui/integration |
-| SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and when the ledger last changed. The connected row has a reload control, and the sheet has Sync now; both ask the mirror to export and import immediately. Restoring a backup does the same. Opening the app and a two-minute heartbeat repeat it quietly. In-memory modes stay offline | ui/manual |
+| SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and the time of the last successful import, including an import that brought no new rows. A failed import leaves that time alone. The connected row has a reload control, and the sheet has Sync now; both ask the mirror to export and import immediately. Restoring a backup does the same. Opening the app and a two-minute heartbeat repeat it quietly. In-memory modes stay offline | ui/manual |
 | SET-08 | CSV | Export all recorded transactions. Header, `;` delimiter, BOM, CRLF, escaping, date sort, cancellation and error, and plans excluded | unit/ui |
 | SET-09 | Delete All Data | See ONB-07. Check alert text, immediate onboarding, and resulting category, period, plan, account, and transaction state | ui/persistence |
 | SET-10 | Update | A scheduled Sparkle check keeps its window closed. When a newer build exists, macOS shows Update now at the bottom of the window and nowhere else. The button and the application menu ask Sparkle to install from `appcast.xml`. An empty version, Sparkle's own window, and the end of the update session hide the button. `-selftest`, snapshots, and `MONTRA_DISABLE_UPDATES` do not start the updater. The bundle id and `iCloud.app.finance.montra` stay unchanged. Replacing the app keeps the local store and the private CloudKit database | unit/manual |
@@ -319,7 +319,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 277)
+## 4. Current automated coverage (`-selftest`, 276)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -339,7 +339,9 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   launch waits for iCloud without seeding; savings and all-time expenses are
   summed into one currency, and transfers are left out of the expense total.
   The same model id, the same system category, and the same period range collapse
-  to one row at launch and after every import. A connected sidebar can ask iCloud
+  to one row at launch and after every import. A successful import moves the
+  sidebar time even when it brings no rows; a failed import does not, and an
+  in-memory run does not store that time. A connected sidebar can ask iCloud
   to export and import immediately; an in-memory store ignores that request.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.

@@ -1412,8 +1412,8 @@ enum SelfTest {
             ("noAccount", .noAccount, false, true),
             ("restricted", .restricted, false, true),
             ("unknown", .unknown, false, false),
-            ("active", .active(lastChange: nil), true, false),
-            ("active+date", .active(lastChange: date(year: 2026, month: 11, day: 13)), true, false),
+            ("active", .active(lastPull: nil), true, false),
+            ("active+date", .active(lastPull: date(year: 2026, month: 11, day: 13)), true, false),
             ("failed", .failed("boom"), false, true),
         ]
         let syncAppearances = syncCases.map { ($0.name, SyncService.appearance(for: $0.state)) }
@@ -1454,8 +1454,8 @@ enum SelfTest {
         check(syncAppearances.allSatisfy {
             $0.1.compact.count < 30 && !$0.1.compact.contains("\n") && $0.1.compact.count <= sidebarLabelBudget
         }, "короткая подпись iCloud влезает в строку сайдбара")
-        check(SyncService.appearance(for: .active(lastChange: nil)).compact
-                != SyncService.appearance(for: .active(lastChange: .now)).compact,
+        check(SyncService.appearance(for: .active(lastPull: nil)).compact
+                != SyncService.appearance(for: .active(lastPull: .now)).compact,
               "подпись со временем отличается от подписи без него")
 
         // Both shipped catalogs must carry every iCloud string, and the English
@@ -1483,51 +1483,12 @@ enum SelfTest {
         check(iCloudKeys.allSatisfy { !hasCyrillic(englishCatalog?[$0] ?? "") },
               "английские строки iCloud не содержат русского текста")
 
-        // The signature is the heartbeat's only input: it must move on inserts
-        // and stay put when nothing happens, or the timer would lie every 2 min.
+        // The sidebar clock is the last successful import, not the newest
+        // transaction. An empty pull still moves it. A failed pull does not.
+        // An in-memory run must not write this Mac's defaults.
         let syncContainer = ModelContainerFactory.make(inMemory: true)
-        let syncContext = ModelContext(syncContainer)
-        let signatureBase = StoreSignature(context: syncContext)
-        check(signatureBase == StoreSignature(context: syncContext),
-              "подпись книги стабильна, пока ничего не меняется")
-        check(signatureBase.operations == 0 && signatureBase.newestCreatedAt == nil,
-              "пустая книга даёт пустую подпись")
-
-        let syncAccount = Account(name: "Синхро", currency: .byn, initialAmount: 0,
-                                  iconName: "creditcard.fill", color: .blue)
-        syncContext.insert(syncAccount)
-        let earlier = Date().addingTimeInterval(-3600)
-        let older = Operation(kind: .expense, amount: 5, currency: .byn, date: earlier,
-                              account: syncAccount, category: nil)
-        older.createdAt = earlier
-        syncContext.insert(older)
-        try? syncContext.save()
-
-        let signatureInserted = StoreSignature(context: syncContext)
-        check(signatureInserted != signatureBase, "подпись меняется после вставки операции")
-        check(signatureInserted.operations == 1 && signatureInserted.accounts == 1,
-              "подпись считает операции и счета")
-        check(signatureInserted.newestCreatedAt != nil
-              && StoreSignature(context: syncContext) == signatureInserted,
-              "подпись стабильна после сохранения")
-
-        let newer = Operation(kind: .income, amount: 7, currency: .byn, date: .now,
-                              account: syncAccount, category: nil)
-        syncContext.insert(newer)
-        try? syncContext.save()
-        let signatureNewer = StoreSignature(context: syncContext)
-        check(signatureNewer.newestCreatedAt == newer.createdAt
-              && signatureNewer.date == newer.createdAt,
-              "подпись запоминает самую новую операцию")
-        check(signatureNewer.operations == 2 && signatureNewer != signatureInserted,
-              "вторая операция снова меняет подпись")
-
-        // Known limitation, asserted on purpose: an edit does not change counts
-        // or `createdAt`, so the printed time stays silent until a row lands.
-        older.amount = 999
-        try? syncContext.save()
-        check(StoreSignature(context: syncContext) == signatureNewer,
-              "правка строки не меняет подпись — известное ограничение подписи")
+        let pullKey = SyncService.lastSuccessfulImportDefaultsKey
+        let pullBefore = UserDefaults.standard.object(forKey: pullKey) as? Date
 
         // An in-memory store must keep the whole service dormant: no timer, no
         // CKContainer request, no status claim.
@@ -1540,6 +1501,25 @@ enum SelfTest {
         offlineSync.noteImportFinished()
         check(offlineSync.importDidFinish && !offlineSync.importMayBePending,
               "завершённый импорт больше не ожидается")
+        check(offlineSync.lastSuccessfulPull == nil,
+              "простое завершение импорта не считает подтягивание успешным")
+        let failedPull = date(year: 2026, month: 12, day: 9)
+        offlineSync.noteImportFinished(succeeded: false, at: failedPull)
+        check(offlineSync.lastSuccessfulPull == nil,
+              "неуспешный импорт не ставит время подтягивания")
+        let firstPull = failedPull.addingTimeInterval(60)
+        offlineSync.noteImportFinished(succeeded: true, at: firstPull)
+        check(offlineSync.lastSuccessfulPull == firstPull,
+              "успешный импорт запоминает время окончания")
+        let emptyPull = firstPull.addingTimeInterval(120)
+        offlineSync.noteImportFinished(succeeded: true, at: emptyPull)
+        check(offlineSync.lastSuccessfulPull == emptyPull,
+              "пустой успешный импорт всё равно двигает время")
+        offlineSync.noteImportFinished(succeeded: false, at: emptyPull.addingTimeInterval(30))
+        check(offlineSync.lastSuccessfulPull == emptyPull,
+              "ошибка после успеха оставляет прежнее время")
+        check(UserDefaults.standard.object(forKey: pullKey) as? Date == pullBefore,
+              "прогон в памяти не записывает время подтягивания")
         check(SyncService.appearance(for: offlineSync.state).needsAttention,
               "выключенный в памяти iCloud не выглядит подключённым")
         offlineSync.refresh()
@@ -1556,7 +1536,8 @@ enum SelfTest {
         offlineSync.stop()
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "stop переводит iCloud в честное «выключено»")
-        check(!offlineSync.importDidFinish && !offlineSync.importMayBePending,
+        check(!offlineSync.importDidFinish && !offlineSync.importMayBePending
+                && offlineSync.lastSuccessfulPull == nil,
               "stop забывает состояние импорта")
 
         let inMemoryConfiguration = ModelContainerFactory.make(inMemory: true).configurations

@@ -17,6 +17,11 @@
 # overwrite the date of the backup the person just made.
 backup:SettingsStore.lastBackupAt        # machine-local timestamp, deliberately not restored
 backup:SettingsStore.isAwaitingCloudImport  # this Mac's first-launch iCloud wait, not the person's ledger
+
+# Last successful CloudKit import lives in UserDefaults
+# (`montra.sync.lastSuccessfulImportAt` on SyncService). It is this Mac's pull
+# clock, not the ledger: another Mac pulls on its own schedule, and a restore
+# must not pretend that a pull happened there.
 backup:LocalIntegration.active           # transient: the HTTP server is running right now
 backup:LocalIntegration.failure          # transient: last server error text, not a preference
 

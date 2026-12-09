@@ -11610,7 +11610,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изменено в %@"
+            "value": "Обновлено в %@"
           }
         }
       }
@@ -11791,13 +11791,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last change %@"
+            "value": "Updated %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Последнее изменение %@"
+            "value": "Обновлено %@"
           }
         }
       }
@@ -11808,13 +11808,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last change at %@"
+            "value": "Updated at %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Последнее изменение в %@"
+            "value": "Обновлено в %@"
           }
         }
       }
@@ -11842,13 +11842,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No changes yet"
+            "value": "Not updated yet"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изменений пока нет"
+            "value": "Ещё не обновлялось"
           }
         }
       }

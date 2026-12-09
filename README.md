@@ -156,7 +156,8 @@ checks, and edge cases.
 - **Financial periods.** Use a payday or fixed length. Adjust individual months
   and neighboring boundaries update to keep the history continuous.
 - **Settings.** Choose system, light, or dark appearance, hide amounts, set the
-  primary currency, export CSV, or delete all data.
+  primary currency, export CSV, or delete all data. On a Mac, showing amounts
+  again asks for the system password or Touch ID. iPhone and iPad do not.
 - **Backups.** Save and load a single `.montra` file from Settings. Montra checks
   the version, checksum, and references, then previews the contents before
   replacing the ledger. You can save the current state first. [Backup format and rules](Docs/Backup.md)

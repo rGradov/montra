@@ -10374,6 +10374,23 @@
         }
       }
     },
+    "settings.confirm_to_show_amounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show balances and transaction amounts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать балансы и суммы операций"
+          }
+        }
+      }
+    },
     "settings.replaces_balances_and_transaction_amounts": {
       "extractionState": "manual",
       "localizations": {

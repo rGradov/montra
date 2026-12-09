@@ -50,9 +50,6 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppStyle.Spacing.medium) {
                     generalGroup
-                    #if os(macOS)
-                    updateGroup
-                    #endif
                     // The Local API and the MCP bridge are macOS features: an iOS
                     // app cannot expose a useful loopback server, so the group is
                     // absent instead of permanently unavailable.
@@ -139,23 +136,6 @@ struct SettingsView: View {
             trailing: AnyView(EmptyView())
         )
     }
-
-    #if os(macOS)
-    /// The capsule is the button the person presses. Sparkle then downloads the
-    /// same notarized image Homebrew installs and replaces `Montra.app`.
-    private var updateGroup: some View {
-        group(String(localized: "settings.update")) {
-            actionRow(
-                title: String(localized: "settings.update_title"),
-                caption: String(localized: "settings.update_caption"),
-                value: String(localized: "settings.update_button"),
-                isDestructive: false
-            ) {
-                MontraUpdater.shared.checkForUpdates()
-            }
-        }
-    }
-    #endif
 
     private var generalGroup: some View {
         group(String(localized: "common.general")) {

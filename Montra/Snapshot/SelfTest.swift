@@ -1708,9 +1708,35 @@ enum SelfTest {
         check(!MontraUpdater.shouldStart(arguments: [], environment: ["MONTRA_DISABLE_UPDATES": "1"]), "флаг отключает Sparkle")
         check(MontraUpdater.shouldStart(arguments: []), "обычный запуск включает Sparkle")
         check(MontraUpdater.shouldStart(arguments: ["-check-for-updates"]), "запрос обновления запускает Sparkle")
-        let updateButton = String(localized: "settings.update_button")
+        var prompt = UpdatePrompt()
+        prompt.noteWillShow(handleShowingUpdate: false, displayVersion: " 1.3.0 ")
+        check(prompt.offer?.displayVersion == "1.3.0", "плановая проверка показывает кнопку с версией")
+        prompt.noteWillShow(handleShowingUpdate: true, displayVersion: "9.0")
+        check(prompt.offer == nil, "окно Sparkle заменяет кнопку")
+        prompt.noteWillShow(handleShowingUpdate: false, displayVersion: "1.3.1")
+        check(prompt.offer?.displayVersion == "1.3.1", "следующая плановая проверка снова показывает кнопку")
+        var blank = UpdatePrompt()
+        blank.noteWillShow(handleShowingUpdate: false, displayVersion: "   ")
+        check(blank.offer == nil, "пустая версия не показывает кнопку")
+        prompt.noteDismissed()
+        check(prompt.offer == nil, "закрытие сессии прячет кнопку")
         check(
-            updateButton == "Обновиться" || updateButton == "Update",
+            !UpdatePrompt.sparkleShowsScheduledUpdate(inImmediateFocus: true)
+                && !UpdatePrompt.sparkleShowsScheduledUpdate(inImmediateFocus: false),
+            "плановое обновление не открывает окно Sparkle"
+        )
+        check(
+            UpdatePrompt.previewOffer(environment: ["MONTRA_PREVIEW_UPDATE": "1"])?.displayVersion == "1.3.0"
+                && UpdatePrompt.previewOffer(environment: [:]) == nil,
+            "превью кнопки включается только флагом"
+        )
+        check(
+            MontraUpdater.shouldStart(arguments: [], environment: ["MONTRA_PREVIEW_UPDATE": "1"]),
+            "превью кнопки не отключает Sparkle"
+        )
+        let updateButton = String(localized: "update.now")
+        check(
+            updateButton == "Обновить сейчас" || updateButton == "Update now",
             "кнопка обновления локализована: \(updateButton)"
         )
 

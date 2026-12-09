@@ -770,6 +770,25 @@ enum SnapshotRunner {
             )
         }
 
+        render(
+            UpdateNowButton(version: "1.3.0", animates: false, action: {})
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, AppStyle.Spacing.medium),
+            size: CGSize(width: 980, height: 160),
+            colorScheme: .dark,
+            name: "26-update-now",
+            in: directory
+        )
+        render(
+            UpdateNowButton(version: "1.3.0", animates: false, action: {})
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, AppStyle.Spacing.medium),
+            size: CGSize(width: 980, height: 160),
+            colorScheme: .light,
+            name: "26-update-now-light",
+            in: directory
+        )
+
         let operations = (try? context.fetch(FetchDescriptor<Operation>())) ?? []
         let deleteOperations = ["Gastrobar", String(localized: "demo.city_center"), String(localized: "demo.landing_page")]
             .compactMap { value in operations.first { $0.place == value || $0.note == value } }

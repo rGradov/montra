@@ -38,6 +38,9 @@ struct AppRootView: View {
     @State private var heroScale: CGFloat = 1
     @State private var heroShowsChrome = true
     @State private var hiddenSidebarAccountID: UUID?
+    #if os(macOS)
+    @ObservedObject private var updates = MontraUpdater.shared
+    #endif
 
     private let initialSheet: AppSheet?
     /// The store had no accounts and no operations when the process started.
@@ -130,6 +133,10 @@ struct AppRootView: View {
         .onPreferenceChange(SidebarAccountFramesKey.self) { sidebarAccountFrames = $0 }
         .onPreferenceChange(OnboardingWelcomeArtworkKey.self) { welcomeArtworkFrame = $0 ?? .zero }
         .animation(.easeInOut(duration: 0.45), value: isOnboardingExiting)
+        #if os(macOS)
+        .safeAreaInset(edge: .bottom, spacing: 0) { updateButton }
+        .animation(reduceMotion ? nil : AppMotion.insert, value: updateOffer)
+        #endif
         .background {
             #if os(macOS)
             TouchBarHost(
@@ -290,6 +297,26 @@ struct AppRootView: View {
     private var isCovered: Bool {
         showsOnboarding || onboardingReplay != nil
     }
+
+    #if os(macOS)
+    /// Scheduled finds stay on this button. Onboarding and its replay cover the window.
+    private var updateOffer: UpdateOffer? {
+        guard !isCovered else { return nil }
+        return updates.offer ?? UpdatePrompt.previewOffer()
+    }
+
+    @ViewBuilder
+    private var updateButton: some View {
+        if let offer = updateOffer {
+            UpdateNowButton(version: offer.displayVersion) {
+                updates.installAvailableUpdate()
+            }
+            .padding(.top, AppStyle.Spacing.xSmall)
+            .padding(.bottom, AppStyle.Spacing.medium)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+    #endif
 
     /// The mascot intro is decorative: with Reduce Motion on, the welcome step
     /// opens directly and no music plays.

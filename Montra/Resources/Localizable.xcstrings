@@ -13230,41 +13230,41 @@
         }
       }
     },
-    "settings.update": {
+    "update.now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Updates"
+            "value": "Update now"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновление"
+            "value": "Обновить сейчас"
           }
         }
       }
     },
-    "settings.update_button": {
+    "update.now_help %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update"
+            "value": "Version %@ is ready"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновиться"
+            "value": "Готова версия %@"
           }
         }
       }
     },
-    "settings.update_caption": {
+    "update.now_hint": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -13277,23 +13277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скачивает подписанное обновление и заменяет Montra. Книга и iCloud остаются на этом Mac."
-          }
-        }
-      }
-    },
-    "settings.update_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App update"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обновление приложения"
           }
         }
       }

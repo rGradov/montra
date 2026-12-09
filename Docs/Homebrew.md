@@ -17,10 +17,11 @@ brew install --cask rGradov/tap/mori
 brew upgrade --cask rGradov/tap/mori
 ```
 
-Inside the app, Settings → Updates → **Update** (Обновиться) asks Sparkle to
-read `appcast.xml` and, when the build number is newer, download the notarized
-DMG, replace `/Applications/Montra.app`, and relaunch. The same action is in
-the application menu. The app does not run `brew`.
+Inside the app, a newer build shows **Update now** (Обновить сейчас) at the
+bottom of the window. That button asks Sparkle to read `appcast.xml` and,
+when the build number is newer, download the notarized DMG, replace
+`/Applications/Montra.app`, and relaunch. The same action is in the
+application menu. The app does not run `brew`.
 
 The first time an app is already in `/Applications` from a dragged DMG,
 `brew install` stops until that same bundle is adopted:

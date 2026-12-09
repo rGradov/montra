@@ -194,12 +194,14 @@ checks, and edge cases.
   database, so the same Apple Account sees the same books on every Mac. The
   sidebar and Settings report the account state and when the ledger last changed.
   Transfers follow the system's own schedule; there is no "sync now" button.
-- **Updates.** On the Mac, Settings → Updates → Update downloads a signed
-  build and replaces the app. The ledger and iCloud stay. The same build is
-  installed with `brew tap rGradov/tap` and `brew install --cask rGradov/tap/mori`.
-  See [Homebrew](Docs/Homebrew.md).
+- **Updates.** On the Mac, a scheduled check leaves Sparkle's window closed.
+  When a newer signed build exists, **Update now** appears at the bottom of
+  the window, in the logo's blues. It downloads that build and replaces the
+  app. The ledger and iCloud stay. The application menu can check at any time.
+  The same build is installed with `brew tap rGradov/tap` and
+  `brew install --cask rGradov/tap/mori`. See [Homebrew](Docs/Homebrew.md).
 
-  ![Update](Docs/screenshots/settings-update.png)
+  ![Update now](Docs/screenshots/update-now.png)
 
 ## Backups
 

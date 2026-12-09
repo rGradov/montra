@@ -2,8 +2,10 @@ import SwiftData
 import SwiftUI
 
 /// Creating and editing an operation. Expense or income, the account supplies
-/// the currency, the category list follows the kind, the date defaults to right
-/// now, and a place can be typed or read from Core Location.
+/// the currency, the category list follows the kind, and a place can be typed
+/// or read from Core Location. A new transaction opens at the current moment,
+/// or on the date and time of the latest transaction created today when that
+/// transaction falls on another day.
 struct OperationSheet: View {
     enum Mode {
         case create(OperationSource)
@@ -70,16 +72,18 @@ struct OperationSheet: View {
     @State private var planEnd: Date
     @StateObject private var location = LocationProvider()
 
-    init(mode: Mode, initialTab: FormTab? = nil, previewSent: String = "", initialAmount: String = "", initialRepeats: Bool = false) {
+    init(mode: Mode, initialTab: FormTab? = nil, previewSent: String = "", initialAmount: String = "", initialRepeats: Bool = false, initialDate: Date? = nil) {
         self.mode = mode
+        let openingDate: Date
         switch mode {
         case .create(let source):
+            openingDate = source.planned == nil ? (initialDate ?? .now) : .now
             if let planned = source.planned {
                 _kind = State(initialValue: planned.kind)
                 _amountText = State(initialValue: initialAmount.isEmpty ? Self.editableAmount(planned.amount) : initialAmount)
                 _accountID = State(initialValue: planned.account?.id)
                 _categoryID = State(initialValue: planned.category?.id)
-                _date = State(initialValue: .now)
+                _date = State(initialValue: openingDate)
                 _place = State(initialValue: planned.place)
                 _note = State(initialValue: planned.note)
                 _latitude = State(initialValue: nil)
@@ -90,18 +94,19 @@ struct OperationSheet: View {
                 _amountText = State(initialValue: initialAmount)
                 _accountID = State(initialValue: source.account?.id)
                 _categoryID = State(initialValue: nil)
-                _date = State(initialValue: .now)
+                _date = State(initialValue: openingDate)
                 _place = State(initialValue: "")
                 _note = State(initialValue: "")
                 _latitude = State(initialValue: nil)
                 _longitude = State(initialValue: nil)
             }
         case .edit(let operation):
+            openingDate = operation.date
             _kind = State(initialValue: operation.kind)
             _amountText = State(initialValue: Self.editableAmount(operation.amount))
             _accountID = State(initialValue: operation.account?.id)
             _categoryID = State(initialValue: operation.category?.id)
-            _date = State(initialValue: operation.date)
+            _date = State(initialValue: openingDate)
             _place = State(initialValue: operation.place)
             _note = State(initialValue: operation.note)
             _latitude = State(initialValue: operation.latitude)
@@ -116,12 +121,7 @@ struct OperationSheet: View {
         _sentText = State(initialValue: previewSent)
         _repeats = State(initialValue: initialRepeats)
 
-        let startDate: Date
-        switch mode {
-        case .create: startDate = .now
-        case .edit(let operation): startDate = operation.date
-        }
-        _planEnd = State(initialValue: Calendar.current.date(byAdding: .year, value: 1, to: startDate) ?? startDate)
+        _planEnd = State(initialValue: Calendar.current.date(byAdding: .year, value: 1, to: openingDate) ?? openingDate)
     }
 
     private var editingOperation: Operation? {

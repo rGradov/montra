@@ -1714,11 +1714,66 @@ enum SelfTest {
             "кнопка обновления локализована: \(updateButton)"
         )
 
+        let calendar = Calendar.current
+        let now = calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 14, minute: 30))!
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: now)!
+        let fiveDaysAgo = calendar.date(byAdding: .day, value: -5, to: now)!
+        let tenDaysAgo = calendar.date(byAdding: .day, value: -10, to: now)!
+        let earlierToday = calendar.date(byAdding: .hour, value: -2, to: now)!
+        check(
+            NewOperationDate.initial(
+                operations: [datedOperation(date: fiveDaysAgo, createdAt: previousDay)],
+                now: now,
+                calendar: calendar
+            ) == now,
+            "новая транзакция без операций за сегодня открывается на сейчас"
+        )
+        check(
+            NewOperationDate.initial(
+                operations: [datedOperation(date: earlierToday, createdAt: earlierToday)],
+                now: now,
+                calendar: calendar
+            ) == now,
+            "последняя транзакция за сегодня на сегодня открывает форму на сейчас"
+        )
+        check(
+            NewOperationDate.initial(
+                operations: [datedOperation(date: fiveDaysAgo, createdAt: earlierToday)],
+                now: now,
+                calendar: calendar
+            ) == fiveDaysAgo,
+            "последняя транзакция за сегодня на другой день повторяет её дату и время"
+        )
+        check(
+            NewOperationDate.initial(
+                operations: [
+                    datedOperation(date: tenDaysAgo, createdAt: earlierToday),
+                    datedOperation(date: fiveDaysAgo, createdAt: now.addingTimeInterval(-60))
+                ],
+                now: now,
+                calendar: calendar
+            ) == fiveDaysAgo,
+            "более ранняя сегодняшняя операция не перебивает более позднюю"
+        )
+
         print(failures == 0 ? "ALL CHECKS PASSED" : "\(failures) CHECK(S) FAILED")
         exit(failures == 0 ? 0 : 1)
     }
 
     // MARK: - Helpers
+
+    private static func datedOperation(date: Date, createdAt: Date) -> Operation {
+        let operation = Operation(
+            kind: .expense,
+            amount: 1,
+            currency: .byn,
+            date: date,
+            account: nil,
+            category: nil
+        )
+        operation.createdAt = createdAt
+        return operation
+    }
 
     private static func date(year: Int, month: Int, day: Int) -> Date {
         Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? .now

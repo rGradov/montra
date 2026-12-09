@@ -118,7 +118,9 @@ checks, and edge cases.
   In the Overview accounts and Period blocks the icons show without a backdrop.
 - **Transactions.** Record expenses and income in the account currency. In lists,
   transaction and plan icons show in the category color without a tile backing.
-  The date defaults to now and can be changed. Enter a place by hand or use geolocation,
+  The date defaults to now and can be changed. After a transaction is saved for
+  another day, the next new transaction opens on that date and time until the
+  next calendar day. Enter a place by hand or use geolocation,
   and add a note. Edit or select multiple transactions, then review the deletion
   list and see a confirmation when deletion succeeds. Open the full list from
   Overview or with ⌘2.

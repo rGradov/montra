@@ -613,7 +613,10 @@ struct AppRootView: View {
     private func sheetBody(_ sheet: AppSheet) -> some View {
         switch sheet {
         case .newOperation(let source):
-            OperationSheet(mode: .create(source))
+            OperationSheet(
+                mode: .create(source),
+                initialDate: source.planned == nil ? NewOperationDate.initial(operations: operations) : nil
+            )
         case .editOperation(let operation):
             OperationSheet(mode: .edit(operation))
         case .transferDetails(let transferID):

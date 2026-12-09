@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **262 checks** in `-selftest` and full screen
+> Automated coverage includes **266 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -157,7 +157,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | FRM-01 | Tabs | Expense, Income, and Transfer. Editing offers expense and income only. Switching clears incompatible values. New Transaction follows the active kind filter | ui |
 | FRM-02 | Amount, account, category | Amount >0, parse `12,50`, spaces, and NBSP. Select the account and use its currency. Category matches kind | unit/ui |
 | FRM-03 | Quick categories | Five most frequent plus current selection. More opens hierarchy search. Parent subtitle and selection checkmark | ui/unit |
-| FRM-04 | Date and time | Defaults to now. Arbitrary date and time, calendar and bounds, and a future date | ui |
+| FRM-04 | Date and time | Defaults to now. After a transaction is saved today for another day, the next new transaction opens on that date and time. A same-day save, a new calendar day, editing, and recording a plan stay on now or the edited row. Arbitrary date and time, calendar and bounds, and a future date | ui/unit |
 | FRM-05 | Place | Manual text or geolocation supplies place and coordinates. Errors and unavailable location leave manual input usable | ui/integration |
 | FRM-06 | Editing | Prefilled fields, save, confirm deletion, return, and allow amount, account, and category changes | ui |
 | FRM-07 | Validation | Blank, zero, and negative amount, missing account or category, no accounts, and changed category kind. Action disables as applicable | unit/ui |
@@ -319,7 +319,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 262)
+## 4. Current automated coverage (`-selftest`, 266)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -332,6 +332,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 - Category deletion fallback, subcategories, and inherited mandatory status.
 - Transfer pair and `transferID`, balances, expense exclusion, and pair deletion.
 - Today and Yesterday groups and new-row highlights.
+- A new transaction opens on the current time. When the latest transaction created today is dated on another day, the next form opens on that date and time. A transaction created on an earlier day does not carry over.
 - First launch without demo accounts, starter categories, live onboarding
   after reset with plans removed, resuming an interrupted flow with its existing
   account, and launching an older store without onboarding. An empty first

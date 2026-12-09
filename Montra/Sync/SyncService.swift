@@ -5,10 +5,10 @@ import SwiftData
 
 /// What the sidebar and Settings can honestly say about iCloud.
 ///
-/// SwiftData mirrors the store through `NSPersistentCloudKitContainer`, which
-/// uploads and downloads on the system's own schedule and exposes no way to
-/// force a transfer. So there is no "syncing" state: the app reports whether
-/// iCloud is usable and when the ledger last changed, and that is all it claims.
+/// SwiftData mirrors the store through `NSPersistentCloudKitContainer`. The
+/// system normally chooses when a transfer runs. The sidebar reload button and
+/// a restored backup ask that transfer to run now; the state itself still only
+/// reports whether iCloud is usable and when the ledger last changed.
 enum CloudSyncState: Equatable {
     /// No iCloud capability in this build, or sync was switched off.
     case notConfigured
@@ -57,7 +57,8 @@ struct CloudSyncAppearance {
 }
 
 /// Reads iCloud availability and tracks when the ledger last changed, so the UI
-/// can show the real state instead of inventing progress.
+/// can show the real state instead of inventing progress. A connected Mac can
+/// also ask the mirror to export and import immediately.
 @MainActor
 final class SyncService: ObservableObject {
     static let shared = SyncService()
@@ -84,6 +85,10 @@ final class SyncService: ObservableObject {
     /// ledger can collapse rows that arrived twice.
     @Published private(set) var importEpoch = 0
 
+    /// True while a person asked for a transfer and its export and import have
+    /// not both finished. Automatic transfers stay quiet.
+    @Published private(set) var isRequestingSync = false
+
     private var isEnabled = false
     private var lastSignature: StoreSignature?
     private var timer: Timer?
@@ -92,6 +97,9 @@ final class SyncService: ObservableObject {
     /// One in-flight check at a time. Launch, window activation and the sheet can
     /// all ask at once, and a late stale answer must not overwrite a fresh one.
     private var refreshTask: Task<Void, Never>?
+    /// Invalidates a spinner when a newer request, or `stop`, supersedes it.
+    private var syncRequestGeneration = 0
+    private var lastAutomaticSyncRequest = Date.distantPast
 
     private init() {}
 
@@ -213,7 +221,10 @@ final class SyncService: ObservableObject {
         // CloudKit decides when to transfer; polling only notices the result.
         // Two minutes is frequent enough to feel live and cheap enough to ignore.
         timer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            Task { @MainActor in
+                self?.refresh()
+                self?.requestSync()
+            }
         }
     }
 
@@ -231,6 +242,8 @@ final class SyncService: ObservableObject {
         importMayBePending = false
         importDidFinish = false
         importEpoch = 0
+        isRequestingSync = false
+        syncRequestGeneration += 1
     }
 
     /// An import event ended. Tests call this directly; the notification
@@ -310,9 +323,40 @@ final class SyncService: ObservableObject {
         }
     }
 
+    /// Asks the mirror to export and import now.
+    ///
+    /// A button press or a restored backup passes `userInitiated` and the
+    /// sidebar icon spins until both activities call back. Opening the app and
+    /// the two-minute heartbeat use the quiet path, and they wait 30 seconds
+    /// between attempts so a burst of activations does not queue transfers.
+    func requestSync(userInitiated: Bool = false) {
+        guard isEnabled, isConnected, !isRequestingSync else { return }
+        if !userInitiated, Date().timeIntervalSince(lastAutomaticSyncRequest) < 30 { return }
+        let generation = syncRequestGeneration + 1
+        syncRequestGeneration = generation
+        let started = CloudKitTransfer.request(in: container) { [weak self] in
+            Task { @MainActor in self?.finishSyncRequest(generation) }
+        }
+        guard started else {
+            syncRequestGeneration -= 1
+            return
+        }
+        lastAutomaticSyncRequest = .now
+        if userInitiated { isRequestingSync = true }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 25_000_000_000)
+            self.finishSyncRequest(generation)
+        }
+    }
+
+    private func finishSyncRequest(_ generation: Int) {
+        guard generation == syncRequestGeneration else { return }
+        isRequestingSync = false
+        updateLastChange()
+    }
+
     /// Called before the app terminates. SwiftData saves on every write, so this
-    /// only catches a context that was edited but not yet committed. It cannot
-    /// force an upload: CloudKit decides when to transfer.
+    /// only catches a context that was edited but not yet committed.
     func flush() {
         guard isEnabled, let context = container?.mainContext else { return }
         if context.hasChanges {

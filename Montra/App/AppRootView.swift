@@ -181,6 +181,7 @@ struct AppRootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             sync.refresh()
+            sync.requestSync()
         }
         .onChange(of: sync.importMayBePending) { _, pending in
             if !pending { commitLedgerBootstrap() }
@@ -252,6 +253,9 @@ struct AppRootView: View {
                 accounts: accounts,
                 categoryCount: categories.count,
                 iCloud: sync.appearance,
+                showsSyncButton: sync.isConnected,
+                isSyncing: sync.isRequestingSync,
+                onSync: { sync.requestSync(userInitiated: true) },
                 hiddenAccountID: hiddenSidebarAccountID,
                 onNewAccount: { app.present(.newAccount(isSavings: false)) },
                 onNewSavingsAccount: { app.present(.newAccount(isSavings: true)) },
@@ -451,6 +455,7 @@ struct AppRootView: View {
         // Restoring writes the backup on top of a store CloudKit is mirroring, so
         // the same starter rows can exist twice until the next merge.
         LedgerReconcile.run(context: context)
+        sync.requestSync(userInitiated: true)
         if settings.hasCompletedOnboarding {
             periodRevision += 1
             app.open(.overview)

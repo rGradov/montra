@@ -11377,6 +11377,40 @@
         }
       }
     },
+    "sync.action_sync_now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизировать"
+          }
+        }
+      }
+    },
+    "sync.action_sync_now_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this Mac's ledger and fetch changes from the other Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить книгу с этого Mac и забрать изменения с другого"
+          }
+        }
+      }
+    },
     "sync.badge_failed": {
       "extractionState": "manual",
       "localizations": {

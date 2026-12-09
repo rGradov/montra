@@ -112,16 +112,20 @@ each entity.
 
 ## What the app reports, and why
 
-SwiftData mirrors through `NSPersistentCloudKitContainer`, which transfers on the
-system's schedule (Apple: "generally … within about a minute") and exposes no
-public "sync now" or progress API. So Montra reports:
+SwiftData mirrors through `NSPersistentCloudKitContainer`. The system normally
+transfers on its own schedule (Apple: "generally … within about a minute") and
+exposes no progress API. Montra reports:
 
 - the iCloud account state from `CKContainer.accountStatus`, and
 - the last time the ledger changed, taken from a cheap store signature.
 
-It deliberately does not show a "syncing…" state, because nothing in the public
-API can back that claim. `SyncService.flush()` saves a pending context at quit;
-it cannot push an upload.
+The sidebar reload control and the sheet's Sync now ask that same mirror to
+export and import immediately. Restoring a `.montra` backup does it too, so a
+loaded book does not wait for the next system timer. Opening the app and a
+two-minute heartbeat repeat the request quietly. The spinning icon means that
+request is still running. It is not a percentage, and it does not by itself
+prove the other Mac has applied the rows. `SyncService.flush()` still only
+saves a pending context at quit.
 
 ## Troubleshooting
 

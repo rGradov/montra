@@ -56,6 +56,14 @@ struct ICloudSheet: View {
                 #else
                 Spacer(minLength: AppStyle.Spacing.small)
 
+                if sync.isConnected {
+                    Button(String(localized: "sync.action_sync_now")) {
+                        sync.requestSync(userInitiated: true)
+                    }
+                    .buttonStyle(.montra(.secondary))
+                    .disabled(sync.isRequestingSync)
+                }
+
                 if let action = appearance.action {
                     Button(action) {
                         if case .unknown = sync.state {

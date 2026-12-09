@@ -1547,6 +1547,12 @@ enum SelfTest {
               "refresh в памяти не трогает сеть и не меняет состояние")
         offlineSync.flush()
         check(offlineSync.state == .notConfigured, "flush в памяти ничего не включает")
+        offlineSync.requestSync(userInitiated: true)
+        check(!offlineSync.isRequestingSync && offlineSync.state == .notConfigured,
+              "запрос синхронизации в памяти ничего не включает")
+        offlineSync.stop()
+        offlineSync.requestSync(userInitiated: true)
+        check(!offlineSync.isRequestingSync, "запрос синхронизации после stop молчит")
         offlineSync.stop()
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "stop переводит iCloud в честное «выключено»")

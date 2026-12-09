@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **260 checks** in `-selftest` and full screen
+> Automated coverage includes **262 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -230,7 +230,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-04 | Financial period | Mode, payday, length, Periods link, regeneration, and persistence | ui/unit |
 | SET-05 | Rates | National Bank of Belarus or fallback source, table, Refresh, updated state, error, six-hour cache, and disabled control during refresh | ui/unit |
 | SET-06 | Local API | On and off, unavailable before onboarding, 127.0.0.1 and port, copy token, allowDelete, and persistence | ui/integration |
-| SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and when the ledger last changed; the sheet explains that transfers follow the system schedule and offers a route to the Apple Account pane when signed out. In-memory modes stay offline | ui/manual |
+| SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and when the ledger last changed. The connected row has a reload control, and the sheet has Sync now; both ask the mirror to export and import immediately. Restoring a backup does the same. Opening the app and a two-minute heartbeat repeat it quietly. In-memory modes stay offline | ui/manual |
 | SET-08 | CSV | Export all recorded transactions. Header, `;` delimiter, BOM, CRLF, escaping, date sort, cancellation and error, and plans excluded | unit/ui |
 | SET-09 | Delete All Data | See ONB-07. Check alert text, immediate onboarding, and resulting category, period, plan, account, and transaction state | ui/persistence |
 | SET-10 | Update | macOS Settings shows Update, and the application menu has the same action. It asks Sparkle to check `appcast.xml`. `-selftest`, snapshots, and `MONTRA_DISABLE_UPDATES` do not start the updater. The bundle id and `iCloud.app.finance.montra` stay unchanged. Replacing the app keeps the local store and the private CloudKit database | unit/manual |
@@ -319,7 +319,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 260)
+## 4. Current automated coverage (`-selftest`, 262)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -338,7 +338,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   launch waits for iCloud without seeding; savings and all-time expenses are
   summed into one currency, and transfers are left out of the expense total.
   The same model id, the same system category, and the same period range collapse
-  to one row at launch and after every import.
+  to one row at launch and after every import. A connected sidebar can ask iCloud
+  to export and import immediately; an in-memory store ignores that request.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
@@ -499,3 +500,4 @@ period-rule sync and settings KVS are still open.
 | `SYN-04` | Two devices under one Apple ID receive an account, an operation and a category after opt-in; a device with no iCloud account stays local and reports unavailable; the CloudKit schema is deployed to production before TestFlight | manual | P0 |
 | `SYN-05` | The opt-in is off on first launch, persists per device, and shows a relaunch hint after changing; onboarding/About never promise local-only data while sync is on | ui | P1 |
 | `SYN-06` | Rows that share a model id collapse to one, and the copy's transactions move onto the survivor. System categories that share a kind and name, and periods that share a date range, collapse too. This runs at launch and after every import, so a second download of the same ledger does not stay duplicated | unit | P0 |
+| `SYN-07` | When iCloud is connected, the sidebar reload control and the sheet's Sync now ask the mirror to export and import immediately. Restoring a `.montra` backup does the same. Opening the app and the two-minute heartbeat repeat the request quietly, at most once every 30 seconds. An in-memory store and a stopped service ignore the request and do not show a spinning control | unit/ui | P0 |

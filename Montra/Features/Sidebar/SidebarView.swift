@@ -25,6 +25,10 @@ struct SidebarView: View {
     /// Everything the row shows comes from one place, so the icon can never
     /// contradict the text.
     let iCloud: CloudSyncAppearance
+    /// The reload control is only offered once iCloud can actually transfer.
+    var showsSyncButton: Bool = false
+    var isSyncing: Bool = false
+    var onSync: () -> Void = {}
     /// Hidden while the onboarding hero account is still flying into place; the
     /// row keeps its space so the flight can land on its exact frame.
     var hiddenAccountID: UUID? = nil
@@ -197,37 +201,54 @@ struct SidebarView: View {
     }
 
     private var syncStatusCard: some View {
-        Button(action: onOpenICloud) {
-            HStack(spacing: AppStyle.Spacing.xSmall) {
-                Image(systemName: iCloud.symbol)
-                    .font(AppStyle.Typography.callout.weight(.medium))
-                    .foregroundStyle(iCloudTint)
-                    .accessibilityHidden(true)
+        HStack(spacing: AppStyle.Spacing.xxSmall) {
+            Button(action: onOpenICloud) {
+                HStack(spacing: AppStyle.Spacing.xSmall) {
+                    Image(systemName: iCloud.symbol)
+                        .font(AppStyle.Typography.callout.weight(.medium))
+                        .foregroundStyle(iCloudTint)
+                        .accessibilityHidden(true)
 
-                Text(iCloud.compact)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .font(AppStyle.Typography.callout.weight(.medium))
-                    .foregroundStyle(AppColors.textSecondary)
+                    Text(iCloud.compact)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .font(AppStyle.Typography.callout.weight(.medium))
+                        .foregroundStyle(AppColors.textSecondary)
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, AppStyle.Spacing.small)
-            .padding(.vertical, AppStyle.Spacing.small)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: AppStyle.Radius.lg, style: .continuous)
-                    .fill(AppColors.fillSecondary)
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+            .accessibilityLabel(
+                Text("\(String(localized: "common.icloud")), \(iCloud.compact)")
             )
-            .contentShape(Rectangle())
+            .accessibilityHint(Text(String(localized: "sidebar.icloud_status_hint")))
+
+            if showsSyncButton {
+                Button(action: onSync) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(AppStyle.Typography.callout.weight(.semibold))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                        .symbolEffect(.rotate, options: .repeating, isActive: isSyncing)
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .accessibilityLabel(Text(String(localized: "sync.action_sync_now")))
+                .help(String(localized: "sync.action_sync_now_hint"))
+            }
         }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-        .pointingHandOnHover()
-        .accessibilityLabel(
-            Text("\(String(localized: "common.icloud")), \(iCloud.compact)")
+        .padding(.horizontal, AppStyle.Spacing.small)
+        .padding(.vertical, AppStyle.Spacing.small)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppStyle.Radius.lg, style: .continuous)
+                .fill(AppColors.fillSecondary)
         )
-        .accessibilityHint(Text(String(localized: "sidebar.icloud_status_hint")))
+        .pointingHandOnHover()
     }
 }
 

@@ -54,7 +54,7 @@ One-time tap setup, after the first notarized release exists:
    tap. `.github/workflows/update-homebrew-tap.yml` updates the cask when a
    stable release is published.
 
-The checked-in cask's sha256 is a placeholder until that first release.
+The checked-in cask matches the notarized `Montra-1.1.0.dmg` release. Later releases update `version` and `sha256` through the workflow.
 
 ## Phase 2
 

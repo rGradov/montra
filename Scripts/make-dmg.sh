@@ -70,8 +70,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Sparkle 2.9 is the version the Xcode project resolves. sign_update from that
-# release signs the stapled DMG; the private seed never enters the repository.
+# Matches the Sparkle pin in Package.resolved. sign_update from that release
+# signs the stapled DMG; the private seed never enters the repository.
 sparkle_tools_version="2.10.1"
 
 require_newer_than_appcast() {
@@ -91,6 +91,43 @@ require_newer_than_appcast() {
         echo "CFBundleVersion $build_number must be greater than appcast sparkle:version $highest" >&2
         exit 1
     fi
+}
+
+sign_sparkle_helpers() {
+    local identity framework relative path ents app_ents
+    identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
+    [[ -n "$identity" ]] || { echo "No Developer ID Application identity" >&2; exit 1; }
+    framework="$app/Contents/Frameworks/Sparkle.framework"
+    # Inside out, so each sealed bundle covers helpers that already have a timestamp.
+    for relative in \
+        "Versions/B/Autoupdate" \
+        "Versions/B/Updater.app/Contents/MacOS/Updater" \
+        "Versions/B/Updater.app" \
+        "Versions/B/XPCServices/Downloader.xpc/Contents/MacOS/Downloader" \
+        "Versions/B/XPCServices/Downloader.xpc" \
+        "Versions/B/XPCServices/Installer.xpc/Contents/MacOS/Installer" \
+        "Versions/B/XPCServices/Installer.xpc" \
+        "Versions/B"
+    do
+        path="$framework/$relative"
+        [[ -e "$path" ]] || { echo "Sparkle is missing $relative" >&2; exit 1; }
+        ents="$(mktemp)"
+        if codesign -d --entitlements :- "$path" >"$ents" 2>/dev/null && grep -q '<key>' "$ents"; then
+            codesign --force --options runtime --timestamp --sign "$identity" --entitlements "$ents" "$path"
+        else
+            codesign --force --options runtime --timestamp --sign "$identity" "$path"
+        fi
+        rm -f "$ents"
+    done
+    app_ents="$(mktemp)"
+    codesign -d --entitlements :- "$app" >"$app_ents" 2>/dev/null
+    if ! grep -q 'icloud-container-identifiers' "$app_ents"; then
+        echo "Refusing to re-sign Montra without the iCloud container entitlement." >&2
+        rm -f "$app_ents"
+        exit 1
+    fi
+    codesign --force --options runtime --timestamp --sign "$identity" --entitlements "$app_ents" "$app"
+    rm -f "$app_ents"
 }
 
 verify_sparkle_nested() {
@@ -214,6 +251,9 @@ echo "==> Running the money and period self-test"
 echo "==> Verifying the signature"
 codesign --verify --deep --strict "$app"
 echo "==> Checking Sparkle"
+if [[ "$distribute" == "1" ]]; then
+    sign_sparkle_helpers
+fi
 verify_sparkle_nested
 if [[ "$distribute" == "1" ]]; then
     require_newer_than_appcast

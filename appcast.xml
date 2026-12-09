@@ -5,5 +5,12 @@
     <link>https://github.com/rGradov/montra</link>
     <description>Signed updates for Montra on macOS.</description>
     <language>en</language>
+    <item>
+      <title>Version 1.1.0</title>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/rGradov/montra/releases/download/v1.1.0/Montra-1.1.0.dmg" sparkle:edSignature="v3uDrkYei0RmXFl3xmsNepc/EKfje6uCXiGVZCIMbbIsfpB4cDFaiK7kHYhy3iY/cywb/G8TCWI0n54uVe5vBQ==" length="13973274" type="application/octet-stream" />
+    </item>
   </channel>
 </rss>

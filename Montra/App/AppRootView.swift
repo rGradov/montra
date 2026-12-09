@@ -45,13 +45,16 @@ struct AppRootView: View {
     private let initialSheet: AppSheet?
     /// The store had no accounts and no operations when the process started.
     private let launchWasEmpty: Bool
+    /// Snapshots draw the update button without an appcast. A normal launch ignores this.
+    private let showsUpdatePreview: Bool
 
     init(
         initialRoute: Route = .overview,
         needsOnboarding: Bool = false,
         initialSheet: AppSheet? = nil,
         opensCloudGate: Bool = false,
-        launchWasEmpty: Bool = false
+        launchWasEmpty: Bool = false,
+        showsUpdatePreview: Bool = false
     ) {
         _app = StateObject(wrappedValue: AppModel(route: initialRoute))
         _showsOnboarding = State(initialValue: needsOnboarding)
@@ -59,6 +62,7 @@ struct AppRootView: View {
         _showsCloudGate = State(initialValue: opensCloudGate)
         self.initialSheet = initialSheet
         self.launchWasEmpty = launchWasEmpty
+        self.showsUpdatePreview = showsUpdatePreview
     }
 
     var body: some View {
@@ -133,10 +137,6 @@ struct AppRootView: View {
         .onPreferenceChange(SidebarAccountFramesKey.self) { sidebarAccountFrames = $0 }
         .onPreferenceChange(OnboardingWelcomeArtworkKey.self) { welcomeArtworkFrame = $0 ?? .zero }
         .animation(.easeInOut(duration: 0.45), value: isOnboardingExiting)
-        #if os(macOS)
-        .safeAreaInset(edge: .bottom, spacing: 0) { updateButton }
-        .animation(reduceMotion ? nil : AppMotion.insert, value: updateOffer)
-        #endif
         .background {
             #if os(macOS)
             TouchBarHost(
@@ -302,17 +302,27 @@ struct AppRootView: View {
     /// Scheduled finds stay on this button. Onboarding and its replay cover the window.
     private var updateOffer: UpdateOffer? {
         guard !isCovered else { return nil }
+        if showsUpdatePreview { return UpdateOffer(displayVersion: "1.3.0") }
         return updates.offer ?? UpdatePrompt.previewOffer()
     }
 
+    /// Centered in the detail column. A full-window inset would sit left of that
+    /// center by half the sidebar, and it would also shorten the sidebar.
     @ViewBuilder
     private var updateButton: some View {
         if let offer = updateOffer {
-            UpdateNowButton(version: offer.displayVersion) {
-                updates.installAvailableUpdate()
+            ZStack(alignment: .bottom) {
+                UpdateBottomGlow(animates: !showsUpdatePreview)
+                UpdateNowButton(
+                    version: offer.displayVersion,
+                    animates: !showsUpdatePreview
+                ) {
+                    updates.installAvailableUpdate()
+                }
+                .padding(.top, AppStyle.Spacing.xSmall)
+                .padding(.bottom, AppStyle.Spacing.medium)
             }
-            .padding(.top, AppStyle.Spacing.xSmall)
-            .padding(.bottom, AppStyle.Spacing.medium)
+            .frame(maxWidth: .infinity)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -525,22 +535,30 @@ struct AppRootView: View {
     #if os(macOS)
     private var detail: some View {
         VStack(spacing: 0) {
-            SharedDetailHeader(host: headerHost)
+            VStack(spacing: 0) {
+                SharedDetailHeader(host: headerHost)
 
-            ZStack {
-                AppColors.surfaceBase.ignoresSafeArea()
-
-                Group {
-                    screen(app.route)
+                ZStack {
+                    Group {
+                        screen(app.route)
+                    }
+                    .id(routeKey)
+                    .transition(.opacity)
+                    .environmentObject(headerHost)
                 }
-                .id(routeKey)
-                .transition(.opacity)
-                .environmentObject(headerHost)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(AppMotion.route, value: routeKey)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(AppMotion.route, value: routeKey)
+
+            // A sibling, not a safe-area inset. The page above gives up this
+            // height, so the last row cannot draw through the button, and the
+            // sidebar — which is outside this column — keeps its own height.
+            updateButton
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppColors.surfaceBase.ignoresSafeArea(edges: .top))
+        .animation(reduceMotion ? nil : AppMotion.insert, value: updateOffer)
     }
     #endif
 

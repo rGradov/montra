@@ -17,8 +17,8 @@ brew install --cask rGradov/tap/mori
 brew upgrade --cask rGradov/tap/mori
 ```
 
-Inside the app, a newer build shows **Update now** (Обновить сейчас) at the
-bottom of the window. That button asks Sparkle to read `appcast.xml` and,
+Inside the app, a newer build shows **Update now** (Обновить сейчас) centered
+at the bottom of the page, with a short gradient along that edge. The sidebar does not move. That button asks Sparkle to read `appcast.xml` and,
 when the build number is newer, download the notarized DMG, replace
 `/Applications/Montra.app`, and relaunch. The same action is in the
 application menu. The app does not run `brew`.

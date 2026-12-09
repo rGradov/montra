@@ -148,6 +148,17 @@ enum SnapshotRunner {
             in: directory
         )
 
+        // The update button is centered in the detail column. The sidebar
+        // footer stays on the same pixels as 01-overview-dark.
+        render(
+            AppRootView(initialRoute: .overview, showsUpdatePreview: true).environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
+            size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            colorScheme: .dark,
+            name: "01d-overview-update",
+            chrome: true,
+            in: directory
+        )
+
         render(
             AppRootView(initialRoute: .overview).environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
             size: CGSize(width: AppWindowLayout.width, height: 1320),

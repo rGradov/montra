@@ -233,7 +233,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-07 | iCloud | CloudKit mirroring of the whole ledger. Sidebar row and Settings show the live account state and the time of the last successful import, including an import that brought no new rows. A failed import leaves that time alone. The connected row has a reload control, and the sheet has Sync now; both ask the mirror to export and import immediately. Restoring a backup does the same. Opening the app and a two-minute heartbeat repeat it quietly. In-memory modes stay offline | ui/manual |
 | SET-08 | CSV | Export all recorded transactions. Header, `;` delimiter, BOM, CRLF, escaping, date sort, cancellation and error, and plans excluded | unit/ui |
 | SET-09 | Delete All Data | See ONB-07. Check alert text, immediate onboarding, and resulting category, period, plan, account, and transaction state | ui/persistence |
-| SET-10 | Update | Each normal macOS launch runs a background Sparkle check and does not open Sparkle's window. When a newer build exists, macOS shows Update now at the bottom of the window and nowhere else. The button and the application menu ask Sparkle to install from `appcast.xml`; the menu still opens Sparkle's window. An empty version, Sparkle's own window, and the end of the update session hide the button. `-selftest`, snapshots, preview, and `MONTRA_DISABLE_UPDATES` do not start the updater. The bundle id and `iCloud.app.finance.montra` stay unchanged. Replacing the app keeps the local store and the private CloudKit database. The Info.plist interval remains one day for a later automatic check while the app stays open | unit/manual |
+| SET-10 | Update | Each normal macOS launch runs a background Sparkle check and does not open Sparkle's window. When a newer build exists, macOS shows Update now centered at the bottom of the detail column and nowhere else. A short gradient in the same colors runs along the bottom of that column. The sidebar keeps its height, so Settings, About, and the sync row stay put. The button and the application menu ask Sparkle to install from `appcast.xml`; the menu still opens Sparkle's window. An empty version, Sparkle's own window, and the end of the update session hide the button. `-selftest`, snapshots, preview, and `MONTRA_DISABLE_UPDATES` do not start the updater. The bundle id and `iCloud.app.finance.montra` stay unchanged. Replacing the app keeps the local store and the private CloudKit database. The Info.plist interval remains one day for a later automatic check while the app stays open | unit/manual |
 | SET-10 | About in Settings | Static version and storage rows | ui |
 | SET-11 | Save backup | Dated `.montra` filename. Includes accounts, both transfer sides, categories and parents, plans, periods, settings, rates, and API switches. Last backup date, cancel and write failure, and repeat save without overwriting | unit/ui |
 | SET-12 | Load backup | Open panel filters by extension. Reject unrelated files, unsupported old or new format versions, checksum tampering, and broken references. Sheet shows date, version, counts, replacement warning, option to save current state, and success screen | ui/persistence |
@@ -369,9 +369,10 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 - macOS updates keep `app.finance.montra` and `iCloud.app.finance.montra`,
   embed the Sparkle feed and public key, and refuse to start Sparkle for
   `-selftest`, snapshots, preview, or `MONTRA_DISABLE_UPDATES`. Opening the app
-  checks in the background. A find shows the bottom button instead of Sparkle's
-  window. Check for Updates still opens that window, and that window, a blank
-  version, or the end of the session hides the button. The plist interval
+  checks in the background. A find shows Update now centered at the bottom of
+  the detail column, with a short gradient along that edge, and the sidebar does not move. Check for Updates still opens
+  Sparkle's window, and that window, a blank version, or the end of the session
+  hides the button. The plist interval
   remains one day for a later automatic check while the app stays open.
 
 ## 5. Gaps in automated coverage

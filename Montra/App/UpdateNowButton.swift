@@ -44,9 +44,34 @@ struct UpdateNowButton: View {
     }
 }
 
+/// A short wash of the button's gradient along the bottom of the page.
+/// It fades out upward, so the last row stays readable and the sidebar is untouched.
+struct UpdateBottomGlow: View {
+    var animates: Bool
+
+    var body: some View {
+        UpdateNowFill(animates: animates)
+            .frame(maxWidth: .infinity)
+            .frame(height: 72)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(0.18), location: 0.34),
+                        .init(color: .black.opacity(0.78), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Logo blues, from the artwork's navy corner to its indigo edge.
 /// The band eases across the capsule and back. Reduce Motion holds one frame.
-private struct UpdateNowFill: View {
+struct UpdateNowFill: View {
     var animates: Bool
 
     private static let colors: [Color] = [

@@ -200,9 +200,10 @@ checks, and edge cases.
   control and Settings ask iCloud to export and import immediately. Opening the
   app and a two-minute heartbeat repeat that quietly.
 - **Updates.** On the Mac, opening the app checks for an update in the background and leaves Sparkle's window closed.
-  When a newer signed build exists, **Update now** appears at the bottom of
-  the window, in the logo's blues. It downloads that build and replaces the
-  app. The ledger and iCloud stay. The application menu can check at any time.
+  When a newer signed build exists, **Update now** appears centered at the bottom of
+  the page, in the logo's blues, with a short gradient along that edge. The sidebar stays where it is. The button downloads
+  that build and replaces the app. The ledger and iCloud stay. The application menu
+  can check at any time.
   The same build is installed with `brew tap rGradov/tap` and
   `brew install --cask rGradov/tap/mori`. See [Homebrew](Docs/Homebrew.md).
 

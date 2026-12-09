@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var pendingAction: PendingAction?
     @State private var pendingRestore: BackupRestoreCandidate?
     @State private var isConfirmingReveal = false
+    @State private var showsLanguageRestart = false
 
     #if os(iOS)
     // iOS has no save/open panels: backups go through SwiftUI's file exporter and
@@ -92,6 +93,26 @@ struct SettingsView: View {
         } message: {
             Text(String(localized: "settings.accounts_transactions_scheduled_payments_and"))
         }
+        .onChange(of: settings.language) { _, _ in
+            if settings.needsLanguageRelaunch {
+                showsLanguageRestart = true
+            }
+        }
+        .alert(
+            String(localized: "settings.language.restart_title"),
+            isPresented: $showsLanguageRestart
+        ) {
+            #if os(macOS)
+            Button(String(localized: "settings.language.restart")) {
+                AppRelaunch.relaunch()
+            }
+            Button(String(localized: "settings.language.later"), role: .cancel) {}
+            #else
+            Button(String(localized: "common.ok"), role: .cancel) {}
+            #endif
+        } message: {
+            Text(String(localized: "settings.language.restart_message"))
+        }
         #if os(iOS)
         .fileExporter(
             isPresented: $isExportingBackup,
@@ -148,6 +169,10 @@ struct SettingsView: View {
             divider
 
             appearanceRow
+
+            divider
+
+            languageRow
         }
     }
 
@@ -215,6 +240,25 @@ struct SettingsView: View {
                     settings.appearance = appearance
                 }
             }
+        }
+    }
+
+    /// Same picker as the period rule and the primary currency. The labels
+    /// stay in the language this process started with until the next launch.
+    private var languageRow: some View {
+        controlRow(
+            title: String(localized: "settings.language"),
+            caption: settings.needsLanguageRelaunch
+                ? String(localized: "settings.language.pending")
+                : String(localized: "settings.language.caption")
+        ) {
+            DropdownMenu(
+                options: SettingsStore.InterfaceLanguage.options,
+                selection: settings.language,
+                selectionLabel: settings.language.title,
+                optionLabel: { $0.title },
+                onSelect: { settings.language = $0 }
+            )
         }
     }
 

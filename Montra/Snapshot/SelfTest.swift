@@ -960,6 +960,7 @@ enum SelfTest {
         backupSettings.hasCompletedOnboarding = true
         backupSettings.hasStartedOnboarding = true
         backupSettings.spendMetric = .median
+        backupSettings.language = SettingsStore.InterfaceLanguage(rawValue: "en")
 
         let backupContainer = ModelContainerFactory.make(inMemory: true)
         let backupContext = ModelContext(backupContainer)
@@ -1116,6 +1117,7 @@ enum SelfTest {
             var oldPayload = decoded.payload
             oldPayload.settings.hasStartedOnboarding = nil
             oldPayload.settings.spendMetric = nil
+            oldPayload.settings.language = nil
             var oldArchive = try BackupCoding.seal(oldPayload)
             oldArchive.formatVersion = 2
             let oldDecoded = try BackupCoding.decode(BackupCoding.encode(oldArchive))
@@ -1123,6 +1125,8 @@ enum SelfTest {
                   "старая копия без флага знакомства читается")
             check(oldDecoded.payload.settings.spendMetric == nil,
                   "старая копия без выбора темпа читается")
+            check(oldDecoded.payload.settings.language == nil,
+                  "старая копия без языка интерфейса читается")
 
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("montra-selftest-\(UUID().uuidString).montra")
@@ -1222,12 +1226,15 @@ enum SelfTest {
             check(restoredSettings.hasStartedOnboarding, "запущенное знакомство восстановлено")
             check(restoredSettings.spendMetric == .median,
                   "выбор среднего или медианы восстанавливается из копии")
+            check(restoredSettings.language.rawValue == "en",
+                  "язык интерфейса восстановлен")
 
             // An archive written before the setting existed carries no value.
             // Restoring it must leave the current choice alone rather than
             // silently falling back to the default.
             var legacyPayload = archive.payload
             legacyPayload.settings.spendMetric = nil
+            legacyPayload.settings.language = nil
             var legacyArchive = try BackupCoding.seal(legacyPayload)
             legacyArchive.formatVersion = 2
             _ = try BackupService.restore(
@@ -1235,6 +1242,8 @@ enum SelfTest {
             )
             check(restoredSettings.spendMetric == .median,
                   "старая копия без поля не сбрасывает выбранный темп")
+            check(restoredSettings.language.rawValue == "en",
+                  "старая копия без языка не сбрасывает выбранный язык")
             check(report.rates?.rate(for: .usd) == decimal("3.1234"), "курсы из копии доступны для установки")
             check(
                 report.integration?.enabled == true && report.integration?.allowDelete == false,
@@ -1457,6 +1466,72 @@ enum SelfTest {
         check(SyncService.appearance(for: .active(lastPull: nil)).compact
                 != SyncService.appearance(for: .active(lastPull: .now)).compact,
               "подпись со временем отличается от подписи без него")
+
+        // Language is a per-device preference. Persistence stays in a suite so
+        // the check cannot change the language this Mac will use next launch.
+        // The catalog check asks the bundle for one language at a time: that is
+        // the same choice the next launch makes from AppleLanguages.
+        let appleLanguagesBefore = UserDefaults.standard.stringArray(forKey: AppLocalization.appleLanguagesKey)
+        let languageSuite = "montra.selftest.language"
+        UserDefaults(suiteName: languageSuite)?.removePersistentDomain(forName: languageSuite)
+        if let languageDefaults = UserDefaults(suiteName: languageSuite), languageDefaults !== UserDefaults.standard {
+            let languageSettings = SettingsStore(defaults: languageDefaults)
+            func pinnedLanguages() -> [String]? {
+                languageDefaults.persistentDomain(forName: languageSuite)?[AppLocalization.appleLanguagesKey] as? [String]
+            }
+            check(languageSettings.language == .system, "язык по умолчанию — как в системе")
+            check(pinnedLanguages() == nil, "системный язык не пишет переопределение")
+            languageSettings.language = SettingsStore.InterfaceLanguage(rawValue: "en")
+            let reloadedLanguage = SettingsStore(defaults: languageDefaults)
+            check(reloadedLanguage.language.rawValue == "en", "выбранный язык сохраняется")
+            AppLocalization.writeOverride(for: "en", defaults: languageDefaults)
+            check(pinnedLanguages() == ["en"], "английский выбор задаёт каталог en на следующий запуск")
+            AppLocalization.writeOverride(for: "ru", defaults: languageDefaults)
+            check(pinnedLanguages() == ["ru"], "русский выбор задаёт каталог ru на следующий запуск")
+            AppLocalization.writeOverride(for: "system", defaults: languageDefaults)
+            check(pinnedLanguages() == nil, "системный выбор убирает переопределение языка")
+        } else {
+            check(false, "язык по умолчанию — как в системе")
+            check(false, "системный язык не пишет переопределение")
+            check(false, "выбранный язык сохраняется")
+            check(false, "английский выбор задаёт каталог en на следующий запуск")
+            check(false, "русский выбор задаёт каталог ru на следующий запуск")
+            check(false, "системный выбор убирает переопределение языка")
+        }
+        check(UserDefaults.standard.stringArray(forKey: AppLocalization.appleLanguagesKey) == appleLanguagesBefore,
+              "проверка языка не меняет язык этого Mac")
+        check(AppLocalization.shippedLanguageCodes.contains("ru")
+              && AppLocalization.shippedLanguageCodes.contains("en")
+              && !AppLocalization.shippedLanguageCodes.contains("Base"),
+              "переключатель предлагает каталоги ru и en")
+        check(AppLocalization.catalogCode(for: "en") == "en" && AppLocalization.catalogCode(for: "ru") == "ru",
+              "явный язык указывает на свой каталог")
+        check(AppLocalization.shippedLanguageCodes.contains(AppLocalization.catalogCode(for: "system")),
+              "системный язык сводится к каталогу приложения")
+        check(SettingsStore.InterfaceLanguage.options.map(\.rawValue) == ["system"] + AppLocalization.shippedLanguageCodes,
+              "в списке сначала система, затем каталоги сборки")
+
+        func selectedCatalog(_ language: String, _ key: String) -> String {
+            if #available(macOS 15.4, *) {
+                return Bundle.main.localizedString(
+                    forKey: key,
+                    value: key,
+                    table: nil,
+                    localizations: [Locale.Language(identifier: language)]
+                )
+            }
+            guard let path = Bundle.main.path(forResource: language, ofType: "lproj"),
+                  let bundle = Bundle(path: path),
+                  let url = bundle.url(forResource: "Localizable", withExtension: "strings"),
+                  let data = try? Data(contentsOf: url),
+                  let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
+            else { return key }
+            return plist[key] ?? key
+        }
+        check(selectedCatalog(AppLocalization.catalogCode(for: "en"), "navigation.settings") == "Settings",
+              "выбор en читает английский каталог")
+        check(selectedCatalog(AppLocalization.catalogCode(for: "ru"), "navigation.settings") == "Настройки",
+              "выбор ru читает русский каталог")
 
         // Both shipped catalogs must carry every iCloud string, and the English
         // one must actually be English: the source language is Russian.

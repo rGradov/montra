@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **276 checks** in `-selftest` and full screen
+> Automated coverage includes **292 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -238,6 +238,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | SET-11 | Save backup | Dated `.montra` filename. Includes accounts, both transfer sides, categories and parents, plans, periods, settings, rates, and API switches. Last backup date, cancel and write failure, and repeat save without overwriting | unit/ui |
 | SET-12 | Load backup | Open panel filters by extension. Reject unrelated files, unsupported old or new format versions, checksum tampering, and broken references. Sheet shows date, version, counts, replacement warning, option to save current state, and success screen | ui/persistence |
 | SET-13 | Safe restore | Full replacement preserves `id`, decimal amounts, transfer links, category parents, and manual periods. Apply settings, rates, and API switches, then open Overview. Empty backup returns to onboarding. Validation failure leaves existing data intact | unit/persistence |
+| SET-14 | Interface language | Settings → General offers System, then every catalog the app ships (Russian and English), in the same picker as the period rule. The choice is kept on this Mac or device and restored from a backup. An older backup without the field leaves the current choice and still opens. Strings stay in the language the process started with until the next launch. macOS offers to restart. iPhone and iPad apply the choice the next time the app is opened | unit |
 
 ### 2.11 Deletion and persistence
 
@@ -319,7 +320,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 276)
+## 4. Current automated coverage (`-selftest`, 292)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -358,6 +359,10 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   broken reference before deleting current data.
 - Revealing hidden amounts asks for the system unlock on macOS only. Hiding,
   and the same toggle on iPhone and iPad, does not.
+- Interface language persists, restores, and selects the `en` or `ru` catalog.
+  System follows the device language list. An older backup without the field
+  does not reset the choice. The running process keeps its catalog until the
+  next launch.
 - macOS updates keep `app.finance.montra` and `iCloud.app.finance.montra`,
   embed the Sparkle feed and public key, and refuse to start Sparkle for
   `-selftest`, snapshots, or `MONTRA_DISABLE_UPDATES`. A scheduled find shows
@@ -431,8 +436,9 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 9. **PLN.** Create a monthly plan with missed and upcoming occurrences. Test
    both filters, link an existing transaction, record a new transaction, and
    delete one occurrence and a series.
-10. **SET.** Hide amounts, switch appearance and primary currency, export CSV,
-    and delete all data. Verify onboarding and Overview.
+10. **SET.** Hide amounts, switch appearance, language, and primary currency,
+    export CSV, and delete all data. Verify onboarding and Overview. A language
+    change applies after Montra restarts.
 11. **BAK.** Save a backup, change or delete data, and restore. Verify counts,
     balances, category parents, plans, manual periods, appearance, masks, and
     currency. Verify Overview opens and a damaged file leaves current data intact.

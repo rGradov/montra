@@ -72,7 +72,7 @@ The Local API, MCP bridge, Touch Bar and Spotlight integration remain macOS
 features. iCloud sync is **opt-in**: Settings → iCloud → **Sync with iCloud** is
 off by default. After enabling it and relaunching, a signed device/TestFlight
 build with the iCloud entitlement uses CloudKit; simulator and unsigned/ad-hoc
-builds stay local. App settings (appearance, currency, period rule) are not
+builds stay local. App settings (appearance, language, currency, period rule) are not
 synced yet, and the CloudKit production schema and App Store profile are still
 deployment steps.
 
@@ -157,8 +157,11 @@ checks, and edge cases.
   transactions to Other and promotes its subcategories to top-level categories.
 - **Financial periods.** Use a payday or fixed length. Adjust individual months
   and neighboring boundaries update to keep the history continuous.
-- **Settings.** Choose system, light, or dark appearance, hide amounts, set the
-  primary currency, export CSV, or delete all data. On a Mac, showing amounts
+- **Settings.** Choose system, light, or dark appearance, the interface
+  language (System, Russian, or English), hide amounts, set the
+  primary currency, export CSV, or delete all data. A language change applies
+  the next time Montra launches; on a Mac, Settings offers to restart.
+  On a Mac, showing amounts
   again asks for the system password or Touch ID. iPhone and iPad do not.
 - **Backups.** Save and load a single `.montra` file from Settings. Montra checks
   the version, checksum, and references, then previews the contents before

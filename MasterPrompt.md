@@ -375,7 +375,9 @@ The placeholder uses no fictional figures.
 
 ### Settings and About
 
-- **General.** Hide Amounts masks values as `••••`. Appearance shows system,
+- **General.** Hide Amounts masks values as `••••`. On macOS, showing them
+  again asks for the system password or Touch ID; hiding stays immediate.
+  iPhone and iPad change the toggle without a prompt. Appearance shows system,
   light, and dark window previews with an outline around the selection.
 - **Financial period.** Choose the mode. Compact steppers cover payday 1–31
   and length 1–90 in the UI. Click the value to edit digits. Return or loss
@@ -463,7 +465,8 @@ The placeholder uses no fictional figures.
 6. Filter categories by transaction kind and show and apply mandatory status.
 7. Configure periods, show the current one, and adjust boundaries while
    preserving continuity.
-8. Appearance switches and Hide Amounts masks values.
+8. Appearance switches and Hide Amounts masks values. On macOS, revealing
+   amounts asks for the system unlock; iPhone and iPad do not.
 9. Refresh and cache rates and label fallback sources.
 10. Provide iCloud groundwork, accurate status, and setup instructions.
 11. `xcodebuild` completes without errors or warnings and `-selftest` passes.

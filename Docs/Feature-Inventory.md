@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **266 checks** in `-selftest` and full screen
+> Automated coverage includes **270 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -224,7 +224,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 | ID | Feature | Key checks | Type |
 |---|---|---|---|
-| SET-01 | Hide Amounts | Mask amounts in Overview, sidebar, rows, plans, and pickers immediately and persist the setting | ui/unit |
+| SET-01 | Hide Amounts | Mask amounts in Overview, sidebar, rows, plans, and pickers immediately and persist the setting. On macOS, showing them again asks for the system password or Touch ID; hiding stays immediate. iPhone and iPad change the toggle without a prompt | ui/unit |
 | SET-02 | Appearance | System, light, and dark apply to the whole window and persist | ui/visual |
 | SET-03 | Primary currency | Converted total and amounts, persistence, and missing-rate handling | unit/ui |
 | SET-04 | Financial period | Mode, payday, length, Periods link, regeneration, and persistence | ui/unit |
@@ -319,7 +319,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 266)
+## 4. Current automated coverage (`-selftest`, 270)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -354,6 +354,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   plan, periods, settings, rates, and API switches. It verifies balances,
   category parents, transfer links, plans, manual periods, and failure on a
   broken reference before deleting current data.
+- Revealing hidden amounts asks for the system unlock on macOS only. Hiding,
+  and the same toggle on iPhone and iPad, does not.
 - macOS updates keep `app.finance.montra` and `iCloud.app.finance.montra`,
   embed the Sparkle feed and public key, and refuse to start Sparkle for
   `-selftest`, snapshots, or `MONTRA_DISABLE_UPDATES`.

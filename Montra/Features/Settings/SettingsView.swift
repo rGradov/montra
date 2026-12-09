@@ -23,6 +23,7 @@ struct SettingsView: View {
 
     @State private var pendingAction: PendingAction?
     @State private var pendingRestore: BackupRestoreCandidate?
+    @State private var isConfirmingReveal = false
 
     #if os(iOS)
     // iOS has no save/open panels: backups go through SwiftUI's file exporter and
@@ -161,13 +162,40 @@ struct SettingsView: View {
             toggleRow(
                 title: String(localized: "common.hide_amounts"),
                 caption: String(localized: "settings.replaces_balances_and_transaction_amounts"),
-                isOn: $settings.hideBalances
+                isOn: hideBalancesBinding
             )
 
             divider
 
             appearanceRow
         }
+    }
+
+    /// Hiding amounts is immediate. On a Mac, showing them again waits for the
+    /// system password or Touch ID. The binding stays on the old value until
+    /// that dialog succeeds, so a cancel snaps the switch back.
+    private var hideBalancesBinding: Binding<Bool> {
+        Binding(
+            get: { settings.hideBalances },
+            set: { willHide in
+                guard BalanceRevealGate.needsSystemUnlock(
+                    isMac: AppPlatform.isMac,
+                    currentlyHidden: settings.hideBalances,
+                    willHide: willHide
+                ) else {
+                    settings.hideBalances = willHide
+                    return
+                }
+                guard !isConfirmingReveal else { return }
+                isConfirmingReveal = true
+                Task { @MainActor in
+                    defer { isConfirmingReveal = false }
+                    if await BalanceRevealGate.confirmReveal() {
+                        settings.hideBalances = false
+                    }
+                }
+            }
+        )
     }
 
     /// Three 64pt thumbnails and a label do not share one row on a phone: the

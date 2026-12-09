@@ -1755,6 +1755,14 @@ enum SelfTest {
             ) == fiveDaysAgo,
             "более ранняя сегодняшняя операция не перебивает более позднюю"
         )
+        check(BalanceRevealGate.needsSystemUnlock(isMac: true, currentlyHidden: true, willHide: false),
+              "на Mac показ сумм просит системную разблокировку")
+        check(!BalanceRevealGate.needsSystemUnlock(isMac: true, currentlyHidden: true, willHide: true),
+              "на Mac скрытие сумм не просит разблокировку")
+        check(!BalanceRevealGate.needsSystemUnlock(isMac: true, currentlyHidden: false, willHide: true),
+              "скрытие уже видимых сумм не просит разблокировку")
+        check(!BalanceRevealGate.needsSystemUnlock(isMac: false, currentlyHidden: true, willHide: false),
+              "на iPhone и iPad показ сумм не просит разблокировку")
 
         print(failures == 0 ? "ALL CHECKS PASSED" : "\(failures) CHECK(S) FAILED")
         exit(failures == 0 ? 0 : 1)

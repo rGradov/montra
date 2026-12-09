@@ -196,7 +196,7 @@ checks, and edge cases.
   successful pull, including a pull that brought nothing new. The sidebar reload
   control and Settings ask iCloud to export and import immediately. Opening the
   app and a two-minute heartbeat repeat that quietly.
-- **Updates.** On the Mac, a scheduled check leaves Sparkle's window closed.
+- **Updates.** On the Mac, opening the app checks for an update in the background and leaves Sparkle's window closed.
   When a newer signed build exists, **Update now** appears at the bottom of
   the window, in the logo's blues. It downloads that build and replaces the
   app. The ledger and iCloud stay. The application menu can check at any time.

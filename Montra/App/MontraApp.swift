@@ -281,37 +281,69 @@ extension Notification.Name {
 enum AppWindowLayout {
     /// The reference app keeps one width and lets only the height change, so the
     /// sidebar and the page column always hold their proportions.
+    /// Min and max width are both this value: the window cannot be dragged
+    /// wider or narrower. Height still resizes down to `minHeight`.
     static let width: CGFloat = 980
     static let minHeight: CGFloat = 700
     static let defaultHeight: CGFloat = 700
+
+    /// Live resize keeps the designed width and the proposed height, floored
+    /// at the existing minimum. It does not impose a maximum height.
+    static func resizedSize(proposed: CGSize) -> CGSize {
+        CGSize(width: width, height: max(proposed.height, minHeight))
+    }
+
+    /// Zoom may grow the window vertically. The width and the current
+    /// horizontal origin stay put.
+    static func standardFrame(current: CGRect, proposed: CGRect) -> CGRect {
+        var frame = proposed
+        frame.origin.x = current.origin.x
+        frame.size.width = width
+        frame.size.height = max(proposed.height, minHeight)
+        return frame
+    }
 }
 
 /// Pins the window to the app's one width and clears the title bar, leaving the
 /// traffic lights floating over the sidebar exactly as the reference does.
+/// Vertical resizing stays available. Horizontal dragging does not change the width.
 #if os(macOS)
 private struct WindowConfigurator: NSViewRepresentable {
-    /// `MONTRA_ANALYTICS_SHOT` keeps the window's top-left corner on the screen's
-    /// top-left corner so `screencapture -R 0,0,<w>,<h>` frames the window.
-    private static var didFocusShotWindow = false
+    func makeCoordinator() -> WidthLock { WidthLock() }
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
-        DispatchQueue.main.async { configure(view.window) }
+        DispatchQueue.main.async { context.coordinator.configure(view.window) }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { configure(nsView.window) }
+        DispatchQueue.main.async { context.coordinator.configure(nsView.window) }
     }
+}
 
-    private func configure(_ window: NSWindow?) {
+/// Holds the window at `AppWindowLayout.width` even when SwiftUI resets the
+/// size limits. The previous delegate still receives the messages it implements.
+private final class WidthLock: NSObject, NSWindowDelegate {
+    /// `MONTRA_ANALYTICS_SHOT` keeps the window's top-left corner on the screen's
+    /// top-left corner so `screencapture -R 0,0,<w>,<h>` frames the window.
+    private static var didFocusShotWindow = false
+    private weak var forwarded: NSWindowDelegate?
+    private var isSnapping = false
+
+    func configure(_ window: NSWindow?) {
         guard let window else { return }
         window.styleMask.insert(.resizable)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(AppColors.surfaceBase)
-        window.minSize = NSSize(width: AppWindowLayout.width, height: AppWindowLayout.minHeight)
-        window.maxSize = NSSize(width: AppWindowLayout.width, height: .greatestFiniteMagnitude)
+        let minimum = NSSize(width: AppWindowLayout.width, height: AppWindowLayout.minHeight)
+        let maximum = NSSize(width: AppWindowLayout.width, height: .greatestFiniteMagnitude)
+        window.minSize = minimum
+        window.maxSize = maximum
+        window.contentMinSize = minimum
+        window.contentMaxSize = maximum
+        install(on: window)
         if abs(window.frame.width - AppWindowLayout.width) > 1 {
             var frame = window.frame
             let height = max(frame.height, AppWindowLayout.defaultHeight)
@@ -321,6 +353,54 @@ private struct WindowConfigurator: NSViewRepresentable {
         if ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SHOT"] == "1" {
             pinForShots(window)
         }
+    }
+
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        let proposed = forwarded?.windowWillResize?(sender, to: frameSize) ?? frameSize
+        return AppWindowLayout.resizedSize(proposed: proposed)
+    }
+
+    func windowWillUseStandardFrame(_ window: NSWindow, defaultFrame newFrame: NSRect) -> NSRect {
+        let proposed = forwarded?.windowWillUseStandardFrame?(window, defaultFrame: newFrame) ?? newFrame
+        return AppWindowLayout.standardFrame(current: window.frame, proposed: proposed)
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else {
+            forwarded?.windowDidResize?(notification)
+            return
+        }
+        let locked = AppWindowLayout.resizedSize(proposed: window.frame.size)
+        // Live resize is clamped in `windowWillResize`. Snapping mid-drag fights that gesture.
+        if !isSnapping, !window.inLiveResize, abs(window.frame.width - locked.width) > 1 {
+            isSnapping = true
+            var frame = window.frame
+            frame.size = locked
+            window.setFrame(frame, display: true)
+            isSnapping = false
+            return
+        }
+        forwarded?.windowDidResize?(notification)
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        if super.responds(to: aSelector) { return true }
+        return forwarded?.responds(to: aSelector) ?? false
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if let forwarded, forwarded.responds(to: aSelector) {
+            return forwarded
+        }
+        return super.forwardingTarget(for: aSelector)
+    }
+
+    private func install(on window: NSWindow) {
+        guard window.delegate !== self else { return }
+        if let existing = window.delegate {
+            forwarded = existing
+        }
+        window.delegate = self
     }
 
     private func pinForShots(_ window: NSWindow) {

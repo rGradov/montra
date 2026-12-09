@@ -1683,7 +1683,40 @@ enum SelfTest {
         check((info["SUEnableSystemProfiling"] as? Bool) == false, "профиль компьютера в проверку не уходит")
         let interval = (info["SUScheduledCheckInterval"] as? NSNumber)?.intValue
             ?? (info["SUScheduledCheckInterval"] as? Int)
-        check(interval == 86400, "проверка обновлений раз в сутки")
+        check(interval == 86400, "плановый интервал Sparkle остаётся суточным, запуск проверяет сразу")
+        check(MontraUpdater.launchUpdate(arguments: []) == .background, "обычный запуск проверяет обновления в фоне")
+        check(MontraUpdater.launchUpdate(arguments: ["-selftest"]) == .skip, "selftest не проверяет обновления при запуске")
+        check(MontraUpdater.launchUpdate(arguments: ["-snapshot"]) == .skip, "снимки не проверяют обновления при запуске")
+        check(MontraUpdater.launchUpdate(arguments: ["-preview-onboarding"]) == .skip, "превью не проверяет обновления при запуске")
+        check(
+            MontraUpdater.launchUpdate(arguments: [], environment: ["MONTRA_DISABLE_UPDATES": "1"]) == .skip,
+            "флаг не проверяет обновления при запуске"
+        )
+        check(
+            MontraUpdater.launchUpdate(arguments: [], environment: ["MONTRA_ANALYTICS_SHOT": "1"]) == .skip,
+            "снимок аналитики не проверяет обновления при запуске"
+        )
+        check(
+            MontraUpdater.launchUpdate(arguments: ["-check-for-updates"]) == .userInitiated,
+            "явный запрос открывает окно Sparkle"
+        )
+        let wider = AppWindowLayout.resizedSize(proposed: CGSize(width: 1400, height: 900))
+        check(wider.width == AppWindowLayout.width && wider.height == 900, "окно не становится шире 980")
+        let narrower = AppWindowLayout.resizedSize(proposed: CGSize(width: 640, height: 820))
+        check(narrower.width == AppWindowLayout.width && narrower.height == 820, "окно не становится уже 980")
+        let shorter = AppWindowLayout.resizedSize(proposed: CGSize(width: 1100, height: 400))
+        check(
+            shorter.width == AppWindowLayout.width && shorter.height == AppWindowLayout.minHeight,
+            "минимальная высота окна сохраняется"
+        )
+        let zoomed = AppWindowLayout.standardFrame(
+            current: CGRect(x: 40, y: 80, width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            proposed: CGRect(x: 0, y: 0, width: 1600, height: 1100)
+        )
+        check(
+            zoomed.width == AppWindowLayout.width && zoomed.height == 1100 && zoomed.origin.x == 40,
+            "зум меняет только высоту окна"
+        )
         check(!MontraUpdater.shouldStart(arguments: ["-selftest"]), "selftest не запускает Sparkle")
         check(!MontraUpdater.shouldStart(arguments: ["-snapshot"]), "снимки не запускают Sparkle")
         check(!MontraUpdater.shouldStart(arguments: [], environment: ["MONTRA_DISABLE_UPDATES": "1"]), "флаг отключает Sparkle")

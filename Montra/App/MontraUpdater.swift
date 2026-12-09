@@ -41,10 +41,11 @@ struct UpdatePrompt: Equatable {
     }
 }
 
-/// Sparkle checks the public appcast once a day. A scheduled find shows the
-/// bottom button instead of Sparkle's window. Replacing the app starts only
-/// when the person presses that button or Check for Updates. Test and
-/// screenshot launches never start Sparkle.
+/// Each normal macOS launch asks Sparkle for an update in the background.
+/// That check uses the scheduled-update path: a newer build shows the bottom
+/// button and leaves Sparkle's window closed. Check for Updates still opens
+/// the window. The Info.plist interval remains the later automatic check while
+/// the app stays open. Test and screenshot launches never start Sparkle.
 @MainActor
 final class MontraUpdater: NSObject, ObservableObject, SPUUpdaterDelegate, @MainActor SPUStandardUserDriverDelegate {
     static let shared = MontraUpdater()
@@ -66,6 +67,16 @@ final class MontraUpdater: NSObject, ObservableObject, SPUUpdaterDelegate, @Main
         super.init()
     }
 
+    /// What a process start should ask Sparkle to do.
+    enum LaunchUpdate: Equatable {
+        /// Do not start Sparkle.
+        case skip
+        /// Background check. The scheduled-update path shows the bottom button.
+        case background
+        /// `-check-for-updates` opens Sparkle's window and must not also start a background session.
+        case userInitiated
+    }
+
     /// `-selftest`, snapshots and preview launches must not open Sparkle.
     static func shouldStart(arguments: [String], environment: [String: String] = [:]) -> Bool {
         let blocked = [
@@ -82,17 +93,32 @@ final class MontraUpdater: NSObject, ObservableObject, SPUUpdaterDelegate, @Main
         return true
     }
 
+    /// A normal launch checks in the background. The explicit update argument
+    /// stays on the user-initiated path that opens Sparkle's window.
+    static func launchUpdate(arguments: [String], environment: [String: String] = [:]) -> LaunchUpdate {
+        guard shouldStart(arguments: arguments, environment: environment) else { return .skip }
+        if arguments.contains("-check-for-updates") { return .userInitiated }
+        return .background
+    }
+
     func startIfNeeded() {
         guard controller == nil else { return }
-        guard Self.shouldStart(
+        let behavior = Self.launchUpdate(
             arguments: CommandLine.arguments,
             environment: ProcessInfo.processInfo.environment
-        ) else { return }
-        controller = SPUStandardUpdaterController(
+        )
+        guard behavior != .skip else { return }
+        let controller = SPUStandardUpdaterController(
             startingUpdater: true,
             updaterDelegate: self,
             userDriverDelegate: self
         )
+        self.controller = controller
+        // Before the next run loop, so Sparkle's own scheduler does not start a second session.
+        // This is the scheduled-update path: the window stays closed and a newer build shows the button.
+        if behavior == .background {
+            controller.updater.checkForUpdatesInBackground()
+        }
     }
 
     /// Opens Sparkle's update window. A newer build downloads and replaces the app.

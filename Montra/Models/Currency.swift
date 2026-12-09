@@ -6,6 +6,86 @@ enum AppLocalization {
     static let locale = Locale(identifier: language)
     static let russianBundle = Bundle.main.url(forResource: "ru", withExtension: "lproj")
         .flatMap(Bundle.init(url:)) ?? .main
+
+    /// Per-app language list. The system reads it when the process starts;
+    /// `String(localized:)` keeps using the catalog from that moment.
+    static let appleLanguagesKey = "AppleLanguages"
+
+    /// The catalog this process is showing. It does not change until relaunch.
+    static let activeCatalogCode: String = {
+        let preferred = baseLanguageCode(language)
+        if shippedLanguageCodes.contains(preferred) { return preferred }
+        return shippedLanguageCodes.first ?? preferred
+    }()
+
+    /// Language catalogs compiled into the app, without the Base region.
+    /// Development language stays first so the picker order is stable.
+    static var shippedLanguageCodes: [String] {
+        let codes = Set(Bundle.main.localizations.filter { $0 != "Base" })
+        let development = Bundle.main.developmentLocalization
+        return codes.sorted { lhs, rhs in
+            let lhsRank = lhs == development ? 0 : 1
+            let rhsRank = rhs == development ? 0 : 1
+            if lhsRank != rhsRank { return lhsRank < rhsRank }
+            return lhs < rhs
+        }
+    }
+
+    static func baseLanguageCode(_ identifier: String) -> String {
+        if let code = Locale.Language(identifier: identifier).languageCode?.identifier, !code.isEmpty {
+            return code
+        }
+        let head = identifier.split(whereSeparator: { $0 == "-" || $0 == "_" }).first
+        return head.map(String.init) ?? identifier
+    }
+
+    /// Which catalog a stored preference will use on the next launch.
+    static func catalogCode(for preference: String) -> String {
+        if preference.isEmpty || preference == "system" {
+            return systemCatalogCode()
+        }
+        let base = baseLanguageCode(preference)
+        if shippedLanguageCodes.contains(base) { return base }
+        return systemCatalogCode()
+    }
+
+    /// `nil` removes the override so the next launch follows macOS or iOS.
+    static func appleLanguagesOverride(for preference: String) -> [String]? {
+        if preference.isEmpty || preference == "system" { return nil }
+        let code = catalogCode(for: preference)
+        guard shippedLanguageCodes.contains(code) else { return nil }
+        return [code]
+    }
+
+    static func writeOverride(for preference: String, defaults: UserDefaults) {
+        if let codes = appleLanguagesOverride(for: preference) {
+            defaults.set(codes, forKey: appleLanguagesKey)
+        } else {
+            defaults.removeObject(forKey: appleLanguagesKey)
+        }
+    }
+
+    /// The system language list, ignoring this app's own override.
+    private static func systemCatalogCode() -> String {
+        let shipped = Set(shippedLanguageCodes)
+        for preference in systemPreferredLanguages() {
+            let base = baseLanguageCode(preference)
+            if shipped.contains(base) { return base }
+            if shipped.contains(preference) { return preference }
+        }
+        if let development = Bundle.main.developmentLocalization, shipped.contains(development) {
+            return development
+        }
+        return shippedLanguageCodes.first ?? activeCatalogCode
+    }
+
+    private static func systemPreferredLanguages() -> [String] {
+        let global = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
+        if let languages = global?["AppleLanguages"] as? [String], !languages.isEmpty {
+            return languages
+        }
+        return Locale.preferredLanguages
+    }
 }
 
 /// The currencies an account can hold. One place to add another: the picker, the

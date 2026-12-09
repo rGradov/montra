@@ -86,7 +86,7 @@ date, or reference invalidates the file.
 | `operations` | Transactions with amount, currency, date, place, coordinates, note, `accountID`, `categoryID`, and `transferID`. |
 | `plannedOperations` | Recurring series, frequency, weekday mask, series boundaries, and `linkedOperationID`. |
 | `periods` | Financial period start and end dates and manual adjustments. |
-| `settings` | Appearance, hidden amounts, primary currency, period rule, and onboarding flags. |
+| `settings` | Appearance, interface language, hidden amounts, primary currency, period rule, and onboarding flags. |
 | `rates` | Rate source, dates, and BYN per unit for each currency. |
 | `integration` | Local API and API deletion switches. |
 
@@ -109,8 +109,12 @@ precision. Dates use ISO 8601 in UTC.
 2. **Replace records.** Delete current transactions, plans, accounts, categories,
    and periods. Recreate records using the original IDs, creation dates, and
    relationships. Save once and roll back the context if saving fails.
-3. **Apply settings.** Restore appearance, hidden amounts, primary currency,
-   the period rule, and onboarding flags immediately. If the backup contains
+3. **Apply settings.** Restore appearance, interface language, hidden amounts,
+   primary currency, the period rule, and onboarding flags immediately. Language
+   is `system`, or a shipped catalog such as `ru` or `en`. An older backup
+   omits it and leaves this device's choice. The stored language is used the
+   next time Montra launches, because the string catalog is chosen at startup.
+   If the backup contains
    accounts, Montra treats onboarding as complete, as it does on launch for
    an older store with data. Montra preserves the onboarding-started flag.
    For older backups without the flag, it defaults to true because restore

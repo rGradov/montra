@@ -186,6 +186,30 @@ extension View {
     }
 }
 
+// MARK: - Language relaunch
+
+enum AppRelaunch {
+    /// Opens another instance and quits this one. The new process is what
+    /// reads `AppleLanguages`; the strings already on screen cannot switch.
+    static func relaunch() {
+        #if os(macOS)
+        guard !CommandLine.arguments.contains("-selftest"),
+              !CommandLine.arguments.contains("-snapshot")
+        else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.activates = true
+        let url = Bundle.main.bundleURL
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+            guard error == nil else { return }
+            DispatchQueue.main.async {
+                NSApp.terminate(nil)
+            }
+        }
+        #endif
+    }
+}
+
 // MARK: - Appearance
 
 extension SettingsStore.Appearance {

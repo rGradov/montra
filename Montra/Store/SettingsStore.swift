@@ -26,6 +26,45 @@ final class SettingsStore: ObservableObject {
 
     }
 
+    /// Interface language. `system` follows macOS or iOS. Any other value is a
+    /// catalog this build ships. Like appearance, this is a per-device display
+    /// preference: it is part of the backup, and it is not a Local API field.
+    struct InterfaceLanguage: Hashable, Identifiable {
+        let rawValue: String
+
+        var id: String { rawValue }
+
+        static let system = InterfaceLanguage(rawValue: "system")
+
+        /// System, then every language catalog the app actually ships.
+        static var options: [InterfaceLanguage] {
+            [.system] + AppLocalization.shippedLanguageCodes.map(InterfaceLanguage.init(rawValue:))
+        }
+
+        var title: String {
+            switch rawValue {
+            case Self.system.rawValue:
+                return String(localized: "settings.language.system")
+            case "ru":
+                return String(localized: "settings.language.russian")
+            case "en":
+                return String(localized: "settings.language.english")
+            default:
+                let code = AppLocalization.baseLanguageCode(rawValue)
+                let name = AppLocalization.locale.localizedString(forLanguageCode: code) ?? code
+                return name.capitalized(with: AppLocalization.locale)
+            }
+        }
+
+        /// A stored code this build can show. Anything else becomes system.
+        static func resolved(_ raw: String?) -> InterfaceLanguage {
+            guard let raw, !raw.isEmpty, raw != system.rawValue else { return .system }
+            let base = AppLocalization.baseLanguageCode(raw)
+            guard AppLocalization.shippedLanguageCodes.contains(base) else { return .system }
+            return InterfaceLanguage(rawValue: base)
+        }
+    }
+
     enum PeriodMode: String, CaseIterable, Identifiable {
         /// Salary to salary, anchored on a day of the month.
         case payday
@@ -69,6 +108,7 @@ final class SettingsStore: ObservableObject {
 
     private enum Key {
         static let appearance = "montra.appearance"
+        static let language = "montra.language"
         static let hideBalances = "montra.hideBalances"
         static let primaryCurrency = "montra.primaryCurrency"
         static let periodMode = "montra.periodMode"
@@ -89,6 +129,16 @@ final class SettingsStore: ObservableObject {
         didSet {
             defaults.set(appearance.rawValue, forKey: Key.appearance)
             applyAppearance()
+        }
+    }
+
+    /// Chosen interface language. The strings on screen stay on the catalog
+    /// this process started with; the override is read on the next launch.
+    @Published var language: InterfaceLanguage {
+        didSet {
+            defaults.set(language.rawValue, forKey: Key.language)
+            guard defaults === UserDefaults.standard else { return }
+            AppLocalization.writeOverride(for: language.rawValue, defaults: defaults)
         }
     }
 
@@ -164,6 +214,7 @@ final class SettingsStore: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .auto
+        language = Self.storedLanguage(in: defaults)
         hideBalances = defaults.bool(forKey: Key.hideBalances)
         primaryCurrency = Currency(rawValue: defaults.string(forKey: Key.primaryCurrency) ?? "") ?? .byn
         periodMode = PeriodMode(rawValue: defaults.string(forKey: Key.periodMode) ?? "") ?? .payday
@@ -183,6 +234,39 @@ final class SettingsStore: ObservableObject {
         lastBackupAt = defaults.object(forKey: Key.lastBackup) as? Date
         spendMetric = SpendMetric(rawValue: defaults.string(forKey: Key.spendMetric) ?? "") ?? .average
         applyAppearance()
+        if defaults.string(forKey: Key.language) != language.rawValue {
+            defaults.set(language.rawValue, forKey: Key.language)
+        }
+        // Only the real app domain. A self-test suite must not change the
+        // language this Mac will use the next time Montra opens.
+        if defaults === UserDefaults.standard {
+            AppLocalization.writeOverride(for: language.rawValue, defaults: defaults)
+        }
+    }
+
+    /// The running catalog and the saved choice disagree, so the new language
+    /// is waiting for the next launch.
+    var needsLanguageRelaunch: Bool {
+        AppLocalization.catalogCode(for: language.rawValue) != AppLocalization.activeCatalogCode
+    }
+
+    private static func storedLanguage(in defaults: UserDefaults) -> InterfaceLanguage {
+        if defaults.object(forKey: Key.language) != nil {
+            return InterfaceLanguage.resolved(defaults.string(forKey: Key.language))
+        }
+        // First launch of this setting: keep a language already pinned for
+        // Montra in System Settings. The global domain holds the Mac's own
+        // language list and is visible through every suite, so it is not a pin.
+        guard defaults === UserDefaults.standard,
+              let bundleID = Bundle.main.bundleIdentifier,
+              let domain = defaults.persistentDomain(forName: bundleID),
+              let codes = domain[AppLocalization.appleLanguagesKey] as? [String]
+        else { return .system }
+        for code in codes {
+            let pinned = InterfaceLanguage.resolved(code)
+            if pinned != .system { return pinned }
+        }
+        return .system
     }
 
     var rule: PeriodRule {

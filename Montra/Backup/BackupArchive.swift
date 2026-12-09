@@ -140,6 +140,10 @@ struct SettingsBackup: Codable, Equatable {
     /// The Analytics pace card's mean/median choice. Optional so a copy written
     /// before the switch existed still restores; absent keeps the current choice.
     var spendMetric: String? = nil
+    /// Interface language: `system`, or a shipped catalog such as `ru` or `en`.
+    /// Optional so a copy made before the setting existed still opens and leaves
+    /// this device's choice in place.
+    var language: String? = nil
 }
 
 struct RatesBackup: Codable, Equatable {

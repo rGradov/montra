@@ -279,6 +279,11 @@ enum BackupService {
         if let raw = backup.spendMetric, let metric = SettingsStore.SpendMetric(rawValue: raw) {
             settings.spendMetric = metric
         }
+        // Absent in older archives: keep this device's language. A present
+        // value is applied even when it is `system`.
+        if let raw = backup.language {
+            settings.language = SettingsStore.InterfaceLanguage.resolved(raw)
+        }
         settings.hasCompletedOnboarding = backup.hasCompletedOnboarding || hasAccounts
     }
 
@@ -481,7 +486,8 @@ private extension SettingsBackup {
             didSeedDemo: settings.didSeedDemo,
             hasCompletedOnboarding: settings.hasCompletedOnboarding,
             hasStartedOnboarding: settings.hasStartedOnboarding,
-            spendMetric: settings.spendMetric.rawValue
+            spendMetric: settings.spendMetric.rawValue,
+            language: settings.language.rawValue
         )
     }
 }

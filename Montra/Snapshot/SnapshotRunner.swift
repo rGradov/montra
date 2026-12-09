@@ -423,6 +423,28 @@ enum SnapshotRunner {
             in: directory
         )
 
+        let cloudContainer = ModelContainerFactory.make(inMemory: true)
+        CloudLedgerPreview.seed(context: ModelContext(cloudContainer))
+        render(
+            CloudLedgerWelcomeView(isPreview: true, onBeginFresh: {}, onOpen: {})
+                .environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(cloudContainer),
+            size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            colorScheme: .dark,
+            name: "16b-onboarding-cloud",
+            chrome: true,
+            in: directory
+        )
+        render(
+            CloudLedgerWelcomeView(isPreview: true, onBeginFresh: {}, onOpen: {})
+                .environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared)
+                .modelContainer(ModelContainerFactory.make(inMemory: true)),
+            size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            colorScheme: .dark,
+            name: "16c-onboarding-cloud-check",
+            chrome: true,
+            in: directory
+        )
+
         render(
             AccountSheet(mode: .create).environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
             size: CGSize(width: 470, height: 650),

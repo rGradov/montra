@@ -125,6 +125,9 @@ struct OnboardingFlowView: View {
     @Query(sort: [SortDescriptor(\Category.sortIndex, order: .forward)]) private var categories: [Category]
 
     let onFinish: () -> Void
+    /// Records from iCloud arrived after this session already saved an account.
+    var remoteLedgerNote: Bool = false
+    var onAccountCreated: (UUID) -> Void = { _ in }
 
     @State private var step: OnboardingStep
     @State private var accountName: String
@@ -152,9 +155,13 @@ struct OnboardingFlowView: View {
         previewAccount: Account? = nil,
         previewExpense: Operation? = nil,
         isPreview: Bool = false,
+        remoteLedgerNote: Bool = false,
+        onAccountCreated: @escaping (UUID) -> Void = { _ in },
         onFinish: @escaping () -> Void
     ) {
         self.onFinish = onFinish
+        self.remoteLedgerNote = remoteLedgerNote
+        self.onAccountCreated = onAccountCreated
         self.isPreview = isPreview
         // An interrupted run already created its account; seeding it here lets
         // the rest of the flow use it instead of asking for a second one.
@@ -314,6 +321,14 @@ struct OnboardingFlowView: View {
     @ViewBuilder
     private var footer: some View {
         VStack(spacing: AppStyle.Spacing.small) {
+            if remoteLedgerNote {
+                Text(String(localized: "onboarding.cloud_remote_note"))
+                    .font(AppStyle.Typography.callout)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 420)
+            }
             switch step {
             case .welcome:
                 OnboardingPrimaryButton(title: String(localized: "common.get_started"), systemImage: "arrow.forward") {
@@ -715,6 +730,7 @@ struct OnboardingFlowView: View {
         )
         createdAccount = account
         settings.primaryCurrency = currency
+        onAccountCreated(account.id)
         advance(to: .categories)
     }
 

@@ -92,7 +92,8 @@ starter categories or recording a first expense.
 | ![First expense](Docs/screenshots/onboarding-expense.png) | ![Done](Docs/screenshots/onboarding-done.png) |
 
 Onboarding opens on a fresh store. To preview it with a temporary store, run
-`open -n -a Montra.app --args -preview-onboarding`.
+`open -n -a Montra.app --args -preview-onboarding`. The existing-ledger
+screen is `open -n -a Montra.app --args -preview-cloud-onboarding`.
 
 The [feature inventory](Docs/Feature-Inventory.md) lists feature IDs, scenarios,
 checks, and edge cases.
@@ -105,7 +106,9 @@ checks, and edge cases.
   fade when Reduce Motion is on. If you quit midway, onboarding resumes with the
   account you already created. The mascot's appearance does not cross-fade into
   the welcome screen: it flies into the welcome icon and shrinks onto the mascot
-  painted inside it, and the icon focuses up underneath it.
+  painted inside it, and the icon focuses up underneath it. On a new Mac, Montra
+  looks for an existing iCloud ledger before asking for a first account. When it
+  finds one, it shows savings and all-time spending and does not create anything.
 - **Accounts.** Track cash, cards, bank accounts, or crypto in one of seven
   currencies. Choose an icon, color, and opening balance. The balance reflects
   recorded transactions. Savings
@@ -329,6 +332,9 @@ Scripts/ios-port-evidence.sh
 
 # Preview onboarding with a temporary store
 open -n -a .../Montra.app --args -preview-onboarding
+
+# Preview the existing-ledger welcome on a temporary store
+open -n -a .../Montra.app --args -preview-cloud-onboarding
 
 # Regenerate the app icon from MontraArtwork.imageset
 swift Scripts/make-icon.swift Montra/Resources/Assets.xcassets/AppIcon.appiconset

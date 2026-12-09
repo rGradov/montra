@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **239 checks** in `-selftest` and full screen
+> Automated coverage includes **256 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -107,6 +107,8 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | ONB-11 | Onboarding categories | No categories before the category step. Create selected system categories and Other for both kinds. Skip creates only Other. Repeating creates no duplicates | unit/ui |
 | ONB-14 | Mascot hand-off into the icon | After the intro, the mascot flies into the welcome icon and shrinks onto the mascot painted inside it. Position and scale come from the eyes measured in both PNGs. While it flies, the icon is defocused and the copy and the button are hidden by opacity only, so the icon never shifts. It dissolves while the icon is still soft, so the swap is invisible, and the icon then focuses up. Reduce Motion, or a missing measurement, falls back to the old cross-fade | ui |
 | ONB-15 | Intro controls | No Skip button and no sound toggle on macOS, iPhone or iPad. The intro runs its timeline and hands off to Welcome; Space/Escape no longer skip it. The Categories and Expense steps keep their step-level Skip so the flow cannot dead-end without categories or an expense | ui | P1 |
+| ONB-16 | iCloud check | An empty first launch waits without inserting accounts, categories, operations, or `hasStartedOnboarding`. An import that finishes empty, or no iCloud account, opens the current onboarding with its intro. Delete All Data still opens that live flow. `-preview-onboarding` stays on the current flow | persistence |
+| ONB-17 | Existing iCloud ledger | Accounts or operations that arrive before this session saves an account replace the first-run steps. The screen shows savings, every savings account converted into `primaryCurrency`, and all-time expenses excluding transfers. No savings account leaves only the expense counter. Open Montra marks onboarding complete and does not insert an account. A store that already had rows and never started onboarding still opens the app (ONB-13). `-preview-cloud-onboarding` shows this screen on a temporary store | persistence/ui |
 
 ### 2.3 Accounts
 
@@ -308,14 +310,16 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
    snapshots. Review CSV separately.
 7. **Currency.** Amounts use the account currency. Convert only when a rate is known.
 8. **Routing.** Onboarding ends at Overview. Incomplete onboarding resumes on
-   relaunch, while older stores with accounts open the app. About preview leaves
+   relaunch, while older stores with accounts open the app. A new empty Mac
+   waits for iCloud and, when a ledger arrives, shows savings and all-time
+   spending instead of the first-account steps. About preview leaves
    live data intact. Delete All Data immediately starts live onboarding.
 9. **Identity.** Deleting and renaming preserve valid references. `transferID`
    and `seriesID` remain stable.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 239)
+## 4. Current automated coverage (`-selftest`, 256)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -330,7 +334,9 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 - Today and Yesterday groups and new-row highlights.
 - First launch without demo accounts, starter categories, live onboarding
   after reset with plans removed, resuming an interrupted flow with its existing
-  account, and launching an older store without onboarding.
+  account, and launching an older store without onboarding. An empty first
+  launch waits for iCloud without seeding; savings and all-time expenses are
+  summed into one currency, and transfers are left out of the expense total.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.

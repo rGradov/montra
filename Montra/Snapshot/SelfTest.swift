@@ -652,7 +652,14 @@ enum SelfTest {
         let launchSettings = SettingsStore(defaults: UserDefaults(suiteName: launchSuite) ?? .standard)
         check(OnboardingLaunch.needsOnboarding(accountCount: 0, settings: launchSettings),
               "первый запуск открывает знакомство")
-        check(launchSettings.hasStartedOnboarding, "открытое знакомство запоминается")
+        check(!launchSettings.hasStartedOnboarding, "проверка iCloud не начинает создание книги")
+        check(launchSettings.isAwaitingCloudImport, "пустой первый запуск ждёт книгу из iCloud")
+        check(OnboardingLaunch.route(accountCount: 2, operationCount: 4, settings: launchSettings) == .cloud,
+              "книга, приехавшая во время ожидания, открывает сводку")
+        check(!launchSettings.hasCompletedOnboarding, "сводка не отмечается пройденной сама")
+        launchSettings.beginFreshOnboarding()
+        check(launchSettings.hasStartedOnboarding && !launchSettings.isAwaitingCloudImport,
+              "первая книга заканчивает ожидание")
         check(OnboardingLaunch.needsOnboarding(accountCount: 1, settings: launchSettings),
               "после перезапуска знакомство возвращается даже со счётом")
         check(!launchSettings.hasCompletedOnboarding, "незавершённое знакомство не считается пройденным")
@@ -671,6 +678,14 @@ enum SelfTest {
         check(!OnboardingLaunch.needsOnboarding(accountCount: 3, settings: legacySettings),
               "хранилище до знакомства не получает первый запуск")
         check(legacySettings.hasCompletedOnboarding, "хранилище до знакомства считается пройденным")
+        check(!legacySettings.isAwaitingCloudImport, "старое хранилище не ждёт iCloud")
+
+        let operationLegacySuite = "montra.selftest.onboarding.operations"
+        UserDefaults(suiteName: operationLegacySuite)?.removePersistentDomain(forName: operationLegacySuite)
+        let operationLegacy = SettingsStore(defaults: UserDefaults(suiteName: operationLegacySuite) ?? .standard)
+        check(!OnboardingLaunch.needsOnboarding(accountCount: 0, operationCount: 5, settings: operationLegacy),
+              "операции без флага ожидания не получают первый запуск")
+        check(operationLegacy.hasCompletedOnboarding, "операции без знакомства считаются пройденными")
 
         let freshContainer = ModelContainerFactory.make(inMemory: true)
         let freshContext = ModelContext(freshContainer)
@@ -679,6 +694,64 @@ enum SelfTest {
         let freshCategories = (try? freshContext.fetchCount(FetchDescriptor<Category>())) ?? -1
         check(freshAccounts == 0, "на первом запуске нет демо-счетов")
         check(freshCategories >= 14, "bootstrap создаёт стандартные категории")
+
+        let deferredContainer = ModelContainerFactory.make(inMemory: true)
+        let deferredContext = ModelContext(deferredContainer)
+        let deferSuite = "montra.selftest.defer"
+        UserDefaults(suiteName: deferSuite)?.removePersistentDomain(forName: deferSuite)
+        let deferredSettings = SettingsStore(defaults: UserDefaults(suiteName: deferSuite) ?? .standard)
+        var seedDeferred = false
+        CloudLedgerSummary.seedIfSettled(
+            context: deferredContext,
+            settings: deferredSettings,
+            launchWasEmpty: true,
+            awaitingCloudImport: true,
+            importMayBePending: true,
+            seedDeferred: &seedDeferred
+        )
+        let deferredCategories = (try? deferredContext.fetchCount(FetchDescriptor<Category>())) ?? -1
+        check(seedDeferred && deferredCategories == 0, "пока импорт может прийти, стартовые категории не создаются")
+        CloudLedgerSummary.seedIfSettled(
+            context: deferredContext,
+            settings: deferredSettings,
+            launchWasEmpty: true,
+            awaitingCloudImport: false,
+            importMayBePending: false,
+            seedDeferred: &seedDeferred
+        )
+        let settledCategories = (try? deferredContext.fetchCount(FetchDescriptor<Category>())) ?? -1
+        check(!seedDeferred && settledCategories >= 14, "после импорта пустой книги категории создаются")
+
+        let cloudUsd = Account(name: "Save", currency: .usd, initialAmount: 100,
+                               iconName: "banknote.fill", color: .green, isSavings: true)
+        let cloudEur = Account(name: "Trip", currency: .eur, initialAmount: 50,
+                               iconName: "airplane", color: .blue, isSavings: true)
+        let cloudCash = Account(name: "Cash", currency: .byn, initialAmount: 10,
+                                iconName: "creditcard.fill", color: .graphite)
+        let cloudRates = ExchangeRates.fallback
+        check(CloudLedgerSummary.displayCurrency(for: [cloudUsd, cloudEur, cloudCash]) == .usd,
+              "смешанные счета показывают валюту наибольшего баланса")
+        let cloudSavings = CloudLedgerSummary.savingsTotal(
+            accounts: [cloudUsd, cloudEur, cloudCash], currency: .usd, rates: cloudRates
+        )
+        let expectedSavings = 100 + (cloudRates.convert(50, from: .eur, to: .usd) ?? -1)
+        check(cloudSavings == expectedSavings, "накопления складываются в одну валюту")
+        check(CloudLedgerSummary.savingsTotal(accounts: [cloudCash], currency: .byn, rates: cloudRates) == nil,
+              "без накопительных счетов отдельной суммы нет")
+        let emptySavings = Account(name: "Empty", currency: .byn, initialAmount: 0,
+                                   iconName: "banknote.fill", color: .green, isSavings: true)
+        check(CloudLedgerSummary.savingsTotal(accounts: [emptySavings], currency: .byn, rates: cloudRates) == 0,
+              "пустой накопительный счёт всё равно показывается")
+        let cloudSpend = Operation(kind: .expense, amount: 20, currency: .usd, date: .now, account: cloudCash, category: nil)
+        let cloudTransfer = Operation(kind: .expense, amount: 5, currency: .usd, date: .now, account: cloudCash, category: nil)
+        cloudTransfer.transferID = UUID()
+        let cloudIncome = Operation(kind: .income, amount: 80, currency: .usd, date: .now, account: cloudCash, category: nil)
+        check(
+            CloudLedgerSummary.lifetimeSpend(
+                operations: [cloudSpend, cloudTransfer, cloudIncome], currency: .usd, rates: cloudRates
+            ) == 20,
+            "траты за всё время не включают переводы и доходы"
+        )
 
         let orphanPlan = PlannedOperation(
             seriesID: UUID(),
@@ -1462,6 +1535,11 @@ enum SelfTest {
         offlineSync.start(container: syncContainer, inMemory: true)
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "в памяти iCloud выключен")
+        check(!offlineSync.importMayBePending && !offlineSync.importDidFinish,
+              "в памяти первый импорт не ожидается")
+        offlineSync.noteImportFinished()
+        check(offlineSync.importDidFinish && !offlineSync.importMayBePending,
+              "завершённый импорт больше не ожидается")
         check(SyncService.appearance(for: offlineSync.state).needsAttention,
               "выключенный в памяти iCloud не выглядит подключённым")
         offlineSync.refresh()
@@ -1472,6 +1550,8 @@ enum SelfTest {
         offlineSync.stop()
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "stop переводит iCloud в честное «выключено»")
+        check(!offlineSync.importDidFinish && !offlineSync.importMayBePending,
+              "stop забывает состояние импорта")
 
         let inMemoryConfiguration = ModelContainerFactory.make(inMemory: true).configurations
         check(inMemoryConfiguration.allSatisfy { $0.isStoredInMemoryOnly },

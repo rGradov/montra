@@ -13,6 +13,8 @@ import AppKit
 struct MontraApp: App {
     private let container: ModelContainer
     private let needsOnboarding: Bool
+    private let opensCloudGate: Bool
+    private let launchWasEmpty: Bool
     /// QA launches that screenshot the Analytics heat map open that screen
     /// directly; a normal launch keeps the Overview.
     private let launchRoute: Route
@@ -40,7 +42,11 @@ struct MontraApp: App {
 
         // `-preview-onboarding` runs the welcome flow on a throwaway store, so it
         // can be tried without touching real data. Used by the README and for QA.
+        // `-preview-cloud-onboarding` is the other welcome, for a Mac that already
+        // has a ledger in iCloud. It is also a throwaway store, and it does not
+        // play the intro.
         let previewOnboarding = CommandLine.arguments.contains("-preview-onboarding")
+        let previewCloud = CommandLine.arguments.contains("-preview-cloud-onboarding")
         // The snapshot runs render their own in-memory fixtures; opening the real
         // store here would still migrate it, so QA launches stay isolated too.
         let rendersOnly = CommandLine.arguments.contains("-snapshot")
@@ -51,7 +57,7 @@ struct MontraApp: App {
         #else
         let qaDemo = false
         #endif
-        let container = previewOnboarding || rendersOnly || qaDemo
+        let container = previewOnboarding || previewCloud || rendersOnly || qaDemo
             ? ModelContainerFactory.make(inMemory: true)
             : ModelContainerFactory.make()
         self.container = container
@@ -71,9 +77,10 @@ struct MontraApp: App {
             // so the platforms are compared on identical figures.
             QAFixtures.seedStore(container.mainContext, settings: settings)
             #endif
-        } else if previewOnboarding {
-            let previewDefaults = UserDefaults(suiteName: "montra.preview") ?? .standard
-            previewDefaults.removePersistentDomain(forName: "montra.preview")
+        } else if previewOnboarding || previewCloud {
+            let suite = previewCloud ? "montra.preview.cloud" : "montra.preview"
+            let previewDefaults = UserDefaults(suiteName: suite) ?? .standard
+            previewDefaults.removePersistentDomain(forName: suite)
             settings = SettingsStore(defaults: previewDefaults)
             #if DEBUG
             if let appearance = QAFixtures.appearance { settings.appearance = appearance }
@@ -105,19 +112,37 @@ struct MontraApp: App {
         let rates = RateStore()
         #endif
         _rates = StateObject(wrappedValue: rates)
-        _integration = StateObject(wrappedValue: LocalIntegration(container: container, available: !previewOnboarding))
+        _integration = StateObject(wrappedValue: LocalIntegration(
+            container: container,
+            available: !previewOnboarding && !previewCloud
+        ))
+
+        if previewCloud {
+            CloudLedgerPreview.seed(context: container.mainContext)
+            settings.isAwaitingCloudImport = true
+        }
 
         // A store that already has accounts belongs to someone who has used the
         // app before the welcome flow existed: never put a first run on top of
-        // their data. Once the flow has been opened, only finishing it counts —
-        // see `OnboardingLaunch`.
+        // their data. An empty store waits for iCloud before the welcome flow
+        // is allowed to create anything. See `OnboardingLaunch`.
         let accountCount = previewOnboarding
             ? 0
             : ((try? container.mainContext.fetchCount(FetchDescriptor<Account>())) ?? 0)
-        needsOnboarding = qaDemo
-            ? false
-            : (previewOnboarding
-                || OnboardingLaunch.needsOnboarding(accountCount: accountCount, settings: settings))
+        let operationCount = previewOnboarding
+            ? 0
+            : ((try? container.mainContext.fetchCount(FetchDescriptor<Operation>())) ?? 0)
+        let onboardingRoute: OnboardingLaunch.Route = qaDemo
+            ? .app
+            : OnboardingLaunch.route(
+                accountCount: accountCount,
+                operationCount: operationCount,
+                settings: settings,
+                preferFresh: previewOnboarding
+            )
+        needsOnboarding = onboardingRoute != .app
+        opensCloudGate = onboardingRoute == .cloud
+        launchWasEmpty = !qaDemo && !previewOnboarding && accountCount == 0 && operationCount == 0
 
         #if os(macOS)
         if #available(macOS 26.0, *) {
@@ -219,7 +244,9 @@ struct MontraApp: App {
         AppRootView(
             initialRoute: initialTab?.route ?? launchRoute,
             needsOnboarding: needsOnboarding,
-            initialSheet: launchSheet
+            initialSheet: launchSheet,
+            opensCloudGate: opensCloudGate,
+            launchWasEmpty: launchWasEmpty
         )
             .environmentObject(settings)
             .environmentObject(rates)

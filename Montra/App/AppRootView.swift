@@ -20,7 +20,11 @@ struct AppRootView: View {
     @State private var didBootstrap = false
     @State private var showsOnboarding: Bool
     @State private var showsOnboardingIntro: Bool
+    @State private var showsCloudGate: Bool
     @State private var isOnboardingExiting = false
+    @State private var sessionAccountID: UUID?
+    @State private var showsRemoteLedgerNote = false
+    @State private var seedDeferred = false
     @State private var periodRevision = 0
     @State private var lastSheetID: String?
     @State private var onboardingReplay: OnboardingReplay?
@@ -36,12 +40,22 @@ struct AppRootView: View {
     @State private var hiddenSidebarAccountID: UUID?
 
     private let initialSheet: AppSheet?
+    /// The store had no accounts and no operations when the process started.
+    private let launchWasEmpty: Bool
 
-    init(initialRoute: Route = .overview, needsOnboarding: Bool = false, initialSheet: AppSheet? = nil) {
+    init(
+        initialRoute: Route = .overview,
+        needsOnboarding: Bool = false,
+        initialSheet: AppSheet? = nil,
+        opensCloudGate: Bool = false,
+        launchWasEmpty: Bool = false
+    ) {
         _app = StateObject(wrappedValue: AppModel(route: initialRoute))
         _showsOnboarding = State(initialValue: needsOnboarding)
-        _showsOnboardingIntro = State(initialValue: needsOnboarding)
+        _showsOnboardingIntro = State(initialValue: needsOnboarding && !opensCloudGate)
+        _showsCloudGate = State(initialValue: opensCloudGate)
         self.initialSheet = initialSheet
+        self.launchWasEmpty = launchWasEmpty
     }
 
     var body: some View {
@@ -53,10 +67,21 @@ struct AppRootView: View {
                 .accessibilityHidden(showsOnboarding || onboardingReplay != nil)
 
             if showsOnboarding {
-                OnboardingFlowView(
-                    resumeAccount: didBootstrap ? nil : accounts.first,
-                    onFinish: completeOnboarding
-                )
+                Group {
+                    if showsCloudGate {
+                        CloudLedgerWelcomeView(
+                            onBeginFresh: beginFreshOnboarding,
+                            onOpen: completeCloudWelcome
+                        )
+                    } else {
+                        OnboardingFlowView(
+                            resumeAccount: didBootstrap ? nil : accounts.first,
+                            remoteLedgerNote: showsRemoteLedgerNote,
+                            onAccountCreated: noteAccountCreated,
+                            onFinish: completeOnboarding
+                        )
+                    }
+                }
                     .background(AppColors.surfaceBase)
                     .opacity(isOnboardingExiting ? 0 : 1)
                     .blur(radius: isOnboardingExiting ? 12 : 0)
@@ -142,7 +167,7 @@ struct AppRootView: View {
             // launch that opens onboarding must not seed the full default set
             // behind it.
             if !showsOnboarding {
-                bootstrap()
+                commitLedgerBootstrap()
                 if let initialSheet { app.present(initialSheet) }
             }
             // With Reduce Motion on the intro is skipped; mark it consumed so
@@ -154,6 +179,16 @@ struct AppRootView: View {
             guard phase == .active else { return }
             sync.refresh()
         }
+        .onChange(of: sync.importMayBePending) { _, pending in
+            if !pending { commitLedgerBootstrap() }
+            guard showsCloudGate, !pending, ledgerIsEmpty() else { return }
+            beginFreshOnboarding()
+        }
+        .onChange(of: showsOnboarding) { _, showing in
+            if !showing { commitLedgerBootstrap() }
+        }
+        .onChange(of: accounts.count) { _, _ in adoptImportedLedgerIfNeeded() }
+        .onChange(of: operations.count) { _, _ in adoptImportedLedgerIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
             sync.refresh()
         }
@@ -391,6 +426,9 @@ struct AppRootView: View {
         // opening with the mascot scene as on a real first launch.
         app.open(.overview)
         isOnboardingExiting = false
+        sessionAccountID = nil
+        showsRemoteLedgerNote = false
+        showsCloudGate = false
         withAnimation(.easeInOut(duration: 0.35)) {
             showsOnboardingIntro = !reduceMotion
             showsOnboarding = true
@@ -419,10 +457,9 @@ struct AppRootView: View {
         settings.hasCompletedOnboarding = true
         app.open(.overview)
         // Periods (and categories, if a preview skipped the step) are ensured
-        // once the real data is in place.
-        SeedData.bootstrap(context: context, settings: settings)
-        LedgerReconcile.run(context: context)
-        didBootstrap = true
+        // once the real data is in place. A first import that has not landed
+        // yet keeps the starter rows unwritten.
+        commitLedgerBootstrap(whileOnboarding: true)
         beginAccountHeroIfPossible()
         withAnimation(.easeInOut(duration: 0.45)) {
             isOnboardingExiting = true
@@ -604,13 +641,86 @@ struct AppRootView: View {
         }
     }
 
-    private func bootstrap() {
+    private func noteAccountCreated(_ id: UUID) {
+        sessionAccountID = id
+    }
+
+    /// iCloud delivered a ledger while the new-account flow was open and this
+    /// session had not saved one yet. Step aside so those rows are not joined
+    /// by a second account.
+    private func adoptImportedLedgerIfNeeded() {
+        guard showsOnboarding, !showsCloudGate, onboardingReplay == nil else { return }
+        guard !ledgerIsEmpty() else { return }
+        if let sessionAccountID {
+            let extraAccount = accounts.contains { $0.id != sessionAccountID }
+            let extraOperation = operations.contains { $0.account?.id != sessionAccountID }
+            if extraAccount || extraOperation { showsRemoteLedgerNote = true }
+            return
+        }
+        settings.isAwaitingCloudImport = true
+        settings.hasStartedOnboarding = false
+        showsRemoteLedgerNote = false
+        showsOnboardingIntro = false
+        showsCloudGate = true
+    }
+
+    /// The import settled on an empty store, or the person said this is a new
+    /// ledger. The current welcome flow, including its intro, takes over.
+    private func beginFreshOnboarding() {
+        settings.beginFreshOnboarding()
+        guard showsCloudGate else { return }
+        sessionAccountID = nil
+        showsRemoteLedgerNote = false
+        showsCloudGate = false
+        showsOnboarding = true
+        showsOnboardingIntro = !reduceMotion
+    }
+
+    private func completeCloudWelcome() {
+        guard !isOnboardingExiting else { return }
+        if let adopted = CloudLedgerSummary.displayCurrency(for: accounts) {
+            settings.primaryCurrency = adopted
+        }
+        settings.hasCompletedOnboarding = true
+        app.open(.overview)
+        commitLedgerBootstrap(whileOnboarding: true)
+        settings.isAwaitingCloudImport = false
+        withAnimation(.easeInOut(duration: 0.45)) {
+            isOnboardingExiting = true
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                showsOnboarding = false
+                showsCloudGate = false
+                isOnboardingExiting = false
+            }
+        }
+    }
+
+    private func ledgerIsEmpty() -> Bool {
+        let accountCount = (try? context.fetchCount(FetchDescriptor<Account>())) ?? accounts.count
+        let operationCount = (try? context.fetchCount(FetchDescriptor<Operation>())) ?? operations.count
+        return accountCount == 0 && operationCount == 0
+    }
+
+    private func commitLedgerBootstrap(whileOnboarding: Bool = false) {
         guard !didBootstrap else { return }
-        didBootstrap = true
-        SeedData.bootstrap(context: context, settings: settings)
-        // A Mac that launched on an empty store may have seeded its own starter
-        // rows just before CloudKit delivered the real ones.
-        LedgerReconcile.run(context: context)
+        if !whileOnboarding, showsOnboarding { return }
+        var deferred = seedDeferred
+        CloudLedgerSummary.seedIfSettled(
+            context: context,
+            settings: settings,
+            launchWasEmpty: launchWasEmpty,
+            awaitingCloudImport: settings.isAwaitingCloudImport,
+            importMayBePending: sync.importMayBePending,
+            seedDeferred: &deferred
+        )
+        seedDeferred = deferred
+        if !deferred { didBootstrap = true }
     }
 }
 

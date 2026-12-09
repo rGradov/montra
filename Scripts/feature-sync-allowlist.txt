@@ -16,6 +16,7 @@
 # "Last saved" describes this Mac, not the person's money; a restore must not
 # overwrite the date of the backup the person just made.
 backup:SettingsStore.lastBackupAt        # machine-local timestamp, deliberately not restored
+backup:SettingsStore.isAwaitingCloudImport  # this Mac's first-launch iCloud wait, not the person's ledger
 backup:LocalIntegration.active           # transient: the HTTP server is running right now
 backup:LocalIntegration.failure          # transient: last server error text, not a preference
 

@@ -8636,6 +8636,159 @@
         }
       }
     },
+    "onboarding.cloud_checking_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for your records in iCloud"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем ваши записи в iCloud"
+          }
+        }
+      }
+    },
+    "onboarding.cloud_checking_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montra will not add anything until it knows whether this iCloud already has a ledger."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montra ничего не добавит, пока не узнает, есть ли уже книга в этом iCloud."
+          }
+        }
+      }
+    },
+    "onboarding.cloud_first_book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is my first ledger"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это моя первая книга"
+          }
+        }
+      }
+    },
+    "onboarding.cloud_found_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your records are already here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши записи уже здесь"
+          }
+        }
+      }
+    },
+    "onboarding.cloud_found_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montra found your existing ledger and did not add or change anything."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montra нашла существующую книгу и ничего не добавила и не изменила."
+          }
+        }
+      }
+    },
+    "onboarding.cloud_remote_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records from iCloud arrived separately. The account you just created is still here. Review your accounts before adding more."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записи из iCloud приехали отдельно. Счёт, который вы только что создали, на месте. Сверьте счета, прежде чем добавлять новые."
+          }
+        }
+      }
+    },
+    "onboarding.cloud_savings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Накоплено"
+          }
+        }
+      }
+    },
+    "onboarding.cloud_spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent over all time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потрачено за всё время"
+          }
+        }
+      }
+    },
+    "onboarding.cloud_still_downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rest may still be downloading."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остальное может ещё скачиваться."
+          }
+        }
+      }
+    },
     "onboarding.welcome_to_montra": {
       "extractionState": "manual",
       "localizations": {

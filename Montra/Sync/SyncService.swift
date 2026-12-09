@@ -1,4 +1,5 @@
 import CloudKit
+import CoreData
 import Foundation
 import SwiftData
 
@@ -70,10 +71,20 @@ final class SyncService: ObservableObject {
     /// "not connected" during launch.
     @Published private(set) var state: CloudSyncState?
 
+    /// True from a disk launch until the first CloudKit import ends, or until
+    /// the account cannot sync at all. An empty store in that window must not
+    /// grow its own categories, periods, or onboarding rows.
+    @Published private(set) var importMayBePending = false
+
+    /// True once an import event has finished. Combined with an empty store it
+    /// means this iCloud has no ledger yet.
+    @Published private(set) var importDidFinish = false
+
     private var isEnabled = false
     private var lastSignature: StoreSignature?
     private var timer: Timer?
     private var container: ModelContainer?
+    private var importObserver: NSObjectProtocol?
     /// One in-flight check at a time. Launch, window activation and the sheet can
     /// all ask at once, and a late stale answer must not overwrite a fresh one.
     private var refreshTask: Task<Void, Never>?
@@ -185,10 +196,14 @@ final class SyncService: ObservableObject {
     func start(container: ModelContainer, inMemory: Bool) {
         guard !inMemory else {
             state = .notConfigured
+            importMayBePending = false
+            importDidFinish = false
             return
         }
         isEnabled = true
         self.container = container
+        if !importDidFinish { importMayBePending = true }
+        observeImportEvents()
         refresh()
         timer?.invalidate()
         // CloudKit decides when to transfer; polling only notices the result.
@@ -203,8 +218,43 @@ final class SyncService: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        if let importObserver {
+            NotificationCenter.default.removeObserver(importObserver)
+            self.importObserver = nil
+        }
         isEnabled = false
         state = .notConfigured
+        importMayBePending = false
+        importDidFinish = false
+    }
+
+    /// An import event ended. Tests call this directly; the notification
+    /// observer is the production path.
+    func noteImportFinished() {
+        importDidFinish = true
+        importMayBePending = false
+    }
+
+    private func observeImportEvents() {
+        guard importObserver == nil else { return }
+        importObserver = NotificationCenter.default.addObserver(
+            forName: NSPersistentCloudKitContainer.eventChangedNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                as? NSPersistentCloudKitContainer.Event,
+                  event.type == .import,
+                  event.endDate != nil else { return }
+            Task { @MainActor in
+                SyncService.shared.noteImportFinished()
+            }
+        }
+    }
+
+    /// The account cannot deliver a ledger, so waiting would never end.
+    private func settleWithoutImport() {
+        importMayBePending = false
     }
 
     /// Re-reads the account state and notices ledger changes. Called at launch,
@@ -227,8 +277,10 @@ final class SyncService: ObservableObject {
                 state = .active(lastChange: lastSignature?.date)
             case .noAccount:
                 state = .noAccount
+                settleWithoutImport()
             case .restricted:
                 state = .restricted
+                settleWithoutImport()
             case .couldNotDetermine, .temporarilyUnavailable:
                 state = .unknown
             @unknown default:
@@ -236,6 +288,7 @@ final class SyncService: ObservableObject {
             }
         } catch {
             state = .failed(error.localizedDescription)
+            settleWithoutImport()
         }
     }
 

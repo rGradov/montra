@@ -78,6 +78,7 @@ final class SettingsStore: ObservableObject {
         static let didSeed = "montra.didSeedDemo"
         static let onboardingCompleted = "montra.onboarding.completed"
         static let onboardingStarted = "montra.onboarding.started"
+        static let awaitingCloudImport = "montra.onboarding.awaitingCloudImport"
         static let lastBackup = "montra.backup.lastSavedAt"
         static let spendMetric = "montra.analytics.spendMetric"
     }
@@ -135,8 +136,17 @@ final class SettingsStore: ObservableObject {
     /// interrupted after the first account. It separates "the person quit in the
     /// middle of onboarding" from "this store predates onboarding", which both
     /// end up as `hasCompletedOnboarding == false` with accounts on disk.
+    /// Waiting for an iCloud import does not set this: that wait is not a
+    /// half-finished new ledger.
     @Published var hasStartedOnboarding: Bool {
         didSet { defaults.set(hasStartedOnboarding, forKey: Key.onboardingStarted) }
+    }
+
+    /// This Mac opened on an empty store and is still deciding whether iCloud
+    /// already has a ledger. It is not part of the backup: another Mac has its
+    /// own first launch.
+    @Published var isAwaitingCloudImport: Bool {
+        didSet { defaults.set(isAwaitingCloudImport, forKey: Key.awaitingCloudImport) }
     }
 
     /// Mean or median on the Analytics pace card. Remembered because it is a way
@@ -169,6 +179,7 @@ final class SettingsStore: ObservableObject {
         didSeedDemo = defaults.bool(forKey: Key.didSeed)
         hasCompletedOnboarding = defaults.bool(forKey: Key.onboardingCompleted)
         hasStartedOnboarding = defaults.bool(forKey: Key.onboardingStarted)
+        isAwaitingCloudImport = defaults.bool(forKey: Key.awaitingCloudImport)
         lastBackupAt = defaults.object(forKey: Key.lastBackup) as? Date
         spendMetric = SpendMetric(rawValue: defaults.string(forKey: Key.spendMetric) ?? "") ?? .average
         applyAppearance()
@@ -181,6 +192,13 @@ final class SettingsStore: ObservableObject {
             fixedLengthDays: fixedLengthDays,
             anchor: periodAnchor
         )
+    }
+
+    /// The person chose a new ledger. The iCloud wait ends, and the current
+    /// welcome flow is the one that may create an account.
+    func beginFreshOnboarding() {
+        if !hasStartedOnboarding { hasStartedOnboarding = true }
+        if isAwaitingCloudImport { isAwaitingCloudImport = false }
     }
 
     /// Today's money, hidden on screen while someone is looking over a shoulder.
@@ -198,21 +216,70 @@ final class SettingsStore: ObservableObject {
 
 /// The one place that decides whether a launch opens the welcome flow.
 ///
-/// Accounts on disk mean two different things. A store from a Montra that
-/// predates onboarding belongs to someone who has already used the app: it is
+/// Accounts on disk mean three different things. A store from a Montra that
+/// predates onboarding, or any store that already had rows before this Mac
+/// started waiting for iCloud, belongs to someone who has used the app: it is
 /// marked complete once, so a first run is never put on top of real data. A
 /// store from a flow that was closed after the first account does not: the
 /// account is a step inside onboarding, so the flow comes back until the person
-/// actually finishes it.
+/// actually finishes it. An empty store on a new Mac is neither: it waits to
+/// see whether iCloud already has a ledger, and that wait does not count as
+/// starting a new one.
 @MainActor
 enum OnboardingLaunch {
-    static func needsOnboarding(accountCount: Int, settings: SettingsStore) -> Bool {
-        if accountCount > 0, !settings.hasCompletedOnboarding, !settings.hasStartedOnboarding {
-            settings.hasCompletedOnboarding = true
+    enum Route: Equatable {
+        /// Open the app. Onboarding is done, or this store already had a ledger
+        /// before anyone started the welcome flow here.
+        case app
+        /// The current welcome flow: account, categories, first expense.
+        case fresh
+        /// Look for an existing iCloud ledger before creating anything.
+        case cloud
+    }
+
+    static func route(
+        accountCount: Int,
+        operationCount: Int = 0,
+        settings: SettingsStore,
+        preferFresh: Bool = false
+    ) -> Route {
+        if preferFresh {
+            if settings.hasCompletedOnboarding { return .app }
+            settings.beginFreshOnboarding()
+            return .fresh
         }
 
-        let needsOnboarding = !settings.hasCompletedOnboarding
-        if needsOnboarding { settings.hasStartedOnboarding = true }
-        return needsOnboarding
+        if settings.hasCompletedOnboarding { return .app }
+
+        let hasLedger = accountCount > 0 || operationCount > 0
+        if hasLedger {
+            if settings.isAwaitingCloudImport, !settings.hasStartedOnboarding {
+                return .cloud
+            }
+            if !settings.hasStartedOnboarding {
+                settings.hasCompletedOnboarding = true
+                return .app
+            }
+            return .fresh
+        }
+
+        if settings.hasStartedOnboarding { return .fresh }
+
+        settings.isAwaitingCloudImport = true
+        return .cloud
+    }
+
+    static func needsOnboarding(
+        accountCount: Int,
+        operationCount: Int = 0,
+        settings: SettingsStore,
+        preferFresh: Bool = false
+    ) -> Bool {
+        route(
+            accountCount: accountCount,
+            operationCount: operationCount,
+            settings: settings,
+            preferFresh: preferFresh
+        ) != .app
     }
 }

@@ -6,6 +6,13 @@
     <description>Signed updates for Montra on macOS.</description>
     <language>en</language>
     <item>
+      <title>Version 1.2.8</title>
+      <sparkle:version>11</sparkle:version>
+      <sparkle:shortVersionString>1.2.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/rGradov/montra/releases/download/v1.2.8/Montra-1.2.8.dmg" sparkle:edSignature="7pZa0eGWK4oBWQuQXayF8HPZ8OiC/Vti8bP0+PaVoW8n8WDdNuB0Skh80YYqIL5uh5SWYxkG1AjbJ7SZzw+QAA==" length="14434261" type="application/octet-stream" />
+    </item>
+    <item>
       <title>Version 1.2.7</title>
       <sparkle:version>10</sparkle:version>
       <sparkle:shortVersionString>1.2.7</sparkle:shortVersionString>

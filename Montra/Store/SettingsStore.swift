@@ -211,12 +211,16 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(lastBackupAt, forKey: Key.lastBackup) }
     }
 
+    static func primaryCurrency(in defaults: UserDefaults) -> Currency {
+        Currency(rawValue: defaults.string(forKey: Key.primaryCurrency) ?? "") ?? .byn
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .auto
         language = Self.storedLanguage(in: defaults)
         hideBalances = defaults.bool(forKey: Key.hideBalances)
-        primaryCurrency = Currency(rawValue: defaults.string(forKey: Key.primaryCurrency) ?? "") ?? .byn
+        primaryCurrency = Self.primaryCurrency(in: defaults)
         periodMode = PeriodMode(rawValue: defaults.string(forKey: Key.periodMode) ?? "") ?? .payday
         let payday = defaults.integer(forKey: Key.paydayDay)
         paydayDay = payday == 0 ? 15 : min(max(payday, 1), 31)

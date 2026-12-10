@@ -129,7 +129,7 @@ struct AnalyticsView: View {
     private var masked: Bool { settings.hideBalances }
 
     private var hiddenCategoryIDs: Set<UUID> {
-        Set(hiddenCategoryIDsRaw.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
+        PeriodRecap.hiddenCategories(hiddenCategoryIDsRaw)
     }
 
     private func toggleCategory(_ id: UUID) {

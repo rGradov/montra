@@ -275,6 +275,24 @@ enum SelfTest {
             rates: .fallback,
             now: analyticsNow
         )
+        let closedAt = analyticsPeriod.end.addingTimeInterval(1)
+        check(PeriodRecap.latest(in: [analyticsPrevious, analyticsPeriod], now: analyticsPeriod.end)?.id == analyticsPrevious.id &&
+              PeriodRecap.latest(in: [analyticsPrevious, analyticsPeriod], now: closedAt)?.id == analyticsPeriod.id,
+              "история появляется после закрытия периода")
+        let recap = PeriodRecap(period: analyticsPeriod, operations: analyticsOps, currency: .byn, rates: .fallback,
+                                hiddenCategories: [analyticsHousing.id], now: closedAt)
+        check(recap.expenses == 400 && recap.income == 1000 && recap.saved == 50 && recap.largest?.amount == 400,
+              "история учитывает фильтр категорий, крупнейшую трату и чистые накопления")
+        let internalDestination = Operation(kind: .income, amount: 20, currency: .usd, date: withdrawalSourceLeg.date,
+                                            account: analyticsSavings, category: nil)
+        internalDestination.transferID = withdrawalID
+        let internalRecap = PeriodRecap(period: analyticsPeriod, operations: [withdrawalSourceLeg, internalDestination],
+                                        currency: .byn, rates: .fallback, hiddenCategories: [], now: closedAt)
+        check(internalRecap.saved == 0 && internalRecap.largest == nil,
+              "перевод между накоплениями в разных валютах не создаёт экономию или расход")
+        let negative = PeriodRecap(period: analyticsPeriod, operations: [withdrawalSourceLeg, withdrawalDestinationLeg],
+                                   currency: .byn, rates: .fallback, hiddenCategories: [], now: closedAt)
+        check(negative.saved == -50 && negative.expenses == 0, "чистое снятие из накоплений")
         check(analytics.range.totalDays == 31 && analytics.range.elapsedDays == 28,
               "аналитика: период 31 день, прошло 28")
         check(analytics.savingsIn == 100 && analytics.savingsOut == 50,
@@ -1240,6 +1258,13 @@ enum SelfTest {
             _ = try BackupService.restore(
                 legacyArchive, context: restoreContext, settings: restoredSettings
             )
+            let restoredPeriods = try restoreContext.fetch(FetchDescriptor<Period>())
+            if let closed = PeriodRecap.latest(in: restoredPeriods, now: base) {
+                let recap = PeriodRecap(period: closed, operations: try restoreContext.fetch(FetchDescriptor<Operation>()),
+                                        currency: .byn, rates: .fallback, hiddenCategories: [], now: base)
+                check(recap.largest?.amount == decimal("214.30") && recap.income == 4200,
+                      "история восстанавливается из старой копии с ручными границами")
+            } else { check(false, "закрытый период восстановлен") }
             check(restoredSettings.spendMetric == .median,
                   "старая копия без поля не сбрасывает выбранный темп")
             check(restoredSettings.language.rawValue == "en",

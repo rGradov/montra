@@ -56,6 +56,7 @@ go inside the `operation` object or each entry in `rows`.
 | --- | --- |
 | `status` | No parameters. Returns the version, supported commands in `actions`, and deletion permissions |
 | `list_accounts`, `list_categories` | No parameters |
+| `get_period_recap` | Optional `period_id` (UUID). Defaults to the latest closed financial period. Returns `recap` with period dates, display currency, income, expenses, savings in/out, net saved and the largest visible expense. An absent period history returns `recap: null`. |
 | `get_balances` | No parameters. Balances and totals are grouped by original currency |
 | `list_operations` | Optional `account_id`, `category_id`, `kind`, `query`, `from_date`, `before_date`, `limit`, and `offset` |
 | `create_account` | `name`, `currency`. Optional `initial_amount`, `icon_name`, `color`, `is_savings`, and `is_hidden_from_overview` |

@@ -304,13 +304,21 @@ enum AnalyticsEngine {
         let expenseOps = currentOps.filter { $0.kind == .expense }
         let incomeOps = currentOps.filter { $0.kind == .income }
         let transferOps = rangeOps.filter { $0.transferID != nil }
-        let savingsIn = transferOps
-            .filter { $0.kind == .income && ($0.account?.isSavings ?? false) }
+        // Moving funds between savings accounts never deposits or withdraws savings,
+        // including when the two recorded legs use different exchange rates.
+        let savingsLegs = transferOps.filter { $0.account?.isSavings == true }
+        let internalIDs = Set(savingsLegs.filter { $0.kind == .expense }.compactMap(\.transferID))
+            .intersection(savingsLegs.filter { $0.kind == .income }.compactMap(\.transferID))
+        let externalSavings = savingsLegs.filter { leg in
+            leg.transferID.map { !internalIDs.contains($0) } ?? false
+        }
+        let savingsIn = externalSavings
+            .filter { $0.kind == .income }
             .reduce(Decimal(0)) { total, operation in
                 total + (rates.convert(operation.amount, from: operation.currency, to: displayCurrency) ?? 0)
             }
-        let savingsOut = transferOps
-            .filter { $0.kind == .expense && ($0.account?.isSavings ?? false) }
+        let savingsOut = externalSavings
+            .filter { $0.kind == .expense }
             .reduce(Decimal(0)) { total, operation in
                 total + (rates.convert(operation.amount, from: operation.currency, to: displayCurrency) ?? 0)
             }

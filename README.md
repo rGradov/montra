@@ -116,6 +116,10 @@ checks, and edge cases.
   withdrawals. Accounts hidden from Overview stay in the sidebar, account detail,
   and Analytics. A row below the Overview list opens the hidden accounts.
   In the Overview accounts and Period blocks the icons show without a backdrop.
+- **Period recap (macOS).** Open the sidebar card after a financial period closes
+  to see income, spending, the largest expense, and net savings. Use the arrow keys
+  to browse or Space to pause. Save any slide as a 1080 × 1350 PNG. The export
+  respects hidden balances and the category filter in Analytics.
 - **Transactions.** Record expenses and income in the account currency. In lists,
   transaction and plan icons show in the category color without a tile backing.
   The date defaults to now and can be changed. After a transaction is saved for

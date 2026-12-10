@@ -139,6 +139,28 @@ enum SnapshotRunner {
             )
         }
 
+        // Exercise the identical renderer used by the save panel, including its fixed pixel size.
+        if let period = PeriodService.currentPeriod(in: PeriodService.allPeriods(context), at: .now),
+           let operations = try? context.fetch(FetchDescriptor<Operation>()) {
+            let recap = PeriodRecap(period: period, operations: operations, currency: .byn, rates: previewRates.rates,
+                                    hiddenCategories: [], now: period.end.addingTimeInterval(1))
+            render(PeriodStoryViewer(recap: recap, masked: false), size: CGSize(width: 392, height: 555),
+                   colorScheme: .dark, name: "story-viewer", in: directory)
+            for scheme in [ColorScheme.light, .dark] {
+                for slide in [StorySlide.flow, .expense, .savings] {
+                    let frame = PeriodStoryFrame(recap: recap, slide: slide, masked: false)
+                    let name = "story-\(scheme == .dark ? "dark" : "light")-\(slide.rawValue).png"
+                    do { try frame.png(scheme: scheme).write(to: directory.appendingPathComponent(name)) }
+                    catch { fatalError("Story export failed: \(error)") }
+                    if slide == .flow, scheme == .light {
+                        let masked = PeriodStoryFrame(recap: recap, slide: slide, masked: true)
+                        do { try masked.png(scheme: scheme).write(to: directory.appendingPathComponent("story-masked.png")) }
+                        catch { fatalError("Masked story export failed: \(error)") }
+                    }
+                }
+            }
+        }
+
         render(
             AppRootView(initialRoute: .overview).environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
             size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),

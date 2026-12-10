@@ -19,7 +19,8 @@ xcrun --sdk macosx swiftc \
     -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
     -target "$(/usr/bin/arch)-apple-macos15.0" -module-name Montra -swift-version 5 \
     -module-cache-path "$build_dir/module-cache" \
-    "$project_dir/Montra/Models/"*.swift "$project_dir/Montra/Design/Theme.swift" \
-    "$project_dir/Montra/Store/"{Repositories,PlanRepository,Finance,ExchangeRates}.swift \
+    "$project_dir/Montra/Platform/PlatformSupport.swift" "$project_dir/Montra/Models/"*.swift "$project_dir/Montra/Design/"{Theme,OperationDisplay}.swift \
+    "$project_dir/Montra/Store/"{Repositories,PlanRepository,Finance,ExchangeRates,SettingsStore,PeriodService}.swift \
+    "$project_dir/Montra/Features/Analytics/"{AnalyticsEngine,PeriodRecap}.swift \
     "$project_dir/Montra/Integration/"{LedgerAPI,LocalHTTPServer,LocalIntegration}.swift \
     "$mcp_dir/tests/Fixture.swift" -o "$build_dir/montra-http-fixture"

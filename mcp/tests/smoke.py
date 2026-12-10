@@ -194,6 +194,11 @@ async def exercise(port: int) -> None:
         assert pair["complete"] and len(pair["operations"]) == 2
         assert (await call("list_operations", kind="transfer"))["total"] == 2
         assert (await call("list_operations", kind="income"))["total"] == 1
+        recap = (await call("get_period_recap"))["recap"]
+        assert recap["currency"] == "EUR" and recap["income"] == "20.25" and recap["expenses"] == "5.5"
+        assert recap["largest_expense"]["amount"] == "5.5" and recap["saved"] == "0"
+        assert (await call("get_period_recap", period_id=recap["period_id"]))["recap"] == recap
+        await reject("get_period_recap", "Period not found", period_id=str(uuid4()))
         balances = await call("get_balances")
         assert balances["totals"] == [{"currency": "BYN", "balance": "15"}, {"currency": "EUR", "balance": "67.99"}]
         operation_ids = [pair["operations"][0]["id"]]

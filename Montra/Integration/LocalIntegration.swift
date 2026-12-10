@@ -38,7 +38,7 @@ final class LocalIntegration: ObservableObject {
         // A legacy grant can carry over only if it covered every deletion command.
         allowDelete = (defaults.object(forKey: Self.deleteKey) as? Bool)
             ?? (defaults.bool(forKey: Self.legacyAccountDeleteKey) && defaults.bool(forKey: Self.legacyEntryDeleteKey))
-        ledger = LedgerAPI(context: container.mainContext)
+        ledger = LedgerAPI(context: container.mainContext, defaults: defaults)
     }
 
     func startIfEnabled(onboardingComplete: Bool) {

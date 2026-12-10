@@ -15,6 +15,7 @@ private enum Action: String, Decodable, CaseIterable {
     case importOperations = "import_operations"
     case previewDeleteAccount = "preview_delete_account"
     case deleteAccount = "delete_account"
+    case getPeriodRecap = "get_period_recap"
     case getBalances = "get_balances"
     case getTransfer = "get_transfer"
     case createTransfer = "create_transfer"
@@ -32,7 +33,7 @@ private enum Action: String, Decodable, CaseIterable {
         case .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
              .createTransfer, .createPlan, .linkPlan, .recordPlan, .deletePlan, .deleteOperations: true
         case .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
-             .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations: false
+             .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations: false
         }
     }
 }
@@ -68,6 +69,10 @@ private struct CategoryInput: Decodable {
     let color: String?
     let isMandatory: Bool?
     let parentId: UUID?
+}
+
+private struct PeriodSelection: Decodable {
+    let periodId: UUID?
 }
 
 private struct AccountSelection: Decodable {
@@ -141,6 +146,8 @@ private struct CurrencyCode: Decodable {
 struct LedgerAPI {
     let context: ModelContext
 
+    var defaults: UserDefaults = .standard
+
     func execute(_ data: Data, allowDelete: Bool) throws -> Data {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -179,6 +186,8 @@ struct LedgerAPI {
                 output = try store.recategorizeOperations(decoder.decode(OperationRecategorization.self, from: data))
             case .previewDeleteAccount, .deleteAccount:
                 output = try store.handleDelete(decoder.decode(AccountSelection.self, from: data), apply: action.writes)
+            case .getPeriodRecap:
+                output = try store.periodRecap(decoder.decode(PeriodSelection.self, from: data), defaults: defaults)
             case .getBalances:
                 output = try store.balances()
             case .getTransfer:
@@ -220,6 +229,43 @@ private func previewToken(_ value: JSONObject) throws -> String {
 @MainActor
 private struct Store {
     let context: ModelContext
+
+    func periodRecap(_ selection: PeriodSelection, defaults: UserDefaults) throws -> JSONObject {
+        let periods = try context.fetch(FetchDescriptor<Period>())
+        let now = Date.now
+        let period: Period
+        if let id = selection.periodId {
+            guard let match = periods.first(where: { $0.id == id }) else {
+                throw LedgerError("Period not found.", status: 404)
+            }
+            guard match.end < now else { throw LedgerError("Period is still open.") }
+            period = match
+        } else {
+            guard let latest = PeriodRecap.latest(in: periods, now: now) else { return ["recap": NSNull()] }
+            period = latest
+        }
+        let start = period.start
+        let end = period.end
+        let descriptor = FetchDescriptor<Operation>(predicate: #Predicate { $0.date >= start && $0.date <= end })
+        let recap = PeriodRecap(
+            period: period, operations: try context.fetch(descriptor),
+            currency: SettingsStore.primaryCurrency(in: defaults), rates: RateStore(defaults: defaults).rates,
+            hiddenCategories: PeriodRecap.hiddenCategories(defaults.string(forKey: "analytics.hiddenCategoryIDs") ?? ""),
+            now: now
+        )
+        let largest = recap.largest.map { expense -> JSONObject in
+            ["operation_id": id(expense.operation.id), "amount": amountText(expense.amount),
+             "date": expense.operation.date.ISO8601Format(),
+             "category_id": expense.operation.category.map { id($0.id) } as Any? ?? NSNull()]
+        }
+        let result: JSONObject = [
+            "period_id": id(period.id), "start": start.ISO8601Format(), "end": end.ISO8601Format(),
+            "currency": recap.currency.code, "income": amountText(recap.income), "expenses": amountText(recap.expenses),
+            "savings_in": amountText(recap.savingsIn), "savings_out": amountText(recap.savingsOut),
+            "saved": amountText(recap.saved), "largest_expense": largest as Any? ?? NSNull(),
+        ]
+        return ["recap": result]
+    }
 
     func listAccounts() throws -> JSONObject {
         let accounts = try context.fetch(FetchDescriptor<Account>(sortBy: [.init(\.sortIndex)]))

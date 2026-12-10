@@ -51,3 +51,5 @@ api:PlannedOperation.weekdayMask         # exposed as `weekdays` in planJSON/cre
 # Periods are derived app state. The local API has no period commands yet, so
 # Period is not part of API_FIELD_CONTEXT. If period commands are added, cover
 # Period there and remove this note.
+
+# Period stories are derived from backed-up periods, accounts, operations and exchange rates. Playback and rendered PNG data are temporary.

@@ -520,3 +520,9 @@ period-rule sync and settings KVS are still open.
 | `SYN-05` | The opt-in is off on first launch, persists per device, and shows a relaunch hint after changing; onboarding/About never promise local-only data while sync is on | ui | P1 |
 | `SYN-06` | Rows that share a model id collapse to one, and the copy's transactions move onto the survivor. System categories that share a kind and name, and periods that share a date range, collapse too. This runs at launch and after every import, so a second download of the same ledger does not stay duplicated | unit | P0 |
 | `SYN-07` | When iCloud is connected, the sidebar reload control and the sheet's Sync now ask the mirror to export and import immediately. Restoring a `.montra` backup does the same. Opening the app and the two-minute heartbeat repeat the request quietly, at most once every 30 seconds. An in-memory store and a stopped service ignore the request and do not show a spinning control | unit/ui | P0 |
+
+## Period stories (macOS)
+
+| ID | Check | Type | Priority |
+|---|---|---|---|
+| STORY-01 | Latest closed salary period, manual boundaries, filtered spending and savings, optional expense slide, masked PNG export | Self-test + visual | P1 |

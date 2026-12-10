@@ -50,6 +50,12 @@ struct SidebarView: View {
                 .padding(.bottom, AppStyle.Spacing.large)
                 .padding(.horizontal, AppStyle.Spacing.small)
 
+            #if os(macOS)
+            PeriodStoryEntry()
+                .padding(.horizontal, AppStyle.Spacing.small)
+                .padding(.bottom, AppStyle.Spacing.small)
+            #endif
+
             ScrollView {
                 VStack(alignment: .leading, spacing: AppStyle.Spacing.xxxSmall) {
                     navRow(

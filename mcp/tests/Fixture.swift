@@ -10,10 +10,15 @@ struct Fixture {
         let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
         let context = container.mainContext
         context.insert(Account(name: "Fixture", currency: .byn, initialAmount: 25, iconName: "creditcard.fill", color: .blue))
+        let closed = Period(start: Date(timeIntervalSince1970: 1794182400),
+                            end: Date(timeIntervalSince1970: 1794268799))
+        context.insert(closed)
         try context.save()
 
         let server = try LocalHTTPServer(port: port)
-        let ledger = LedgerAPI(context: context)
+        let defaults = UserDefaults(suiteName: "montra.fixture.\(UUID().uuidString)")!
+        defaults.set("eur", forKey: "montra.primaryCurrency")
+        let ledger = LedgerAPI(context: context, defaults: defaults)
         server.start(token: String(repeating: "a", count: 64)) { state in
             if case .failed = state { exit(1) }
         } handle: { body, reply in

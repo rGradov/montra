@@ -237,6 +237,12 @@ def delete_account(account_id: UUID, preview_token: Token) -> dict:
 
 
 @mcp.tool(annotations=READ)
+def get_period_recap(period_id: UUID | None = None) -> dict:
+    """Return the recap of a closed financial period, defaulting to the latest."""
+    return call_api("get_period_recap", period_id=str(period_id) if period_id else None)
+
+
+@mcp.tool(annotations=READ)
 def get_balances() -> dict:
     """Return account balances and totals grouped by their original currency."""
     return call_api("get_balances")

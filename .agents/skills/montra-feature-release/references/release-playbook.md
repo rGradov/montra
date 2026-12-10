@@ -93,7 +93,7 @@ temporary values and require a reason after `#`.
 Scripts/make-dmg.sh <tag> --open
 ```
 
-The script reads `MARKETING_VERSION` from `project.pbxproj` (currently `1.2.8`),
+The script reads `MARKETING_VERSION` from `project.pbxproj` (currently `1.2.9`),
 builds Release in `build/DerivedData-release`, runs `-selftest`, and verifies
 the signature with `codesign --verify --deep --strict`. It stages `Montra.app`
 and the `Applications -> /Applications` link, creates the UDZO image at
@@ -124,8 +124,8 @@ macOS may offer to replace an existing installation of the development build.
 
 ## 8. Versions
 
-- `MARKETING_VERSION` is the product version, currently `1.2.8`.
-- `CURRENT_PROJECT_VERSION` is the build number, currently `11`. Sparkle treats
+- `MARKETING_VERSION` is the product version, currently `1.2.9`.
+- `CURRENT_PROJECT_VERSION` is the build number, currently `12`. Sparkle treats
   it as the update version, so each published build must increase it.
 - Use tags to distinguish builds. Bump the version only when asked or when
   the installed copy will not update.

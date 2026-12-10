@@ -373,9 +373,13 @@ enum SelfTest {
             date: savingsSourceLeg.date, account: analyticsSavings, category: nil
         )
         cryptoLeg.transferID = savingsTransferID
+        let crossCurrencyOps = analyticsOps.filter { $0 !== savingsDestinationLeg } + [cryptoLeg]
+        let crossCurrencyStory = PeriodRecap(period: analyticsPeriod, operations: crossCurrencyOps,
+                                             currency: .byn, rates: .fallback,
+                                             hiddenCategories: [], now: analyticsNow)
         let analyticsWithSavings = AnalyticsEngine.snapshot(
             range: analyticsRange,
-            operations: analyticsOps.filter { $0 !== savingsDestinationLeg } + [cryptoLeg],
+            operations: crossCurrencyOps,
             displayCurrency: .byn,
             rates: .fallback,
             includeSavingsTransfers: true,
@@ -384,6 +388,8 @@ enum SelfTest {
         check(analyticsWithSavings.savingsIn == 100 && analyticsWithSavings.savingsOut == 50
                 && analyticsWithSavings.expenses == 1_100 && analyticsWithSavings.income == 1_000
                 && analyticsWithSavings.remaining == -50
+                && crossCurrencyStory.savingsIn == 100 && crossCurrencyStory.saved == 50
+                && crossCurrencyStory.expenses == 1_000 && crossCurrencyStory.largest?.amount == 600
                 && analyticsWithSavings.categories.reduce(0, { $0 + $1.amount }) == 1_100
                 && analyticsWithSavings.days.reduce(0, { $0 + $1.amount }) == 1_100,
               "аналитика: перевод в другой валюте учитывается один раз по сумме списания")
@@ -455,7 +461,7 @@ enum SelfTest {
                                           date: date(year: 2026, month: 7, day: 1),
                                           account: analyticsAccount, category: nil)
         yearSavingsSource.transferID = yearSavingsIn
-        let yearSavingsDestination = Operation(kind: .income, amount: 40, currency: .byn,
+        let yearSavingsDestination = Operation(kind: .income, amount: 1, currency: .eth,
                                                date: date(year: 2026, month: 7, day: 1),
                                                account: analyticsSavings, category: nil)
         yearSavingsDestination.transferID = yearSavingsIn

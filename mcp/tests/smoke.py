@@ -6,6 +6,7 @@ import json
 import socket
 import subprocess
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 
@@ -197,6 +198,7 @@ async def exercise(port: int) -> None:
         current = (await call("get_period_recap"))["recap"]
         historical_id = "3b80bd27-2229-4238-8eab-3b22ef9fb700"
         assert current["period_id"] != historical_id
+        assert current["savings_in"] == current["saved"] == "0"
         assert current == (await call("get_period_recap", period_id=current["period_id"]))["recap"]
         recap = (await call("get_period_recap", period_id=historical_id))["recap"]
         assert recap["currency"] == "EUR" and recap["income"] == "20.25" and recap["expenses"] == "5.5"
@@ -261,6 +263,17 @@ async def exercise(port: int) -> None:
         pending = (await call("list_plans"))["plans"]
         assert len(pending) == 1 and pending[0]["id"] == foreign_plan["id"]
         assert len((await call("list_accounts"))["accounts"]) == 1
+
+        # Use the display currency on the debit side to check the exact transfer amount.
+        spending = (await call("create_account", name="Recap spending", currency="EUR", initial_amount="100"))["account"]
+        savings = (await call("create_account", name="Recap savings", currency="USD", is_savings=True))["account"]
+        transfer_date = datetime.fromisoformat(current["start"]) + timedelta(seconds=1)
+        await call("create_transfer", source_account_id=spending["id"], destination_account_id=savings["id"],
+                   date=transfer_date.isoformat(), request_id=str(uuid4()), sent="50", received="30")
+        revised = (await call("get_period_recap"))["recap"]
+        assert revised["savings_in"] == revised["saved"] == "50"
+        assert revised["expenses"] == current["expenses"]
+        assert revised["largest_expense"] == current["largest_expense"]
 
 
 async def main() -> None:

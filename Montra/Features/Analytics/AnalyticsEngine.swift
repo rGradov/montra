@@ -305,14 +305,12 @@ enum AnalyticsEngine {
         let currentOps = rangeOps.filter { $0.transferID == nil }
         var savingsDestinationIDs: Set<UUID> = []
         var savingsSourceIDs: Set<UUID> = []
-        if includeSavingsTransfers {
-            for operation in allOperations where operation.account?.isSavings == true {
-                guard let id = operation.transferID else { continue }
-                if operation.kind == .income {
-                    savingsDestinationIDs.insert(id)
-                } else {
-                    savingsSourceIDs.insert(id)
-                }
+        for operation in allOperations where operation.account?.isSavings == true {
+            guard let id = operation.transferID else { continue }
+            if operation.kind == .income {
+                savingsDestinationIDs.insert(id)
+            } else {
+                savingsSourceIDs.insert(id)
             }
         }
 
@@ -328,29 +326,16 @@ enum AnalyticsEngine {
                   let id = operation.transferID else { return false }
             return savingsSourceIDs.contains(id)
         }
-        let expenseOps = currentOps.filter { $0.kind == .expense } + deposits
+        let expenseOps = currentOps.filter { $0.kind == .expense } + (includeSavingsTransfers ? deposits : [])
         let incomeOps = currentOps.filter { $0.kind == .income }
-        let transferOps = rangeOps.filter { $0.transferID != nil }
-        // Moving funds between savings accounts never deposits or withdraws savings,
-        // including when the two recorded legs use different exchange rates.
-        let savingsLegs = transferOps.filter { $0.account?.isSavings == true }
-        let internalIDs = Set(savingsLegs.filter { $0.kind == .expense }.compactMap(\.transferID))
-            .intersection(savingsLegs.filter { $0.kind == .income }.compactMap(\.transferID))
-        let externalSavings = savingsLegs.filter { leg in
-            leg.transferID.map { !internalIDs.contains($0) } ?? false
-        }
-        let savingsIn = includeSavingsTransfers
-            ? sumExpenses(deposits, currency: displayCurrency, rates: rates)
-            : sumIncome(externalSavings, currency: displayCurrency, rates: rates)
-        let savingsOut = includeSavingsTransfers
-            ? sumIncome(withdrawals, currency: displayCurrency, rates: rates)
-            : sumExpenses(externalSavings, currency: displayCurrency, rates: rates)
+        let savingsIn = sumExpenses(deposits, currency: displayCurrency, rates: rates)
+        let savingsOut = sumIncome(withdrawals, currency: displayCurrency, rates: rates)
 
         let previousFullOps: [Operation]
         let comparisonOps: [Operation]
         if let previousStart = range.previousStart, let previousEnd = range.previousEnd {
             previousFullOps = visibleOperations.filter {
-                ($0.transferID == nil || isSavingsDeposit($0)) && $0.date >= previousStart && $0.date <= previousEnd
+                ($0.transferID == nil || (includeSavingsTransfers && isSavingsDeposit($0))) && $0.date >= previousStart && $0.date <= previousEnd
             }
             if range.scope == .month {
                 let windowDays = min(range.elapsedDays, range.previousTotalDays)

@@ -181,6 +181,7 @@ struct AnalyticsSnapshot {
 }
 
 enum AnalyticsEngine {
+    private static let savingsTransferCategoryID = UUID(uuidString: "00000000-0000-0000-0000-000000000003")!
     private static let uncategorizedID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     private static let noAccountID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
 
@@ -286,6 +287,7 @@ enum AnalyticsEngine {
         displayCurrency: Currency,
         rates: ExchangeRates,
         hiddenCategoryIDs: Set<UUID> = [],
+        includeSavingsTransfers: Bool = false,
         now: Date = .now,
         calendar: Calendar = .current
     ) -> AnalyticsSnapshot {
@@ -301,7 +303,32 @@ enum AnalyticsEngine {
             $0.date >= range.start && $0.date <= effectiveEnd
         }
         let currentOps = rangeOps.filter { $0.transferID == nil }
-        let expenseOps = currentOps.filter { $0.kind == .expense }
+        var savingsDestinationIDs: Set<UUID> = []
+        var savingsSourceIDs: Set<UUID> = []
+        if includeSavingsTransfers {
+            for operation in allOperations where operation.account?.isSavings == true {
+                guard let id = operation.transferID else { continue }
+                if operation.kind == .income {
+                    savingsDestinationIDs.insert(id)
+                } else {
+                    savingsSourceIDs.insert(id)
+                }
+            }
+        }
+
+        func isSavingsDeposit(_ operation: Operation) -> Bool {
+            guard operation.kind == .expense, operation.account?.isSavings == false,
+                  let id = operation.transferID else { return false }
+            return savingsDestinationIDs.contains(id)
+        }
+
+        let deposits = rangeOps.filter(isSavingsDeposit)
+        let withdrawals = rangeOps.filter { operation in
+            guard operation.kind == .income, operation.account?.isSavings == false,
+                  let id = operation.transferID else { return false }
+            return savingsSourceIDs.contains(id)
+        }
+        let expenseOps = currentOps.filter { $0.kind == .expense } + deposits
         let incomeOps = currentOps.filter { $0.kind == .income }
         let transferOps = rangeOps.filter { $0.transferID != nil }
         // Moving funds between savings accounts never deposits or withdraws savings,
@@ -312,22 +339,18 @@ enum AnalyticsEngine {
         let externalSavings = savingsLegs.filter { leg in
             leg.transferID.map { !internalIDs.contains($0) } ?? false
         }
-        let savingsIn = externalSavings
-            .filter { $0.kind == .income }
-            .reduce(Decimal(0)) { total, operation in
-                total + (rates.convert(operation.amount, from: operation.currency, to: displayCurrency) ?? 0)
-            }
-        let savingsOut = externalSavings
-            .filter { $0.kind == .expense }
-            .reduce(Decimal(0)) { total, operation in
-                total + (rates.convert(operation.amount, from: operation.currency, to: displayCurrency) ?? 0)
-            }
+        let savingsIn = includeSavingsTransfers
+            ? sumExpenses(deposits, currency: displayCurrency, rates: rates)
+            : sumIncome(externalSavings, currency: displayCurrency, rates: rates)
+        let savingsOut = includeSavingsTransfers
+            ? sumIncome(withdrawals, currency: displayCurrency, rates: rates)
+            : sumExpenses(externalSavings, currency: displayCurrency, rates: rates)
 
         let previousFullOps: [Operation]
         let comparisonOps: [Operation]
         if let previousStart = range.previousStart, let previousEnd = range.previousEnd {
             previousFullOps = visibleOperations.filter {
-                $0.transferID == nil && $0.date >= previousStart && $0.date <= previousEnd
+                ($0.transferID == nil || isSavingsDeposit($0)) && $0.date >= previousStart && $0.date <= previousEnd
             }
             if range.scope == .month {
                 let windowDays = min(range.elapsedDays, range.previousTotalDays)
@@ -348,6 +371,7 @@ enum AnalyticsEngine {
         let income = sumIncome(incomeOps, currency: displayCurrency, rates: rates)
         let mandatory = expenseOps
             .filter { operation in
+                guard !operation.isTransfer else { return false }
                 let category = operation.category
                 return (category?.isMandatory ?? false) || (category?.parent?.isMandatory ?? false)
             }
@@ -485,7 +509,7 @@ enum AnalyticsEngine {
             income: income,
             mandatory: mandatory,
             freeExpenses: expenses - mandatory,
-            remaining: income - expenses,
+            remaining: income - expenses + (includeSavingsTransfers ? savingsOut : 0),
             operationsCount: rangeOps.count,
             incomeCount: incomeOps.count,
             savingsIn: savingsIn,
@@ -590,14 +614,16 @@ enum AnalyticsEngine {
         for operation in operations {
             let category = operation.category
             let top = category?.parent ?? category
-            let id = top?.id ?? uncategorizedID
+            let id = operation.isTransfer ? savingsTransferCategoryID : (top?.id ?? uncategorizedID)
             let palette = top?.color ?? .graphite
-            meta[id] = Meta(
-                name: top?.displayName ?? String(localized: "analytics.uncategorized"),
-                symbol: top?.iconName ?? "tag.fill",
-                color: palette.color,
-                mandatory: top?.isMandatory ?? false
-            )
+            meta[id] = operation.isTransfer
+                ? Meta(name: String(localized: "analytics.savings_in"), symbol: "lock.fill", color: PaletteColor.green.color, mandatory: false)
+                : Meta(
+                    name: top?.displayName ?? String(localized: "analytics.uncategorized"),
+                    symbol: top?.iconName ?? "tag.fill",
+                    color: palette.color,
+                    mandatory: top?.isMandatory ?? false
+                )
             totals[id, default: 0] += rates.convert(
                 operation.amount,
                 from: operation.currency,
@@ -612,7 +638,7 @@ enum AnalyticsEngine {
             for operation in previous where operation.kind == .expense {
                 let category = operation.category
                 let top = category?.parent ?? category
-                let id = top?.id ?? uncategorizedID
+                let id = operation.isTransfer ? savingsTransferCategoryID : (top?.id ?? uncategorizedID)
                 previousTotals[id, default: 0] += rates.convert(
                     operation.amount,
                     from: operation.currency,

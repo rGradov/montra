@@ -57,7 +57,7 @@ Each area has IDs, checks, expected outcomes, and negative or edge cases.
 xcodebuild -project Montra.xcodeproj -scheme Montra -configuration Debug build
 APP=~/Library/Developer/Xcode/DerivedData/Montra-*/Build/Products/Debug/Montra.app
 
-# Run 131 logic checks in memory
+# Run 355 logic checks in memory
 "$APP/Contents/MacOS/Montra" -selftest
 
 # Render all screens to PNG in memory
@@ -347,7 +347,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   to export and import immediately; an in-memory store ignores that request.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
-- Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
+- Analytics totals, free/mandatory split, savings in/out, including a cross-currency deposit counted once at the source debit in Analytics expenses and a withdrawal credited to the period remainder, with story spending excluding transfers, category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
 - Period stories use the open salary period through the viewing time. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
 - The year story is derived from the same year range as Analytics. The plaque is shown only for the current year in December. The top three categories, the heaviest day, and the largest purchase exclude transfers and investment set-asides (the investments starter, or a category with that name). Those set-asides increase net savings; a transfer already counted as savings is not added again. The richest day is income with transfers and that investment income left out. A zero savings total is omitted, and the year poster PNG is 1080×1350. Digit columns of a counting figure stay on the final string. The analytics page still counts an investment-category expense as spending.
 - Formatting and pluralization.
@@ -464,7 +464,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 183
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 355
 `-selftest` checks.
 
 | ID | Check | Type | Priority |

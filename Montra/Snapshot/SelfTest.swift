@@ -368,6 +368,25 @@ enum SelfTest {
             rates: .fallback,
             now: analyticsNow
         )
+        let cryptoLeg = Operation(
+            kind: .income, amount: Decimal(string: "0.28138012")!, currency: .eth,
+            date: savingsSourceLeg.date, account: analyticsSavings, category: nil
+        )
+        cryptoLeg.transferID = savingsTransferID
+        let analyticsWithSavings = AnalyticsEngine.snapshot(
+            range: analyticsRange,
+            operations: analyticsOps.filter { $0 !== savingsDestinationLeg } + [cryptoLeg],
+            displayCurrency: .byn,
+            rates: .fallback,
+            includeSavingsTransfers: true,
+            now: analyticsNow
+        )
+        check(analyticsWithSavings.savingsIn == 100 && analyticsWithSavings.savingsOut == 50
+                && analyticsWithSavings.expenses == 1_100 && analyticsWithSavings.income == 1_000
+                && analyticsWithSavings.remaining == -50
+                && analyticsWithSavings.categories.reduce(0, { $0 + $1.amount }) == 1_100
+                && analyticsWithSavings.days.reduce(0, { $0 + $1.amount }) == 1_100,
+              "аналитика: перевод в другой валюте учитывается один раз по сумме списания")
         let closedAt = analyticsPeriod.end.addingTimeInterval(1)
         check(PeriodRecap.current(in: [analyticsPrevious, analyticsPeriod], now: analyticsPeriod.end)?.id == analyticsPeriod.id &&
               PeriodRecap.current(in: [analyticsPrevious, analyticsPeriod], now: closedAt) == nil,

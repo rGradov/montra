@@ -184,7 +184,9 @@ checks, and edge cases.
   transactions. Hidden accounts stay out of the total and bar and are accessible
   through a row below the account list.
 - **Analytics.** See expenses, income, and what is left for the financial period
-  or a calendar month. Switch between category and account breakdowns, filter
+  or a calendar month. Transfers to savings count as expenses at the amount
+  debited. Withdrawals from savings add back to the period remainder. Switch
+  between category and account breakdowns, filter
   essential or discretionary spending, expand a row for its latest operations,
   compare the cumulative pace with the previous period, and scan the spending
   calendar with a day readout and above-average days in the app accent. Click a day for a

@@ -80,7 +80,7 @@ xcodebuild -project Montra.xcodeproj -scheme Montra -configuration Debug \
 build/DerivedData-debug/Build/Products/Debug/Montra.app/Contents/MacOS/Montra -selftest
 ```
 
-Expect `ALL CHECKS PASSED`. The suite has 131 checks, including a full backup
+Expect `ALL CHECKS PASSED`. The suite has 355 checks, including a full backup
 round trip. Use `-disable-sandbox` in DSH because the outer sandbox blocks the
 nested `sandbox-exec` that launches the SwiftData macro plugin server.
 

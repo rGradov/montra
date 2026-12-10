@@ -127,8 +127,7 @@ enum SnapshotRunner {
             )
         }
 
-        // A transfer into the savings account, so Analytics can show it as
-        // savings rather than spending.
+        // A cross-currency transfer that Analytics values at the source debit.
         if let cash = snapshotAccounts.first(where: { $0.currency == .byn && !$0.isSavings }),
            let savings = snapshotAccounts.first(where: { $0.isSavings }) {
             _ = TransferRepository(context: context).create(

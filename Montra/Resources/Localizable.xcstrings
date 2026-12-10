@@ -12431,6 +12431,91 @@
         }
       }
     },
+    "story.by_mori": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "автор Mori"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Mori"
+          }
+        }
+      }
+    },
+    "story.cover.eyebrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот период"
+          }
+        }
+      }
+    },
+    "story.cover.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смотреть"
+          }
+        }
+      }
+    },
+    "story.cover.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Income, spending, and savings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доходы, расходы и накопления"
+          }
+        }
+      }
+    },
+    "story.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy image"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать изображение"
+          }
+        }
+      }
+    },
     "story.close": {
       "extractionState": "manual",
       "localizations": {
@@ -12516,6 +12601,23 @@
         }
       }
     },
+    "story.expenses_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent this period."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потрачено за этот период."
+          }
+        }
+      }
+    },
     "story.export": {
       "extractionState": "manual",
       "localizations": {
@@ -12584,6 +12686,23 @@
         }
       }
     },
+    "story.income_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received this period."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поступило за этот период."
+          }
+        }
+      }
+    },
     "story.largest": {
       "extractionState": "manual",
       "localizations": {
@@ -12631,6 +12750,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "В этом периоде накопления не пополнялись"
+          }
+        }
+      }
+    },
+    "story.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остальное"
           }
         }
       }
@@ -12699,6 +12835,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Посмотреть ещё раз"
+          }
+        }
+      }
+    },
+    "story.share.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться"
+          }
+        }
+      }
+    },
+    "story.share.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each card is drawn on this Mac from the current period. Nothing is sent until you share it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая карточка собрана на этом Mac из операций текущего периода. Ничего не отправляется, пока вы сами не поделитесь."
+          }
+        }
+      }
+    },
+    "story.share.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share this period"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделитесь периодом"
           }
         }
       }

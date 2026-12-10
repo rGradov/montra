@@ -144,17 +144,23 @@ enum SnapshotRunner {
            let operations = try? context.fetch(FetchDescriptor<Operation>()) {
             let recap = PeriodRecap(period: period, operations: operations, currency: .byn, rates: previewRates.rates,
                                     hiddenCategories: [], now: period.end.addingTimeInterval(1))
-            render(PeriodStoryViewer(recap: recap, masked: false), size: CGSize(width: 392, height: 555),
+            render(PeriodStoryViewer(recap: recap, masked: false, settledScene: .income),
+                   size: CGSize(width: 1040, height: 680),
                    colorScheme: .dark, name: "story-viewer", in: directory)
+            render(PeriodStoryViewer(recap: recap, masked: false, settledScene: .share),
+                   size: CGSize(width: 1040, height: 680),
+                   colorScheme: .light, name: "story-share", in: directory)
             for scheme in [ColorScheme.light, .dark] {
-                for slide in [StorySlide.flow, .expense, .savings] {
-                    let frame = PeriodStoryFrame(recap: recap, slide: slide, masked: false)
-                    let name = "story-\(scheme == .dark ? "dark" : "light")-\(slide.rawValue).png"
-                    do { try frame.png(scheme: scheme).write(to: directory.appendingPathComponent(name)) }
+                for scene in [StoryScene.cover, .income, .expenses, .largest, .savings] {
+                    let poster = PeriodStoryPoster(recap: recap, scene: scene, masked: false, reveal: 1, layout: .card)
+                    let name = "story-\(scheme == .dark ? "dark" : "light")-\(scene.rawValue).png"
+                    guard let data = poster.pngData(scheme: scheme) else { fatalError("Story export failed") }
+                    do { try data.write(to: directory.appendingPathComponent(name)) }
                     catch { fatalError("Story export failed: \(error)") }
-                    if slide == .flow, scheme == .light {
-                        let masked = PeriodStoryFrame(recap: recap, slide: slide, masked: true)
-                        do { try masked.png(scheme: scheme).write(to: directory.appendingPathComponent("story-masked.png")) }
+                    if scene == .income, scheme == .light {
+                        let masked = PeriodStoryPoster(recap: recap, scene: scene, masked: true, reveal: 1, layout: .card)
+                        guard let hidden = masked.pngData(scheme: scheme) else { fatalError("Masked story export failed") }
+                        do { try hidden.write(to: directory.appendingPathComponent("story-masked.png")) }
                         catch { fatalError("Masked story export failed: \(error)") }
                     }
                 }

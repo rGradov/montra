@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **303 checks** in `-selftest` and full screen
+> Automated coverage includes **314 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -320,7 +320,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 303)
+## 4. Current automated coverage (`-selftest`, 314)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -347,6 +347,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
+- Period stories use the open salary period through the viewing time. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
 - Formatting and pluralization.
 - Spotlight ledger covers accounts, categories, subcategories, transfers,
   required received amounts, balances, Overview, missingCurrencies, and hideBalances.
@@ -525,4 +526,4 @@ period-rule sync and settings KVS are still open.
 
 | ID | Check | Type | Priority |
 |---|---|---|---|
-| STORY-01 | Latest closed salary period, manual boundaries, filtered spending and savings, optional expense slide, masked PNG export | Self-test + visual | P1 |
+| STORY-01 | Current salary period through the viewing time, manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG | Self-test + visual | P1 |

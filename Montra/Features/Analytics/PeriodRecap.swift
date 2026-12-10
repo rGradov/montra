@@ -7,12 +7,14 @@ struct PeriodRecap {
     let expenses: Decimal
     let savingsIn: Decimal
     let savingsOut: Decimal
+    let categories: [AnalyticsSlice]
     let largest: (operation: Operation, amount: Decimal)?
 
     var saved: Decimal { savingsIn - savingsOut }
 
-    static func latest(in periods: [Period], now: Date) -> Period? {
-        periods.filter { $0.end < now }.max { $0.end < $1.end }
+    @MainActor
+    static func current(in periods: [Period], now: Date) -> Period? {
+        PeriodService.currentPeriod(in: periods, at: now)
     }
 
     static func hiddenCategories(_ raw: String) -> Set<UUID> {
@@ -25,13 +27,14 @@ struct PeriodRecap {
         self.currency = currency
         let snapshot = AnalyticsEngine.snapshot(
             range: AnalyticsEngine.periodRange(period: period, previous: nil, now: now),
-            operations: operations, displayCurrency: currency, rates: rates,
+            operations: operations.filter { $0.date <= now }, displayCurrency: currency, rates: rates,
             hiddenCategoryIDs: hiddenCategories, now: now
         )
         income = snapshot.income
         expenses = snapshot.expenses
         savingsIn = snapshot.savingsIn
         savingsOut = snapshot.savingsOut
+        categories = snapshot.categories
         largest = snapshot.categories.flatMap(\.operations).compactMap { operation -> (operation: Operation, amount: Decimal)? in
             guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }
             return (operation, amount)

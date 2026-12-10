@@ -238,11 +238,11 @@ private struct Store {
             guard let match = periods.first(where: { $0.id == id }) else {
                 throw LedgerError("Period not found.", status: 404)
             }
-            guard match.end < now else { throw LedgerError("Period is still open.") }
+            guard match.start <= now else { throw LedgerError("Period has not started.") }
             period = match
         } else {
-            guard let latest = PeriodRecap.latest(in: periods, now: now) else { return ["recap": NSNull()] }
-            period = latest
+            guard let current = PeriodRecap.current(in: periods, now: now) else { return ["recap": NSNull()] }
+            period = current
         }
         let start = period.start
         let end = period.end
@@ -263,6 +263,9 @@ private struct Store {
             "currency": recap.currency.code, "income": amountText(recap.income), "expenses": amountText(recap.expenses),
             "savings_in": amountText(recap.savingsIn), "savings_out": amountText(recap.savingsOut),
             "saved": amountText(recap.saved), "largest_expense": largest as Any? ?? NSNull(),
+            "spending_by_category": recap.categories.map { slice in
+                ["name": slice.name, "amount": amountText(slice.amount), "operation_count": slice.operationCount] as JSONObject
+            },
         ]
         return ["recap": result]
     }

@@ -12,7 +12,10 @@ struct Fixture {
         context.insert(Account(name: "Fixture", currency: .byn, initialAmount: 25, iconName: "creditcard.fill", color: .blue))
         let closed = Period(start: Date(timeIntervalSince1970: 1794182400),
                             end: Date(timeIntervalSince1970: 1794268799))
+        closed.id = UUID(uuidString: "3b80bd27-2229-4238-8eab-3b22ef9fb700")!
         context.insert(closed)
+        let now = Date.now
+        context.insert(Period(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(3600)))
         try context.save()
 
         let server = try LocalHTTPServer(port: port)

@@ -80,6 +80,40 @@ struct PeriodStoryEntry: View {
     }
 }
 
+/// Only the progress strip needs to redraw between scene changes.
+struct StoryProgressBar: View {
+    let count: Int
+    let index: Int
+    let started: Date
+    let pausedAt: Date?
+    let duration: TimeInterval
+    let complete: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: complete || pausedAt != nil)) { timeline in
+            let elapsed = (pausedAt ?? timeline.date).timeIntervalSince(started)
+            let progress = complete ? 1 : min(1, max(0, elapsed / duration))
+            HStack(spacing: 5) {
+                ForEach(0..<count, id: \.self) { offset in
+                    Capsule(style: .continuous)
+                        .fill(AppColors.textPrimary.opacity(0.28))
+                        .overlay(alignment: .leading) {
+                            if offset <= index {
+                                Capsule(style: .continuous)
+                                    .fill(AppColors.textPrimary)
+                                    .scaleEffect(x: offset < index ? 1 : progress, anchor: .leading)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 3)
+                }
+            }
+        }
+        .transaction { $0.animation = nil }
+        .accessibilityHidden(true)
+    }
+}
+
 struct PeriodStoryViewer: View {
     let recap: PeriodRecap
     let masked: Bool
@@ -121,12 +155,11 @@ struct PeriodStoryViewer: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !playing)) { timeline in
-            sheet(progress: fraction(at: timeline.date))
-        }
+        let deadline = autoplayDeadline
+        sheet
         .frame(width: 1040, height: 680)
         .task(id: index) { await revealScene() }
-        .task(id: autoplayID) { await autoplay() }
+        .task(id: deadline) { await autoplay(until: deadline) }
         .onAppear(perform: installKeys)
         .onDisappear(perform: removeKeys)
         .onChange(of: scenes.map(\.rawValue).joined(separator: ",")) { _, _ in
@@ -144,14 +177,18 @@ struct PeriodStoryViewer: View {
         }
     }
 
-    private var autoplayID: String {
-        "\(index)-\(playing)-\(reduceMotion)-\(settledScene == nil)"
+    private var autoplayDeadline: Date? {
+        playing ? started.addingTimeInterval(StorySequence.duration(scene)) : nil
     }
 
-    private func sheet(progress: Double) -> some View {
+    private var sheet: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                progressBar(progress)
+                StoryProgressBar(
+                    count: scenes.count, index: index, started: started, pausedAt: pausedAt,
+                    duration: StorySequence.duration(scene),
+                    complete: settledScene != nil || reduceMotion || scene == .share
+                )
                 closeButton
             }
             .padding(.horizontal, 16)
@@ -179,30 +216,6 @@ struct PeriodStoryViewer: View {
             }
         }
         .background(AppColors.surfaceCard)
-    }
-
-    private func progressBar(_ progress: Double) -> some View {
-        HStack(spacing: 5) {
-            ForEach(Array(scenes.enumerated()), id: \.offset) { offset, _ in
-                Capsule(style: .continuous)
-                    .fill(AppColors.textPrimary.opacity(0.28))
-                    .overlay(alignment: .leading) {
-                        Capsule(style: .continuous)
-                            .fill(AppColors.textPrimary)
-                            .scaleEffect(x: max(0.001, segment(offset, progress: progress)), anchor: .leading)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 3)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func segment(_ offset: Int, progress: Double) -> Double {
-        if offset < index { return 1 }
-        if offset > index { return 0 }
-        if settledScene != nil || reduceMotion { return 1 }
-        return progress
     }
 
     @ViewBuilder
@@ -301,17 +314,6 @@ struct PeriodStoryViewer: View {
         .accessibilityLabel(Text(label))
     }
 
-    private func fraction(at now: Date) -> Double {
-        guard playing else { return scene == .share ? 1 : (reduceMotion || settledScene != nil ? 1 : min(1, elapsed(at: pausedAt ?? now) / StorySequence.duration(scene))) }
-        let duration = StorySequence.duration(scene)
-        guard duration.isFinite, duration > 0 else { return 1 }
-        return min(1, elapsed(at: now) / duration)
-    }
-
-    private func elapsed(at now: Date) -> TimeInterval {
-        max(0, now.timeIntervalSince(started))
-    }
-
     private func revealScene() async {
         guard settledScene == nil, !reduceMotion else {
             reveal = 1
@@ -327,14 +329,11 @@ struct PeriodStoryViewer: View {
         }
     }
 
-    private func autoplay() async {
-        guard playing else { return }
-        let remaining = StorySequence.duration(scene) - elapsed(at: .now)
-        if remaining > 0 {
-            do { try await Task.sleep(for: .seconds(remaining)) }
-            catch { return }
-        }
-        guard !Task.isCancelled, playing else { return }
+    private func autoplay(until deadline: Date?) async {
+        guard let deadline else { return }
+        do { try await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow))) }
+        catch { return }
+        guard !Task.isCancelled, autoplayDeadline == deadline else { return }
         move(by: 1)
     }
 
@@ -345,9 +344,10 @@ struct PeriodStoryViewer: View {
     private func move(to next: Int) {
         guard scenes.indices.contains(next), next != index else { return }
         direction = next > index ? 1 : -1
-        withAnimation(motion(0.42)) { index = next }
-        started = .now
-        if pausedAt != nil { pausedAt = .now }
+        let now = Date.now
+        started = now
+        if pausedAt != nil { pausedAt = now }
+        index = next
     }
 
     private func togglePause() {

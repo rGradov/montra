@@ -524,8 +524,9 @@ period-rule sync and settings KVS are still open.
 | `SYN-06` | Rows that share a model id collapse to one, and the copy's transactions move onto the survivor. System categories that share a kind and name, and periods that share a date range, collapse too. This runs at launch and after every import, so a second download of the same ledger does not stay duplicated | unit | P0 |
 | `SYN-07` | When iCloud is connected, the sidebar reload control and the sheet's Sync now ask the mirror to export and import immediately. Restoring a `.montra` backup does the same. Opening the app and the two-minute heartbeat repeat the request quietly, at most once every 30 seconds. An in-memory store and a stopped service ignore the request and do not show a spinning control | unit/ui | P0 |
 
-## Period stories (macOS)
+## Period and year stories (macOS)
 
 | ID | Check | Type | Priority |
 |---|---|---|---|
 | STORY-01 | Sidebar recap follows the month on the Overview. The month that contains today is told through the current instant; any other month is told through its last day. Manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG. The Local API recap stays the calendar-current period | Self-test + visual | P1 |
+| STORY-02 | In both period and year recaps, repeatedly move forward and back, including while paused. Previous segments fill immediately, future segments clear, and the active segment and its autoplay deadline restart together. Resume continues from the paused position. | UI | P1 |

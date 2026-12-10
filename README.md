@@ -119,7 +119,8 @@ checks, and edge cases.
 - **Period recap (macOS).** The sidebar card opens the salary period that is running
   now, including a boundary moved by hand. A full-window story counts income, spending,
   the largest expense, and net savings, then offers a share screen. Arrow keys and the
-  side edges move between scenes. Space pauses. Save or copy any settled slide as a
+  side edges move between scenes. In both recaps, moving to a scene restarts its
+  progress bar and timer. Space pauses. Save or copy any settled slide as a
   1080 × 1350 PNG. The export respects hidden balances and the category filter in Analytics.
 - **Year recap (macOS).** In December, Analytics on the current year shows a plaque
   under the expenses / income / left summary. It opens a year story: cover, top three

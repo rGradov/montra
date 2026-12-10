@@ -220,6 +220,8 @@ enum SelfTest {
         let open = fresh.first { $0.contains(viewing) }!
         check(PeriodRecap.clock(for: future, now: viewing) == future.end, "другой месяц итогов считается до своего конца")
         check(PeriodRecap.clock(for: open, now: viewing) == viewing, "открытый месяц итогов считается до текущего момента")
+        let edges = [open.start.addingTimeInterval(-1), open.start, open.start, open.end, open.end.addingTimeInterval(1)]
+        check(PeriodService.recordCount(in: open, sortedRecords: edges, date: \.self) == 3, "счётчик включает обе границы периода и повторяющиеся даты")
         let rates = ExchangeRates(bynPerUnit: [.byn: 1], date: nil, fetchedAt: nil, source: .fallback)
         let laterIncome = Operation(
             kind: .income,

@@ -10,36 +10,27 @@ struct PeriodSwitcher: View {
     @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
 
     @Query(sort: [SortDescriptor(\Period.start, order: .forward)]) private var periods: [Period]
-    @Query private var operations: [Operation]
-    @Query private var plans: [PlannedOperation]
+    @Query(sort: \Operation.date) private var operations: [Operation]
+    @Query(sort: \PlannedOperation.date) private var plans: [PlannedOperation]
 
     @State private var draftStart = Date()
     @State private var draftEnd = Date()
     /// One calendar, drawn inside the menu. A second popover would close it.
     @State private var pickingStart = true
-    @State private var menuHover: MenuHover?
-
-    private enum MenuHover: Hashable {
-        case period(UUID)
-        case bounds
-        case current
-        case back
-    }
+    @State private var menuPresented = false
+    @State private var editingBounds = false
 
     private var now: Date { .now }
 
-    private var recordDates: [Date] {
-        operations.map(\.date) + plans.map(\.date)
-    }
-
     private var browsable: [Period] {
+        let operations = operations
+        let plans = plans
+        let earliest = [operations.first?.date, plans.first?.date].compactMap { $0 }.min()
         let pinned = viewedPeriods.selectedID.flatMap { id in periods.first { $0.id == id } }
-        return PeriodService.browsablePeriods(
-            in: periods,
-            recordDates: recordDates,
-            now: now,
-            including: pinned
-        )
+        return PeriodService.browsablePeriods(in: periods, firstDate: earliest, now: now, including: pinned) {
+            PeriodService.recordCount(in: $0, sortedRecords: operations, date: \.date) > 0
+                || PeriodService.recordCount(in: $0, sortedRecords: plans, date: \.date) > 0
+        }
     }
 
     /// The selected month, even after a boundary edit takes it out of the short list.
@@ -51,22 +42,17 @@ struct PeriodSwitcher: View {
         PeriodService.currentPeriod(in: periods, at: now)
     }
 
-    private var shownIndex: Int? {
-        guard let shown else { return nil }
-        return browsable.firstIndex { $0.id == shown.id }
-    }
-
-    private var canStepBack: Bool {
-        guard !viewedPeriods.editingBounds, let shownIndex else { return false }
-        return shownIndex > 0
-    }
-
-    private var canStepForward: Bool {
-        guard !viewedPeriods.editingBounds, let shownIndex else { return false }
-        return shownIndex + 1 < browsable.count
-    }
+    var previewsMenu = false
 
     var body: some View {
+        if previewsMenu {
+            menu(periods: browsable).frame(width: 360).background(AppColors.surfaceCard)
+        } else {
+            capsuleBody
+        }
+    }
+
+    private var capsuleBody: some View {
         periodCapsule
             .fixedSize(horizontal: true, vertical: false)
             .layoutPriority(1)
@@ -83,16 +69,21 @@ struct PeriodSwitcher: View {
     /// chevrons around the full range. The date keeps its natural width, and
     /// there is no calendar glyph beside it.
     private var periodCapsule: some View {
-        HStack(spacing: 0) {
+        let choices = browsable
+        let selectedID = shown?.id
+        let index = choices.firstIndex { $0.id == selectedID }
+        let editing = menuPresented && editingBounds
+        let canStepBack = !editing && index.map { $0 > 0 } == true
+        let canStepForward = !editing && index.map { $0 + 1 < choices.count } == true
+        return HStack(spacing: 0) {
             stepButton(systemImage: "chevron.left", enabled: canStepBack, label: String(localized: "period.previous_period")) {
-                viewedPeriods.step(by: -1, through: browsable, now: now)
+                viewedPeriods.step(by: -1, through: choices, now: now)
             }
 
             Button {
                 loadDrafts()
-                viewedPeriods.editingBounds = false
-                menuHover = nil
-                viewedPeriods.menuPresented = true
+                editingBounds = false
+                menuPresented = true
             } label: {
                 Text(figures: shown?.title ?? String(localized: "common.period"), style: AppStyle.Typography.metadata)
                     .monospacedDigit()
@@ -107,7 +98,7 @@ struct PeriodSwitcher: View {
             .accessibilityValue(shown?.title ?? String(localized: "common.not_set"))
 
             stepButton(systemImage: "chevron.right", enabled: canStepForward, label: String(localized: "period.next_period")) {
-                viewedPeriods.step(by: 1, through: browsable, now: now)
+                viewedPeriods.step(by: 1, through: choices, now: now)
             }
         }
         .foregroundStyle(AppColors.textSecondary)
@@ -118,42 +109,37 @@ struct PeriodSwitcher: View {
         .overlay {
             Capsule(style: .continuous).strokeBorder(AppColors.borderSubtle, lineWidth: 0.5)
         }
-        .popover(isPresented: menuPresented, arrowEdge: .bottom) {
-            menu
+        .popover(isPresented: $menuPresented, arrowEdge: .bottom) {
+            menu(periods: choices)
                 .environmentObject(settings)
                 .environmentObject(viewedPeriods)
                 .foregroundStyle(AppColors.textPrimary)
                 .frame(width: 360)
-                .background(AppColors.surfaceRaised)
+                .background(AppColors.surfaceCard)
                 .montraPopoverContent()
         }
     }
 
-    private var menuPresented: Binding<Bool> {
-        Binding(
-            get: { viewedPeriods.menuPresented },
-            set: { viewedPeriods.menuPresented = $0 }
-        )
-    }
-
     @ViewBuilder
-    private var menu: some View {
-        if viewedPeriods.editingBounds {
+    private func menu(periods choices: [Period]) -> some View {
+        if editingBounds {
             boundsPage
         } else {
-            listPage
+            listPage(choices)
         }
     }
 
-    private var listPage: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func listPage(_ choices: [Period]) -> some View {
+        let selectedID = shown?.id
+        let operations = operations
+        return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(String(localized: "period.show_on_overview"))
-                    .font(AppStyle.Typography.metadataEmphasis)
+                    .font(AppStyle.Typography.headline)
                     .foregroundStyle(AppColors.textSecondary)
                     .padding(.horizontal, AppStyle.Spacing.xSmall)
-                    .padding(.top, AppStyle.Spacing.xxSmall)
-                    .padding(.bottom, AppStyle.Spacing.xxSmall)
+                    .padding(.top, AppStyle.Spacing.xSmall)
+                    .padding(.bottom, AppStyle.Spacing.xSmall)
 
                 if let confirmation = viewedPeriods.confirmation {
                     Text(confirmation)
@@ -167,14 +153,14 @@ struct PeriodSwitcher: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 1) {
-                            ForEach(browsable, id: \.id) { period in
-                                periodRow(period)
+                            ForEach(choices, id: \.id) { period in
+                                periodRow(period, isShown: period.id == selectedID, count: PeriodService.recordCount(in: period, sortedRecords: operations, date: \.date))
                                     .id(period.id)
                             }
                         }
                         .padding(.bottom, AppStyle.Spacing.xxSmall)
                     }
-                    .frame(maxHeight: 320)
+                    .frame(maxHeight: min(304, CGFloat(choices.count) * 46 + AppStyle.Spacing.xxSmall))
                     .onAppear {
                         if let shown {
                             proxy.scrollTo(shown.id, anchor: .center)
@@ -189,17 +175,17 @@ struct PeriodSwitcher: View {
             VStack(spacing: 1) {
                 menuButton(
                     String(localized: "period.bounds_of_this"),
-                    hover: .bounds,
+                    systemImage: "slider.horizontal.3",
                     enabled: shown != nil
                 ) {
                     loadDrafts()
-                    viewedPeriods.editingBounds = true
+                    editingBounds = true
                 }
 
                 if shown?.id != calendarPeriod?.id {
-                    menuButton(String(localized: "period.go_to_current"), hover: .current) {
+                    menuButton(String(localized: "period.go_to_current"), systemImage: "arrow.uturn.backward") {
                         viewedPeriods.showCurrent()
-                        viewedPeriods.menuPresented = false
+                        menuPresented = false
                     }
                 }
             }
@@ -207,34 +193,36 @@ struct PeriodSwitcher: View {
         }
     }
 
-    private func periodRow(_ period: Period) -> some View {
-        let isShown = period.id == shown?.id
-        let count = operations.filter { period.contains($0.date) }.count
-        let hover = MenuHover.period(period.id)
+    private func periodRow(_ period: Period, isShown: Bool, count: Int) -> some View {
+        var details = [Finance.daysText(period.days), Finance.operationsCountText(count)]
+        if PeriodService.isShifted(period, rule: settings.rule) {
+            details.append(String(localized: "period.shifted"))
+        }
         let titleStyle = isShown ? AppStyle.Typography.body.weight(.semibold) : AppStyle.Typography.body
         return Button {
             viewedPeriods.show(period, among: periods, now: now)
-            viewedPeriods.menuPresented = false
+            menuPresented = false
         } label: {
             HStack(spacing: AppStyle.Spacing.xSmall) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(figures: period.title, style: titleStyle)
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(1)
-                    Text(figures: "\(Finance.daysText(period.days)) · \(Finance.operationsCountText(count))",
+                    HStack(alignment: .firstTextBaseline, spacing: AppStyle.Spacing.xSmall) {
+                        Text(figures: period.title, style: titleStyle)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(1)
+                        if period.contains(now) {
+                            Text(String(localized: "common.current"))
+                                .font(AppStyle.Typography.metadata)
+                                .foregroundStyle(AppColors.textSecondary)
+                        }
+                    }
+                    Text(figures: details.joined(separator: " · "),
                          style: AppStyle.Typography.metadata)
-                        .foregroundStyle(AppColors.textTertiary)
+                        .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
 
                 Spacer(minLength: AppStyle.Spacing.xSmall)
 
-                if period.contains(now) {
-                    AppBadge(text: String(localized: "common.current"), tone: .safe)
-                }
-                if PeriodService.isShifted(period, rule: settings.rule) {
-                    AppBadge(text: String(localized: "period.shifted"), tone: .accent)
-                }
                 Image(systemName: "checkmark")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(AppColors.textPrimary)
@@ -243,25 +231,18 @@ struct PeriodSwitcher: View {
                     .accessibilityHidden(!isShown)
             }
             .padding(.horizontal, AppStyle.Spacing.xSmall)
-            .padding(.vertical, AppStyle.Spacing.xxSmallPlus)
-            .background {
-                RoundedRectangle(cornerRadius: AppStyle.Radius.sm, style: .continuous)
-                    .fill(rowFill(selected: isShown, hovered: menuHover == hover))
-            }
+            .frame(height: 45)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PeriodMenuButtonStyle(selected: isShown))
+        .focusEffectDisabled()
         .pointingHandOnHover()
-        .onHover { hovering in
-            menuHover = hovering ? hover : (menuHover == hover ? nil : menuHover)
-        }
         .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 
     private func menuButton(
         _ title: String,
         systemImage: String? = nil,
-        hover: MenuHover,
         enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
@@ -280,25 +261,13 @@ struct PeriodSwitcher: View {
             .foregroundStyle(enabled ? AppColors.textSecondary : AppColors.textTertiary)
             .padding(.horizontal, AppStyle.Spacing.xSmall)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: AppPlatform.isMac ? 24 : 44)
-            .background {
-                RoundedRectangle(cornerRadius: AppStyle.Radius.sm, style: .continuous)
-                    .fill(menuHover == hover && enabled ? AppColors.fillSecondary : .clear)
-            }
+            .frame(height: AppPlatform.isMac ? 32 : 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PeriodMenuButtonStyle())
+        .focusEffectDisabled()
         .pointingHandOnHover(enabled)
         .disabled(!enabled)
-        .onHover { hovering in
-            menuHover = hovering ? hover : (menuHover == hover ? nil : menuHover)
-        }
-    }
-
-    private func rowFill(selected: Bool, hovered: Bool) -> Color {
-        if selected { return AppColors.fillSecondary }
-        if hovered { return AppColors.fillSecondary.opacity(0.5) }
-        return .clear
     }
 
     private var menuHairline: some View {
@@ -311,10 +280,9 @@ struct PeriodSwitcher: View {
         VStack(alignment: .leading, spacing: AppStyle.Spacing.medium) {
             menuButton(
                 String(localized: "period.back_to_list"),
-                systemImage: "chevron.left",
-                hover: .back
+                systemImage: "chevron.left"
             ) {
-                viewedPeriods.editingBounds = false
+                editingBounds = false
             }
 
             VStack(alignment: .leading, spacing: AppStyle.Spacing.medium) {
@@ -429,7 +397,7 @@ struct PeriodSwitcher: View {
             .background(selected ? AppColors.fillSecondary : AppColors.surfaceRaised, in: RoundedRectangle(cornerRadius: AppStyle.Radius.md, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: AppStyle.Radius.md, style: .continuous)
-                    .strokeBorder(selected ? AppColors.accent : AppColors.borderSubtle, lineWidth: selected ? 1 : 0.5)
+                    .strokeBorder(selected ? AppColors.textSecondary : AppColors.borderSubtle, lineWidth: selected ? 1 : 0.5)
             }
         }
         .buttonStyle(.plain)
@@ -481,7 +449,7 @@ struct PeriodSwitcher: View {
         }
         draftStart = shown.start
         draftEnd = shown.end
-        viewedPeriods.editingBounds = false
+        editingBounds = false
         viewedPeriods.confirmation = String(localized: "period.saved_bounds")
     }
 
@@ -499,7 +467,7 @@ struct PeriodSwitcher: View {
         }
         draftStart = shown.start
         draftEnd = shown.end
-        viewedPeriods.editingBounds = false
+        editingBounds = false
         viewedPeriods.confirmation = resetConfirmation
     }
 
@@ -510,6 +478,37 @@ struct PeriodSwitcher: View {
             return String(localized: "period.reset_done_payday \(day)")
         case .fixedDays:
             return String(localized: "period.reset_done_length \(Finance.daysText(settings.fixedLengthDays))")
+        }
+    }
+}
+
+/// Pointer movement and keyboard focus affect only the individual button.
+private struct PeriodMenuButtonStyle: ButtonStyle {
+    var selected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        LabelContent(configuration: configuration, selected: selected)
+    }
+
+    private struct LabelContent: View {
+        let configuration: ButtonStyle.Configuration
+        let selected: Bool
+        @State private var hovering = false
+        @Environment(\.isFocused) private var focused
+        @Environment(\.isEnabled) private var enabled
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: AppStyle.Radius.md, style: .continuous)
+            configuration.label
+                .background(fill, in: shape)
+                .overlay { shape.strokeBorder(focused ? AppColors.textSecondary : .clear, lineWidth: 1) }
+                .onHover { hovering = $0 }
+        }
+
+        private var fill: Color {
+            if configuration.isPressed { return AppColors.fillSecondaryPressed }
+            if hovering && enabled { return AppColors.fillSecondaryHover }
+            return selected ? AppColors.fillSecondary : .clear
         }
     }
 }

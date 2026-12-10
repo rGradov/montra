@@ -8,8 +8,6 @@ import SwiftUI
 final class ViewedPeriodStore: ObservableObject {
     /// `nil` means the month that contains today.
     @Published var selectedID: UUID?
-    @Published var menuPresented = false
-    @Published var editingBounds = false
     /// A one-line result of saving or resetting the month on screen.
     @Published var confirmation: String?
 

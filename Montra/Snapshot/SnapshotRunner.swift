@@ -139,6 +139,34 @@ enum SnapshotRunner {
             )
         }
 
+        for scheme in [ColorScheme.dark, .light] {
+            render(PeriodSwitcher(previewsMenu: true)
+                .environmentObject(settings)
+                .environmentObject(ViewedPeriodStore())
+                .modelContainer(container),
+                size: CGSize(width: 360, height: 420), colorScheme: scheme,
+                name: "period-picker-\(scheme == .dark ? "dark" : "light")", in: directory)
+        }
+
+        // Edit a separate context so the other fixtures keep their original bounds.
+        let pickerContext = ModelContext(container)
+        pickerContext.autosaveEnabled = false
+        let pickerPeriods = PeriodService.allPeriods(pickerContext)
+        if let current = pickerPeriods.firstIndex(where: { $0.contains(.now) }), current > 0,
+           let start = Calendar.current.date(byAdding: .day, value: -3, to: pickerPeriods[current].start) {
+            pickerPeriods[current].start = start
+            pickerPeriods[current - 1].end = start.addingTimeInterval(-1)
+            let selection = ViewedPeriodStore()
+            selection.selectedID = pickerPeriods[current - 1].id
+            render(PeriodSwitcher(previewsMenu: true)
+                .environmentObject(settings)
+                .environmentObject(selection)
+                .modelContext(pickerContext),
+                size: CGSize(width: 360, height: 430), colorScheme: .dark,
+                name: "period-picker-history", in: directory)
+            pickerContext.rollback()
+        }
+
         // Exercise the identical renderer used by the save panel, including its fixed pixel size.
         if let period = PeriodService.currentPeriod(in: PeriodService.allPeriods(context), at: .now),
            let operations = try? context.fetch(FetchDescriptor<Operation>()) {

@@ -194,8 +194,13 @@ async def exercise(port: int) -> None:
         assert pair["complete"] and len(pair["operations"]) == 2
         assert (await call("list_operations", kind="transfer"))["total"] == 2
         assert (await call("list_operations", kind="income"))["total"] == 1
-        recap = (await call("get_period_recap"))["recap"]
+        current = (await call("get_period_recap"))["recap"]
+        historical_id = "3b80bd27-2229-4238-8eab-3b22ef9fb700"
+        assert current["period_id"] != historical_id
+        assert current == (await call("get_period_recap", period_id=current["period_id"]))["recap"]
+        recap = (await call("get_period_recap", period_id=historical_id))["recap"]
         assert recap["currency"] == "EUR" and recap["income"] == "20.25" and recap["expenses"] == "5.5"
+        assert recap["spending_by_category"][0]["amount"] == "5.5"
         assert recap["largest_expense"]["amount"] == "5.5" and recap["saved"] == "0"
         assert (await call("get_period_recap", period_id=recap["period_id"]))["recap"] == recap
         await reject("get_period_recap", "Period not found", period_id=str(uuid4()))

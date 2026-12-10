@@ -71,7 +71,7 @@ scanned statements, verify the recognized amounts before importing.
 | Tool | Action |
 | --- | --- |
 | `status` | Returns the version and commands available in the running app |
-| `get_period_recap` | Optional `period_id` (UUID). Defaults to the latest closed financial period. Returns `recap` with period dates, display currency, income, expenses, savings in/out, net saved and the largest visible expense. An absent period history returns `recap: null`. |
+| `get_period_recap` | Optional `period_id` (UUID). Defaults to the current financial period, including manual boundaries. An explicit ID can select a past period. Only transactions through the request time are counted. Returns `recap` with period dates, display currency, income, expenses, savings in/out, net saved, the largest visible expense and ranked totals in `spending_by_category`. With no current period, the default returns `recap: null`. |
 | `list_accounts`, `get_balances`, `list_categories` | Lists accounts, totals by currency, categories, and subcategories |
 | `list_operations` | Searches one or all accounts with filters and pagination |
 | `create_account`, `create_category` | Creates an account with optional `is_savings` and `is_hidden_from_overview`, or a category or subcategory using `parent_id` |

@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import SwiftData
+import SwiftUI
 
 /// A launch-time check of the money and period rules, run with `-selftest`.
 /// It uses an in-memory store, prints one line per rule and exits non-zero on a
@@ -276,9 +277,16 @@ enum SelfTest {
             now: analyticsNow
         )
         let closedAt = analyticsPeriod.end.addingTimeInterval(1)
-        check(PeriodRecap.latest(in: [analyticsPrevious, analyticsPeriod], now: analyticsPeriod.end)?.id == analyticsPrevious.id &&
-              PeriodRecap.latest(in: [analyticsPrevious, analyticsPeriod], now: closedAt)?.id == analyticsPeriod.id,
-              "история появляется после закрытия периода")
+        check(PeriodRecap.current(in: [analyticsPrevious, analyticsPeriod], now: analyticsPeriod.end)?.id == analyticsPeriod.id &&
+              PeriodRecap.current(in: [analyticsPrevious, analyticsPeriod], now: closedAt) == nil,
+              "история выбирает текущий зарплатный период по его фактическим границам")
+        let liveAt = analyticsOps[0].date
+        let futureExpense = Operation(kind: .expense, amount: 900, currency: .byn,
+                                      date: liveAt.addingTimeInterval(1), account: analyticsAccount, category: analyticsFood)
+        let live = PeriodRecap(period: analyticsPeriod, operations: analyticsOps + [futureExpense], currency: .byn,
+                               rates: .fallback, hiddenCategories: [], now: liveAt)
+        check(live.expenses == 600 && live.largest?.amount == 600 && live.income == 0,
+              "текущая история исключает будущие операции, включая более поздние сегодня")
         let recap = PeriodRecap(period: analyticsPeriod, operations: analyticsOps, currency: .byn, rates: .fallback,
                                 hiddenCategories: [analyticsHousing.id], now: closedAt)
         check(recap.expenses == 400 && recap.income == 1000 && recap.saved == 50 && recap.largest?.amount == 400,
@@ -293,6 +301,23 @@ enum SelfTest {
         let negative = PeriodRecap(period: analyticsPeriod, operations: [withdrawalSourceLeg, withdrawalDestinationLeg],
                                    currency: .byn, rates: .fallback, hiddenCategories: [], now: closedAt)
         check(negative.saved == -50 && negative.expenses == 0, "чистое снятие из накоплений")
+        check(StorySequence.scenes(hasActivity: true, hasLargest: true) == [.cover, .income, .expenses, .largest, .savings, .share],
+              "история с тратой идёт от обложки к экрану «Поделиться»")
+        check(StorySequence.scenes(hasActivity: true, hasLargest: false) == [.cover, .income, .expenses, .savings, .share],
+              "без расходов кадр крупнейшей траты пропускается")
+        check(StorySequence.scenes(hasActivity: false, hasLargest: false) == [.cover, .empty, .share],
+              "пустой период открывается тихим кадром")
+        let mosaic = StoryMosaic.frames(for: [4, 2, 1])
+        check(mosaic.count == 3 && mosaic.allSatisfy { rect in
+            rect.minX >= -0.001 && rect.minY >= -0.001 && rect.maxX <= 1.001 && rect.maxY <= 1.001
+                && rect.width > 0 && rect.height > 0
+        }, "мозаика истории укладывается в лист")
+        if let png = PeriodStoryPoster(recap: recap, scene: .income, masked: false, reveal: 1, layout: .card).pngData(scheme: .light),
+           let rep = NSBitmapImageRep(data: png) {
+            check(rep.pixelsWide == 1080 && rep.pixelsHigh == 1350, "постер истории 1080×1350")
+        } else {
+            check(false, "постер истории 1080×1350")
+        }
         check(analytics.range.totalDays == 31 && analytics.range.elapsedDays == 28,
               "аналитика: период 31 день, прошло 28")
         check(analytics.savingsIn == 100 && analytics.savingsOut == 50,
@@ -1259,7 +1284,7 @@ enum SelfTest {
                 legacyArchive, context: restoreContext, settings: restoredSettings
             )
             let restoredPeriods = try restoreContext.fetch(FetchDescriptor<Period>())
-            if let closed = PeriodRecap.latest(in: restoredPeriods, now: base) {
+            if let closed = PeriodRecap.current(in: restoredPeriods, now: base.addingTimeInterval(-1)) {
                 let recap = PeriodRecap(period: closed, operations: try restoreContext.fetch(FetchDescriptor<Operation>()),
                                         currency: .byn, rates: .fallback, hiddenCategories: [], now: base)
                 check(recap.largest?.amount == decimal("214.30") && recap.income == 4200,

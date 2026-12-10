@@ -165,6 +165,38 @@ enum SnapshotRunner {
                     }
                 }
             }
+
+            let yearRecap = YearRecap(
+                year: .now,
+                operations: operations,
+                currency: .byn,
+                rates: previewRates.rates,
+                hiddenCategories: [],
+                now: .now
+            )
+            let yearScenes = YearSequence.scenes(for: yearRecap)
+            for scene in yearScenes where scene != .share {
+                render(
+                    YearStoryViewer(recap: yearRecap, masked: false, settledScene: scene),
+                    size: CGSize(width: 1040, height: 680),
+                    colorScheme: .dark,
+                    name: "year-story-\(scene.rawValue)",
+                    in: directory
+                )
+                let poster = YearStoryPoster(recap: yearRecap, scene: scene, masked: false, reveal: 1, layout: .card)
+                guard let data = poster.pngData(scheme: .dark) else { fatalError("Year story export failed") }
+                do { try data.write(to: directory.appendingPathComponent("year-card-\(scene.rawValue).png")) }
+                catch { fatalError("Year story export failed: \(error)") }
+            }
+            if yearScenes.contains(.share) {
+                render(
+                    YearStoryViewer(recap: yearRecap, masked: false, settledScene: .share),
+                    size: CGSize(width: 1040, height: 680),
+                    colorScheme: .dark,
+                    name: "year-story-share",
+                    in: directory
+                )
+            }
         }
 
         render(
@@ -336,6 +368,20 @@ enum SnapshotRunner {
             size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
             colorScheme: .dark,
             name: "06-analytics-dark",
+            chrome: true,
+            in: directory
+        )
+
+        render(
+            AppRootView(initialRoute: .analytics)
+                .environment(\.analyticsLaunchScope, .year)
+                .environmentObject(settings)
+                .environmentObject(previewRates)
+                .environmentObject(SyncService.shared)
+                .modelContainer(container),
+            size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            colorScheme: .dark,
+            name: "06c-analytics-year",
             chrome: true,
             in: directory
         )

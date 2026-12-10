@@ -121,6 +121,11 @@ checks, and edge cases.
   the largest expense, and net savings, then offers a share screen. Arrow keys and the
   side edges move between scenes. Space pauses. Save or copy any settled slide as a
   1080 × 1350 PNG. The export respects hidden balances and the category filter in Analytics.
+- **Year recap (macOS).** In December, Analytics on the current year shows a plaque
+  under the expenses / income / left summary. It opens a year story: cover, top three
+  spending categories, the most expensive day, the largest purchase, the most
+  profitable day, a typical day beside the heaviest one, and the net amount set
+  aside. An empty frame is skipped. Transfers stay out of the categories.
 - **Transactions.** Record expenses and income in the account currency. In lists,
   transaction and plan icons show in the category color without a tile backing.
   The date defaults to now and can be changed. After a transaction is saved for

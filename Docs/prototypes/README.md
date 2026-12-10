@@ -3,6 +3,9 @@
 > **New operation sheet.** `new-operation.html` is the interactive prototype of
 > the «Новая операция» sheet; see `new-operation-notes.md` for the rationale,
 > fidelity and porting notes. The rest of this file documents `analytics.html`.
+>
+> **Period switcher.** `period-switcher.html` is the interactive prototype of
+> the Overview period control. See `period-switcher-notes.md`.
 
 # Analytics screen prototype
 

@@ -8,6 +8,7 @@ struct OverviewView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var headerHost: DetailHeaderHost
     @EnvironmentObject private var rates: RateStore
+    @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query(sort: [SortDescriptor(\Account.sortIndex, order: .forward)]) private var accounts: [Account]
@@ -21,7 +22,6 @@ struct OverviewView: View {
     let onNewOperation: (Account?) -> Void
     let onNewAccount: () -> Void
     let onOpenAccount: (Account) -> Void
-    let onOpenPeriods: () -> Void
     let onOpenOperations: () -> Void
     let onEditOperation: (Operation) -> Void
 
@@ -29,12 +29,13 @@ struct OverviewView: View {
     @State private var highlightedAccountID: UUID?
     @StateObject private var newRows = NewRowHighlighter()
 
-    private var currentPeriod: Period? {
-        PeriodService.currentPeriod(in: periods)
+    /// The month on screen. Defaults to the one that contains today.
+    private var shownPeriod: Period? {
+        viewedPeriods.period(in: periods)
     }
 
     private var periodOperations: [Operation] {
-        Finance.operations(operations, in: currentPeriod)
+        Finance.operations(operations, in: shownPeriod)
     }
 
     /// The accounts this page talks about. Hiding one keeps its money and its
@@ -77,9 +78,15 @@ struct OverviewView: View {
     private var subtitle: String {
         var parts = [Finance.accountsCountText(visibleAccounts.count)]
         parts.append(Finance.operationsCountText(periodOperations.count) + String(localized: "transaction.in_period_suffix"))
-        if let currentPeriod {
-            let left = max(0, AppDate.daysBetween(.now, currentPeriod.end))
-            parts.append(Finance.daysText(left) + String(localized: "period.time_left_suffix"))
+        if let shownPeriod {
+            if shownPeriod.contains(.now) {
+                let left = max(0, AppDate.daysBetween(.now, shownPeriod.end))
+                parts.append(Finance.daysText(left) + String(localized: "period.time_left_suffix"))
+            } else if shownPeriod.end < .now {
+                parts.append(String(localized: "period.closed"))
+            } else {
+                parts.append(String(localized: "period.not_started"))
+            }
         }
         return parts.joined(separator: " · ")
     }
@@ -106,12 +113,13 @@ struct OverviewView: View {
     }
 
     private var headerKey: String {
-        "overview|\(subtitle)|\(periodRevision)"
+        let token = shownPeriod.map { "\($0.id.uuidString)|\($0.start.timeIntervalSince1970)|\($0.end.timeIntervalSince1970)" } ?? ""
+        return "overview|\(subtitle)|\(periodRevision)|\(token)"
     }
 
     private var headerTrailing: some View {
         HStack(spacing: AppStyle.Spacing.xSmall) {
-            periodButton
+            PeriodSwitcher()
             Button {
                 onNewOperation(nil)
             } label: {
@@ -120,6 +128,8 @@ struct OverviewView: View {
             .buttonStyle(.montra(.primary))
             .fixedSize(horizontal: true, vertical: false)
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
     }
 
     private func syncHeader() {
@@ -130,24 +140,6 @@ struct OverviewView: View {
             onBack: nil,
             trailing: AnyView(headerTrailing)
         )
-    }
-
-    private var periodButton: some View {
-        Button {
-            onOpenPeriods()
-        } label: {
-            HStack(spacing: AppStyle.Spacing.xxSmallPlus) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 11, weight: .semibold))
-                Text(currentPeriod?.title ?? String(localized: "common.period"))
-                    .monospacedDigit()
-                    .contentTransition(reduceMotion ? .identity : .numericText())
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: currentPeriod?.title)
-            }
-        }
-        .buttonStyle(.montra(.secondary))
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(String(localized: "transaction.list.period \(currentPeriod?.title ?? String(localized: "common.not_set"))"))
     }
 
     // MARK: - Hero
@@ -424,9 +416,8 @@ struct OverviewView: View {
 
             OverviewCard {
                 PeriodSummaryRow(
-                    period: currentPeriod,
-                    daysLeft: currentPeriod.map { max(0, AppDate.daysBetween(.now, $0.end)) } ?? 0,
-                    onOpen: onOpenPeriods
+                    period: shownPeriod,
+                    onShowCurrent: shownPeriod?.contains(.now) == true ? nil : { viewedPeriods.showCurrent() }
                 )
 
                 InsetCardDivider(horizontalInset: AppStyle.Row.cardHorizontalPadding)
@@ -449,6 +440,13 @@ struct OverviewView: View {
                     value: money(summary.free),
                     isEmphasized: true
                 )
+            }
+
+            if let confirmation = viewedPeriods.confirmation {
+                Text(confirmation)
+                    .font(AppStyle.Typography.callout)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -481,11 +479,19 @@ struct OverviewView: View {
 
             OverviewCard {
                 let recent = recentOperations
-                if recent.isEmpty {
+                if operations.isEmpty {
                     EmptyState(
                         symbol: "arrow.left.arrow.right",
                         title: String(localized: "overview.no_transactions_yet"),
                         message: String(localized: "overview.add_your_first_expense_or"),
+                        actionTitle: String(localized: "transaction.new"),
+                        action: { onNewOperation(nil) }
+                    )
+                } else if recent.isEmpty {
+                    EmptyState(
+                        symbol: "calendar",
+                        title: String(localized: "overview.no_transactions_in_period"),
+                        message: String(localized: "overview.no_transactions_in_period_message"),
                         actionTitle: String(localized: "transaction.new"),
                         action: { onNewOperation(nil) }
                     )
@@ -509,7 +515,7 @@ struct OverviewView: View {
     }
 
     private var recentOperations: [Operation] {
-        Array(operations.prefix(5))
+        Array(periodOperations.prefix(5))
     }
 
     private var recentIDs: [UUID] {
@@ -655,51 +661,48 @@ private struct AccountCardFramePublisher: ViewModifier {
 
 private struct PeriodSummaryRow: View {
     let period: Period?
-    let daysLeft: Int
-    let onOpen: () -> Void
-
-    @State private var isHovering = false
+    /// Shown when the month on screen is not the one that contains today.
+    var onShowCurrent: (() -> Void)?
 
     var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: AppStyle.Spacing.small) {
-                ListRowIcon(symbol: "calendar", color: AppColors.Chart.blueTile)
+        HStack(spacing: AppStyle.Spacing.small) {
+            ListRowIcon(symbol: "calendar", color: AppColors.Chart.blueTile)
 
-                VStack(alignment: .leading, spacing: AppStyle.Spacing.xxxSmall) {
-                    Text(String(localized: "common.current_period"))
-                        .font(AppStyle.Typography.headline)
-                    if let period {
-                        Text(figures: String(localized: "period.time_left \(period.title) \(Finance.daysText(daysLeft))"),
-                             style: AppStyle.Typography.callout)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
-                    } else {
-                        Text(String(localized: "overview.set_your_payday_in_settings"))
-                            .font(AppStyle.Typography.callout)
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
-                }
-
-                Spacer(minLength: AppStyle.Spacing.small)
-
-                HStack(spacing: AppStyle.Spacing.xxSmall) {
-                    Text(String(localized: "common.edit"))
-                        .font(AppStyle.Typography.callout)
-                        .foregroundStyle(AppColors.textSecondary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppColors.textTertiary)
-                }
+            VStack(alignment: .leading, spacing: AppStyle.Spacing.xxxSmall) {
+                Text(title)
+                    .font(AppStyle.Typography.headline)
+                    .lineLimit(1)
+                Text(figures: detail, style: AppStyle.Typography.callout)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
             }
-            .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
-            .padding(.vertical, AppStyle.Spacing.small)
-            .background(isHovering ? AppColors.fillSecondary.opacity(0.5) : .clear)
-            .contentShape(Rectangle())
+
+            Spacer(minLength: AppStyle.Spacing.small)
+
+            if let onShowCurrent {
+                Button(String(localized: "period.go_to_current"), action: onShowCurrent)
+                    .buttonStyle(.montra(.quiet, size: .small))
+            }
         }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .pointingHandOnHover()
-        .accessibilityLabel(String(localized: "overview.edit_the_current_period"))
+        .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
+        .padding(.vertical, AppStyle.Spacing.small)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        guard let period else { return String(localized: "common.period") }
+        if period.contains(.now) { return String(localized: "common.current_period") }
+        return period.title
+    }
+
+    private var detail: String {
+        guard let period else { return String(localized: "overview.set_your_payday_in_settings") }
+        if period.contains(.now) {
+            let left = max(0, AppDate.daysBetween(.now, period.end))
+            return String(localized: "period.time_left \(period.title) \(Finance.daysText(left))")
+        }
+        if period.end < .now { return String(localized: "period.closed") }
+        return String(localized: "period.not_started")
     }
 }
 

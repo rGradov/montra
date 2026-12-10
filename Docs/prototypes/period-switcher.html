@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montra — период на обзоре</title>
+<style>
+@font-face{
+  font-family:"Onest";
+  src:url("../../Montra/Resources/Fonts/OnestText.ttf") format("truetype");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Onest";
+  src:url("../../Montra/Resources/Fonts/OnestText.ttf") format("truetype");
+  font-weight:500;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Onest";
+  src:url("../../Montra/Resources/Fonts/OnestText.ttf") format("truetype");
+  font-weight:600;
+  font-style:normal;
+  font-display:swap;
+}
+:root{
+  --font-body:"Onest",-apple-system,"Inter",system-ui,sans-serif;
+  --font-num:"SF Pro Rounded",ui-rounded,"SF Compact Rounded",system-ui,sans-serif;
+  --radius-sm:6px;
+  --radius-md:8px;
+  --radius-lg:14px;
+  --radius-pill:999px;
+  --motion-fast:.12s;
+}
+html[data-theme="dark"]{
+  --text-primary:#ECEAE6;
+  --text-secondary:#A6A39D;
+  --text-tertiary:#807D78;
+  --surface-base:#171615;
+  --surface-card:#1E1D1C;
+  --surface-raised:#2B2A28;
+  --surface-hover:#2A2927;
+  --fill-secondary:#282725;
+  --fill-hover:#2F2E2C;
+  --fill-pressed:#373533;
+  --border-subtle:#302F2D;
+  --border-strong:#3D3B38;
+  --action-primary:#ECEAE6;
+  --action-primary-hover:#F6F4F1;
+  --action-primary-pressed:#D8D5D0;
+  --on-action:#171615;
+  --accent:#4C9EEA;
+  --status-safe:#5FD36B;
+  --safe-fill:#1B2E22;
+  --page-bg:#0C0B0A;
+  --page-glow:rgba(255,255,255,.05);
+  --window-border:rgba(255,255,255,.07);
+  --popover-shadow:0 18px 46px rgba(0,0,0,.5);
+  --tone-green:#4FC261;
+  --tone-blue:#3A94D0;
+  --tone-amber:#F0B020;
+  --tone-purple:#DA93BA;
+  --tone-vermillion:#E8772A;
+  --tone-gray:#8C8983;
+}
+html[data-theme="light"]{
+  --text-primary:#2E2D2B;
+  --text-secondary:#64625E;
+  --text-tertiary:#85827C;
+  --surface-base:#F6F5F3;
+  --surface-card:#FFFFFF;
+  --surface-raised:#FFFFFF;
+  --surface-hover:#F4F2EF;
+  --fill-secondary:#EFEDEA;
+  --fill-hover:#E8E6E2;
+  --fill-pressed:#DFDCD8;
+  --border-subtle:#E6E3DF;
+  --border-strong:#D5D2CD;
+  --action-primary:#353431;
+  --action-primary-hover:#42403D;
+  --action-primary-pressed:#2A2927;
+  --on-action:#FFFFFF;
+  --accent:#0A6ED1;
+  --status-safe:#1F7A35;
+  --safe-fill:#E6F4EA;
+  --page-bg:#E8E4DE;
+  --page-glow:rgba(255,255,255,.5);
+  --window-border:rgba(0,0,0,.10);
+  --popover-shadow:0 18px 40px rgba(36,32,26,.22);
+  --tone-green:#2C8A3E;
+  --tone-blue:#0072B2;
+  --tone-amber:#A56E00;
+  --tone-purple:#B35A8D;
+  --tone-vermillion:#B24A00;
+  --tone-gray:#8C8983;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1100px 620px at 50% 16%,var(--page-glow),transparent 62%),
+    var(--page-bg);
+  color:var(--text-primary);
+  font:400 13px/1.35 var(--font-body);
+  letter-spacing:.12px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:0}
+.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.stage{
+  width:1080px;
+  margin:32px auto 40px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+.window{
+  position:relative;
+  width:1080px;
+  height:700px;
+  overflow:hidden;
+  border-radius:12px;
+  background:var(--surface-base);
+  border:1px solid var(--window-border);
+  box-shadow:0 40px 110px rgba(0,0,0,.55),0 8px 28px rgba(0,0,0,.35);
+}
+html[data-theme="light"] .window{box-shadow:0 34px 90px rgba(44,38,30,.32),0 8px 24px rgba(44,38,30,.14)}
+.app{display:flex;height:100%;background:var(--surface-base)}
+
+.sidebar{
+  position:relative;
+  width:228px;
+  flex:none;
+  height:100%;
+  padding:14px 12px;
+  display:flex;
+  flex-direction:column;
+  background:var(--surface-card);
+  border-right:.5px solid var(--border-subtle);
+}
+.traffic{position:absolute;top:14px;left:16px;display:flex;gap:8px}
+.traffic i{width:11px;height:11px;border-radius:50%;display:block}
+.traffic i:nth-child(1){background:#FF5F57}
+.traffic i:nth-child(2){background:#FEBC2E}
+.traffic i:nth-child(3){background:#28C840}
+.brand{display:flex;align-items:center;gap:9px;margin:34px 8px 22px;font-size:14px;font-weight:600;letter-spacing:.1px}
+.brand-mark{
+  width:23px;height:23px;border-radius:7px;
+  display:grid;place-items:center;
+  color:#fff;font-size:14px;font-family:var(--font-num);font-weight:700;
+  background:linear-gradient(150deg,#8B5CF6 0%,#4C6FF0 55%,#2FA8E8 100%);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35),0 2px 6px rgba(60,40,160,.45);
+}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{
+  height:30px;width:100%;
+  display:flex;align-items:center;gap:9px;
+  padding:0 9px;border-radius:6px;
+  color:var(--text-secondary);font-size:13px;text-align:left;
+}
+.nav-item .ic{width:15px;height:15px;color:var(--text-tertiary)}
+.nav-item.active{background:var(--fill-secondary);color:var(--text-primary);font-weight:500}
+.nav-item.active .ic{color:var(--text-primary)}
+.nav-item:hover:not(.active){background:var(--surface-hover);color:var(--text-primary)}
+.nav-group{margin:16px 9px 5px;font-size:11px;letter-spacing:.3px;color:var(--text-tertiary)}
+.nav-account{display:flex;align-items:center;gap:9px;height:29px;padding:0 9px;border-radius:6px;color:var(--text-secondary);font-size:13px}
+.nav-account .nav-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-account .nav-bal{font-size:11.5px;color:var(--text-secondary)}
+.mini-tile{width:18px;height:18px;border-radius:5px;flex:none}
+
+main{
+  position:relative;
+  flex:1;min-width:0;
+  padding:22px 28px 28px;
+  display:flex;flex-direction:column;
+}
+.top{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.scrim{
+  position:absolute;inset:0;z-index:4;
+  background:rgba(0,0,0,.42);
+}
+html[data-theme="light"] .scrim{background:rgba(36,32,26,.18)}
+.scrim[hidden]{display:none!important}
+.top h1{margin:0;font-size:26px;font-weight:600;letter-spacing:0;line-height:1.15}
+.sub{margin:3px 0 0;color:var(--text-secondary);font-size:12px;letter-spacing:.25px;white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+
+.btn{
+  height:30px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 14px;border-radius:var(--radius-pill);
+  font-size:13px;font-weight:600;letter-spacing:.15px;white-space:nowrap;
+  transition:background var(--motion-fast),opacity var(--motion-fast),transform var(--motion-fast);
+}
+.btn .ic{width:13px;height:13px;stroke-width:2}
+.btn-primary{background:var(--action-primary);color:var(--on-action)}
+.btn-primary:hover:not(:disabled){background:var(--action-primary-hover)}
+.btn-primary:active:not(:disabled){background:var(--action-primary-pressed);transform:translateY(.5px)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn-sm{height:28px;padding:0 12px;font-size:13px}
+
+.anchor{position:relative}
+.switcher{
+  height:30px;
+  display:inline-flex;align-items:stretch;
+  border-radius:var(--radius-pill);
+  background:var(--fill-secondary);
+  border:1px solid var(--border-strong);
+  overflow:hidden;
+}
+.switcher.is-open{background:var(--fill-pressed)}
+.switcher .chev,.switcher .face{
+  display:inline-flex;align-items:center;justify-content:center;
+  color:var(--text-primary);
+}
+.switcher .chev{width:28px;color:var(--text-secondary)}
+.switcher .chev:hover:not(:disabled){background:var(--fill-hover);color:var(--text-primary)}
+.switcher .chev:disabled{opacity:.35;cursor:default}
+.switcher .face{gap:6px;padding:0 10px;font-weight:600;letter-spacing:.12px}
+.switcher .face:hover{background:var(--fill-hover)}
+.switcher .face .ic{width:13px;height:13px;color:var(--text-secondary)}
+.vdiv{width:1px;background:var(--border-strong);margin:7px 0;flex:none}
+
+.popover{
+  position:absolute;
+  top:calc(100% + 8px);
+  right:0;
+  width:392px;
+  padding:6px;
+  background:var(--surface-raised);
+  border:1px solid var(--border-strong);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--popover-shadow);
+  z-index:20;
+}
+.popover[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  .flash{animation:none!important}
+}
+.pop-label{
+  padding:6px 10px 4px;
+  font-size:11px;font-weight:500;letter-spacing:.3px;
+  color:var(--text-tertiary);
+}
+.plist{max-height:268px;overflow:auto;overscroll-behavior:contain}
+.plist::-webkit-scrollbar{width:8px}
+.plist::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+.period{
+  width:100%;min-height:34px;
+  display:flex;align-items:center;gap:8px;
+  padding:5px 8px;border-radius:8px;
+  color:var(--text-primary);text-align:left;
+}
+.period:hover{background:var(--fill-hover)}
+.period.is-on{background:var(--fill-pressed)}
+.period .mark{width:14px;height:14px;flex:none;display:grid;place-items:center}
+.period .mark svg{width:12px;height:12px}
+.period .when{flex:1;min-width:0;white-space:nowrap;font-size:13px;letter-spacing:.12px}
+.period.is-on .when{font-weight:600}
+.period .days{flex:none;font-size:11px;letter-spacing:.3px;color:var(--text-tertiary)}
+.badge{
+  flex:none;
+  font-size:11px;font-weight:500;letter-spacing:.2px;
+  padding:1px 6px;border-radius:var(--radius-sm);
+  border:.5px solid transparent;
+}
+.badge-now{color:var(--status-safe);background:var(--safe-fill);border-color:color-mix(in srgb,var(--status-safe) 22%,transparent)}
+.badge-moved{color:var(--text-secondary);background:var(--fill-secondary);border-color:var(--border-subtle)}
+.jump{
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:32px;padding:6px 8px;margin-bottom:2px;
+  border-radius:8px;color:var(--text-primary);text-align:left;font-weight:600;
+}
+.jump:hover{background:var(--fill-hover)}
+.jump .where{color:var(--text-secondary);font-weight:400;font-size:12px}
+.foot{margin-top:4px;padding-top:4px;border-top:.5px solid var(--border-subtle)}
+.foot button,.back{
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:32px;padding:6px 8px;border-radius:8px;
+  color:var(--text-secondary);text-align:left;font-size:13px;
+}
+.foot button:hover,.back:hover{background:var(--fill-hover);color:var(--text-primary)}
+.panel{padding:4px 4px 6px}
+.panel h2{margin:2px 8px 0;font-size:15px;font-weight:600;letter-spacing:.1px}
+.lead{margin:4px 8px 10px;color:var(--text-secondary);font-size:12px;letter-spacing:.2px;line-height:1.4}
+.field{display:flex;align-items:center;gap:8px;margin:0 8px 8px}
+.field span{width:52px;flex:none;color:var(--text-secondary);font-size:12px;letter-spacing:.2px}
+.field input{
+  flex:1;height:32px;border-radius:var(--radius-md);
+  background:var(--fill-secondary);
+  border:1px solid var(--border-subtle);
+  padding:0 10px;
+  color:var(--text-primary);
+}
+html[data-theme="dark"] .field input{color-scheme:dark}
+html[data-theme="light"] .field input{color-scheme:light}
+.hint{margin:0 8px 10px;min-height:32px;color:var(--text-tertiary);font-size:12px;letter-spacing:.2px;line-height:1.4}
+.panel-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px}
+.quiet{
+  height:28px;padding:0 8px;border-radius:8px;
+  color:var(--text-secondary);font-size:13px;
+}
+.quiet:hover:not(:disabled){background:var(--fill-hover);color:var(--text-primary)}
+.quiet:disabled{opacity:.4;cursor:default}
+
+.hero{margin-top:26px;max-width:280px}
+.balance{font-size:32px;font-weight:700;letter-spacing:0;line-height:1.05}
+.balance .unit{font-size:18px;font-weight:600;color:var(--text-secondary);margin-left:4px}
+.muted{margin-top:4px;color:var(--text-secondary);font-size:13px;letter-spacing:.15px}
+.spend-line{margin-top:14px}
+.spend-line .kicker{color:var(--text-secondary);font-size:11px;letter-spacing:.3px}
+.spend-line .figure{margin-top:2px;font-size:18px;font-weight:600;letter-spacing:0}
+.spend-line .figure .unit{font-size:13px;font-weight:500;color:var(--text-secondary);margin-left:4px}
+.flash{animation:flash .55s ease}
+@keyframes flash{from{color:var(--accent)}to{color:var(--text-primary)}}
+
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:22px;background:var(--fill-secondary)}
+.bar i{display:block;height:100%}
+.bar i:nth-child(1){width:5%;background:var(--tone-blue)}
+.bar i:nth-child(2){width:76%;background:var(--tone-green)}
+.bar i:nth-child(3){width:19%;background:var(--tone-amber)}
+.bar-caption{margin-top:6px;color:var(--text-tertiary);font-size:11px;letter-spacing:.3px}
+
+.period-card{
+  margin-top:18px;
+  width:100%;
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;
+  border-radius:var(--radius-lg);
+  background:var(--surface-card);
+  border:.5px solid var(--border-subtle);
+  text-align:left;
+}
+.period-card:hover{background:var(--surface-hover)}
+.cal-tile{
+  width:28px;height:28px;border-radius:7px;flex:none;
+  display:grid;place-items:center;
+  background:#1E78BA;color:#fff;
+}
+html[data-theme="light"] .cal-tile{background:#0072B2}
+.cal-tile .ic{width:14px;height:14px;stroke-width:1.8}
+.card-copy{flex:1;min-width:0}
+.card-title{font-size:13px;font-weight:600;letter-spacing:.15px}
+.card-sub{margin-top:2px;color:var(--text-secondary);font-size:12px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.text-btn{
+  height:26px;padding:0 10px;border-radius:var(--radius-pill);flex:none;
+  border:1px solid var(--border-strong);
+  color:var(--text-primary);font-size:12px;font-weight:600;letter-spacing:.15px;
+  background:var(--fill-secondary);
+}
+.text-btn:hover{background:var(--fill-hover)}
+
+.ops-label{margin:18px 2px 8px;font-size:13px;font-weight:600;letter-spacing:.15px;color:var(--text-secondary)}
+.ops{
+  background:var(--surface-card);
+  border:.5px solid var(--border-subtle);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+}
+.op{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px}
+.op + .op{box-shadow:inset 0 .5px 0 var(--border-subtle)}
+.tile{width:28px;height:28px;border-radius:7px;flex:none}
+.tone-green{background:var(--tone-green)}
+.tone-blue{background:var(--tone-blue)}
+.tone-amber{background:var(--tone-amber)}
+.tone-purple{background:var(--tone-purple)}
+.tone-vermillion{background:var(--tone-vermillion)}
+.tone-gray{background:var(--tone-gray)}
+.op-main{flex:1;min-width:0}
+.op-name{font-size:13px;font-weight:500}
+.op-day{color:var(--text-tertiary);font-size:11px;letter-spacing:.3px}
+.op-amt{font-size:13px;font-weight:600;letter-spacing:0}
+.op-amt.income{color:var(--status-safe)}
+.op-amt .unit{font-weight:500;color:var(--text-secondary);margin-left:3px}
+.op-amt.income .unit{color:var(--status-safe)}
+.empty{padding:18px 14px;color:var(--text-secondary);font-size:13px}
+
+.toast{
+  position:absolute;left:50%;bottom:18px;transform:translate(-50%,8px);
+  display:flex;align-items:center;gap:8px;
+  max-width:calc(100% - 48px);
+  padding:9px 14px;border-radius:var(--radius-md);
+  background:var(--surface-raised);
+  border:1px solid var(--border-subtle);
+  box-shadow:var(--popover-shadow);
+  opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;
+  z-index:30;
+}
+.toast.is-visible{opacity:1;transform:translate(-50%,0)}
+.toast .ic{color:var(--status-safe)}
+.toast-title{font-size:12px;font-weight:600;letter-spacing:.15px}
+.toast-sub{margin-top:1px;font-size:11px;color:var(--text-secondary)}
+
+.devbar{
+  width:1080px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  color:var(--text-tertiary);font-size:11.5px;
+}
+.dev-note{max-width:720px;line-height:1.4}
+.dev-note b{color:var(--text-secondary);font-weight:500}
+.dev-actions{display:flex;align-items:center;gap:6px;flex:none}
+.dev-btn{
+  height:26px;padding:0 10px;border-radius:6px;
+  border:1px solid var(--border-subtle);
+  color:var(--text-secondary);font-size:11px;
+  background:var(--fill-secondary);
+}
+.dev-btn:hover{background:var(--fill-hover);color:var(--text-primary)}
+.dev-hint{color:var(--text-tertiary);margin-left:6px;white-space:nowrap}
+
+@media (max-width:1120px){
+  .stage{width:min(1080px,calc(100vw - 24px));margin-top:12px}
+  .window,.devbar{width:100%}
+  .window{height:auto;min-height:700px}
+  .sub{white-space:normal}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="window" id="window">
+    <div class="app">
+      <aside class="sidebar">
+        <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="brand"><span class="brand-mark">M</span> Montra</div>
+        <nav class="side-nav" aria-label="Разделы">
+          <button class="nav-item active" type="button" data-nav="overview">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Обзор
+          </button>
+          <button class="nav-item" type="button" data-nav="else">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M6 6h12M6 12h12M6 18h8"/></svg>
+            Операции
+          </button>
+          <button class="nav-item" type="button" data-nav="else">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg>
+            Аналитика
+          </button>
+          <button class="nav-item" type="button" data-nav="else">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3V20.5M4.9 6.4l1.6 1.6M17.5 16l1.6 1.6M3.5 12h2.2M18.3 12h2.2M4.9 17.6l1.6-1.6M17.5 8l1.6-1.6"/></svg>
+            Настройки
+          </button>
+        </nav>
+        <div class="nav-group">Счета</div>
+        <div class="nav-account"><i class="mini-tile tone-blue"></i><span class="nav-name">Наличные</span><span class="nav-bal num">420,00</span></div>
+        <div class="nav-account"><i class="mini-tile tone-green"></i><span class="nav-name">Карта</span><span class="nav-bal num">6 400,50</span></div>
+        <div class="nav-account"><i class="mini-tile tone-amber"></i><span class="nav-name">Вклад</span><span class="nav-bal num">1 600,00</span></div>
+      </aside>
+
+      <main>
+        <div class="scrim" id="scrim" hidden></div>
+        <header class="top">
+          <div>
+            <h1>Обзор</h1>
+            <p class="sub" id="subtitle"></p>
+          </div>
+          <div class="top-actions">
+            <div class="anchor" id="anchor">
+              <div class="switcher" id="switcher">
+                <button type="button" class="chev" id="prevBtn" aria-label="Предыдущий период">
+                  <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>
+                </button>
+                <i class="vdiv" aria-hidden="true"></i>
+                <button type="button" class="face" id="openBtn" aria-haspopup="dialog" aria-controls="popover">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/></svg>
+                  <span id="faceLabel"></span>
+                </button>
+                <i class="vdiv" aria-hidden="true"></i>
+                <button type="button" class="chev" id="nextBtn" aria-label="Следующий период">
+                  <svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>
+                </button>
+              </div>
+              <div class="popover" id="popover" role="dialog" aria-labelledby="popLabel" hidden></div>
+            </div>
+            <button type="button" class="btn btn-primary" id="newBtn">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              Новая операция
+            </button>
+          </div>
+        </header>
+
+        <section class="hero" aria-label="Сводка">
+          <div class="balance"><span class="num">8 420,50</span><span class="unit">Br</span></div>
+          <div class="muted">на <span class="num">3</span> счетах</div>
+          <div class="spend-line">
+            <div class="kicker">Расходы за период</div>
+            <div class="figure" id="spend"></div>
+          </div>
+        </section>
+
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="bar-caption">Наличные · Карта · Вклад</div>
+
+        <button type="button" class="period-card" id="periodCard">
+          <span class="cal-tile" aria-hidden="true">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/></svg>
+          </span>
+          <span class="card-copy">
+            <span class="card-title" id="cardTitle"></span>
+            <span class="card-sub" id="cardSub"></span>
+          </span>
+          <span id="cardTrail"></span>
+        </button>
+
+        <div class="ops-label">Операции</div>
+        <div class="ops" id="ops"></div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="ic" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>
+      <div>
+        <div class="toast-title" id="toastTitle"></div>
+        <div class="toast-sub" id="toastSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="devbar">
+    <div class="dev-note"><b>Прототип.</b> Стрелки и список сразу меняют месяц на обзоре. «Границы» двигают сам месяц, соседи подтягиваются. День зарплаты остаётся в Настройках.</div>
+    <div class="dev-actions">
+      <button class="dev-btn" id="themeBtn" type="button">Светлая тема</button>
+      <button class="dev-btn" id="resetBtn" type="button">Сбросить</button>
+      <span class="dev-hint">← → листать · Esc закрыть</span>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const TODAY = '2026-12-10';
+const PAYDAY = 15;
+const MON = ['янв.','февр.','мар.','апр.','мая','июн.','июл.','авг.','сент.','окт.','нояб.','дек.'];
+const CATS = {
+  salary: { name: 'Зарплата', tone: 'green' },
+  rent: { name: 'Аренда', tone: 'blue' },
+  food: { name: 'Продукты', tone: 'amber' },
+  transport: { name: 'Транспорт', tone: 'purple' },
+  cafe: { name: 'Кафе', tone: 'vermillion' },
+  sub: { name: 'Подписка', tone: 'gray' }
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+
+let periods = [];
+let ledger = [];
+let viewId = '';
+let open = true;
+let screen = 'list';
+let draft = null;
+let toastTimer = 0;
+let lastSpend = '';
+
+function parse(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function iso(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function addDays(value, n) {
+  const date = parse(value);
+  date.setDate(date.getDate() + n);
+  return iso(date);
+}
+function inclusiveDays(start, end) {
+  return Math.round((parse(end) - parse(start)) / 86400000) + 1;
+}
+function plural(n, one, few, many) {
+  const abs = Math.abs(n) % 100;
+  const d = abs % 10;
+  if (abs > 10 && abs < 20) return many;
+  if (d === 1) return one;
+  if (d >= 2 && d <= 4) return few;
+  return many;
+}
+function dayNum(value) { return parse(value).getDate(); }
+function mon(value) { return MON[parse(value).getMonth()]; }
+function shortText(value) { return `${dayNum(value)} ${mon(value)}`; }
+function shortHTML(value) { return `<span class="num">${dayNum(value)}</span> ${mon(value)}`; }
+function rangeHTML(start, end) { return `${shortHTML(start)} — ${shortHTML(end)}`; }
+function countHTML(n, one, few, many) {
+  return `<span class="num">${n}</span> ${plural(n, one, few, many)}`;
+}
+function moneyHTML(amount, signed) {
+  const abs = Math.abs(amount).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sign = amount < 0 ? '−' : (signed && amount > 0 ? '+' : '');
+  return `<span class="num">${sign}${abs}</span>`;
+}
+function moneyUnit(amount, signed, income) {
+  const cls = income ? ' unit' : ' unit';
+  return `${moneyHTML(amount, signed)}<span class="${income ? 'unit' : 'unit'}">Br</span>`;
+}
+
+function rulePeriods(day) {
+  const bounds = [];
+  for (let i = 0; i <= 16; i++) {
+    const cursor = new Date(2026, 1 + i, 1);
+    const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+    bounds.push(iso(new Date(cursor.getFullYear(), cursor.getMonth(), Math.min(day, last))));
+  }
+  const out = [];
+  for (let i = 0; i < bounds.length - 1; i++) {
+    out.push({ start: bounds[i], end: addDays(bounds[i + 1], -1) });
+  }
+  return out;
+}
+function ruleWindowFor(period) {
+  let best = null;
+  let bestDays = -1;
+  for (const window of rulePeriods(PAYDAY)) {
+    const from = window.start > period.start ? window.start : period.start;
+    const to = window.end < period.end ? window.end : period.end;
+    const days = from <= to ? inclusiveDays(from, to) : 0;
+    if (days > bestDays) {
+      bestDays = days;
+      best = window;
+    }
+  }
+  return best;
+}
+function isShifted(period) {
+  const window = ruleWindowFor(period);
+  return !window || window.start !== period.start || window.end !== period.end;
+}
+function current() {
+  return periods.find((period) => period.start <= TODAY && TODAY <= period.end) || periods[periods.length - 1];
+}
+function viewed() {
+  return periods.find((period) => period.id === viewId) || current();
+}
+function relation(period) {
+  if (period.start <= TODAY && TODAY <= period.end) return 'now';
+  if (period.end < TODAY) return 'past';
+  return 'future';
+}
+function txsIn(period) {
+  return ledger
+    .filter((tx) => tx.day >= period.start && tx.day <= period.end)
+    .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+}
+function spent(period) {
+  return txsIn(period).reduce((sum, tx) => sum + (tx.amount < 0 ? -tx.amount : 0), 0);
+}
+function limitsFor(period) {
+  const index = periods.findIndex((item) => item.id === period.id);
+  return {
+    minStart: index > 0 ? addDays(periods[index - 1].start, 1) : '2024-01-01',
+    maxEnd: index + 1 < periods.length ? addDays(periods[index + 1].end, -1) : '2030-12-31'
+  };
+}
+function sortPeriods() {
+  periods.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
+function seed() {
+  periods = rulePeriods(PAYDAY)
+    .filter((period) => period.start >= '2026-03-15' && period.start <= '2027-02-15')
+    .map((period) => ({ id: period.start, start: period.start, end: period.end }));
+  const october = periods.find((period) => period.id === '2026-10-15');
+  const november = periods.find((period) => period.id === '2026-11-15');
+  october.end = '2026-11-11';
+  november.start = '2026-11-12';
+
+  ledger = [];
+  periods.forEach((period, index) => {
+    if (period.id === '2026-11-15') {
+      ledger.push(
+        { cat: 'rent', amount: -900, day: '2026-11-12' },
+        { cat: 'salary', amount: 2400, day: '2026-12-01' },
+        { cat: 'food', amount: -186.4, day: '2026-12-06' },
+        { cat: 'transport', amount: -42, day: '2026-12-08' },
+        { cat: 'cafe', amount: -27.5, day: '2026-12-09' }
+      );
+      return;
+    }
+    if (period.start > TODAY) {
+      if (period.id === '2027-01-15') ledger.push({ cat: 'sub', amount: -12.9, day: '2027-01-20' });
+      return;
+    }
+    const food = 62 + ((index * 47) % 180);
+    const cafe = 8 + ((index * 19) % 36);
+    const items = [
+      { cat: 'rent', amount: -900, day: period.start },
+      { cat: 'salary', amount: 2100 + (index % 4) * 150, day: addDays(period.start, 1) },
+      { cat: 'food', amount: -food, day: addDays(period.start, 6) },
+      { cat: 'cafe', amount: -cafe, day: addDays(period.start, 12) }
+    ];
+    if (index % 2 === 0) items.push({ cat: 'transport', amount: -(18 + index * 3), day: addDays(period.start, 9) });
+    ledger.push(...items.filter((tx) => tx.day <= period.end));
+  });
+  viewId = november.id;
+  open = true;
+  screen = 'list';
+  draft = null;
+  lastSpend = '';
+}
+
+function subtitleHTML(period) {
+  const count = txsIn(period).length;
+  const ops = count === 0 ? 'нет операций' : countHTML(count, 'операция', 'операции', 'операций');
+  let tail;
+  if (relation(period) === 'now') tail = `${countHTML(inclusiveDays(TODAY, period.end), 'день', 'дня', 'дней')} до конца`;
+  else if (relation(period) === 'past') tail = 'период завершён';
+  else tail = 'ещё не начался';
+  return `<span class="num">3</span> счёта · ${ops} за период · ${tail}`;
+}
+function cardTitle(period) {
+  if (relation(period) === 'now') return 'Текущий период';
+  if (relation(period) === 'past') return 'Прошлый период';
+  return 'Будущий период';
+}
+function cardSubHTML(period) {
+  const range = rangeHTML(period.start, period.end);
+  if (relation(period) === 'now') {
+    return `${range} · осталось ${countHTML(inclusiveDays(TODAY, period.end), 'день', 'дня', 'дней')}`;
+  }
+  if (relation(period) === 'past') return `${range} · период завершён`;
+  return `${range} · ещё не начался`;
+}
+
+function renderOverview() {
+  const period = viewed();
+  $('#subtitle').innerHTML = subtitleHTML(period);
+  const spend = moneyUnit(spent(period), false, false);
+  const spendEl = $('#spend');
+  if (lastSpend && lastSpend !== spend) spendEl.classList.remove('flash');
+  spendEl.innerHTML = spend;
+  if (lastSpend && lastSpend !== spend) {
+    void spendEl.offsetWidth;
+    spendEl.classList.add('flash');
+  }
+  lastSpend = spend;
+  $('#cardTitle').textContent = cardTitle(period);
+  $('#cardSub').innerHTML = cardSubHTML(period);
+  const onCurrent = period.id === current().id;
+  $('#cardTrail').innerHTML = onCurrent ? '' : '<button type="button" class="text-btn" data-act="today">К текущему</button>';
+
+  const txs = txsIn(period);
+  $('#ops').innerHTML = txs.length
+    ? txs.map((tx) => {
+        const cat = CATS[tx.cat];
+        const income = tx.amount > 0;
+        return `<div class="op">
+          <i class="tile tone-${cat.tone}" aria-hidden="true"></i>
+          <div class="op-main"><div class="op-name">${cat.name}</div><div class="op-day">${shortHTML(tx.day)}</div></div>
+          <div class="op-amt${income ? ' income' : ''}">${moneyUnit(tx.amount, true, income)}</div>
+        </div>`;
+      }).join('')
+    : '<div class="empty">В этом периоде нет операций</div>';
+}
+
+function renderSwitcher() {
+  const period = viewed();
+  const index = periods.findIndex((item) => item.id === period.id);
+  $('#faceLabel').innerHTML = rangeHTML(period.start, period.end);
+  $('#openBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('#openBtn').setAttribute('aria-label', `Выбрать период, ${shortText(period.start)} — ${shortText(period.end)}`);
+  $('#switcher').classList.toggle('is-open', open);
+  const editing = open && screen === 'bounds';
+  $('#prevBtn').disabled = editing || index <= 0;
+  $('#nextBtn').disabled = editing || index < 0 || index >= periods.length - 1;
+}
+
+function listHTML() {
+  const shown = viewed();
+  const now = current();
+  const jump = shown.id === now.id
+    ? ''
+    : `<button type="button" class="jump" data-act="today"><span>К текущему</span><span class="where">${rangeHTML(now.start, now.end)}</span></button>`;
+  const rows = periods.map((period) => {
+    const on = period.id === shown.id;
+    const badges = [
+      relation(period) === 'now' ? '<span class="badge badge-now">сейчас</span>' : '',
+      isShifted(period) ? '<span class="badge badge-moved">сдвинут</span>' : ''
+    ].join('');
+    return `<button type="button" class="period${on ? ' is-on' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-act="pick" data-id="${period.id}">
+      <span class="mark">${on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2 6.3 11.2 12.8 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>
+      <span class="when">${rangeHTML(period.start, period.end)}</span>
+      ${badges}
+      <span class="days">${countHTML(inclusiveDays(period.start, period.end), 'день', 'дня', 'дней')}</span>
+    </button>`;
+  }).join('');
+  return `<div class="pop-label" id="popLabel">Показать на обзоре</div>
+    ${jump}
+    <div class="plist" id="plist" role="listbox">${rows}</div>
+    <div class="foot"><button type="button" data-act="bounds">Границы этого периода <svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>`;
+}
+
+function boundsHTML() {
+  const period = viewed();
+  const limits = limitsFor(period);
+  const invalid = !draft.start || !draft.end || draft.start > draft.end;
+  const dirty = draft.start !== period.start || draft.end !== period.end;
+  const shifted = isShifted(period);
+  let hint = 'Соседние периоды подтянутся, чтобы не было дыры.';
+  if (invalid) hint = 'Конец раньше начала.';
+  else if (dirty) hint = draftHint(period);
+  return `<div class="panel">
+    <button type="button" class="back" data-act="back">← Назад</button>
+    <h2 id="popLabel">Границы</h2>
+    <p class="lead">Меняется длина этого месяца. Обзор останется на нём, соседи подтянутся вплотную.</p>
+    <label class="field"><span>Начало</span><input id="startInput" type="date" value="${draft.start}" min="${limits.minStart}" max="${draft.end || limits.maxEnd}" data-field="start"></label>
+    <label class="field"><span>Конец</span><input id="endInput" type="date" value="${draft.end}" min="${draft.start || limits.minStart}" max="${limits.maxEnd}" data-field="end"></label>
+    <p class="hint">${hint}</p>
+    <div class="panel-actions">
+      <button type="button" class="quiet" data-act="reset" ${shifted ? '' : 'disabled'}>Вернуть по правилу</button>
+      <button type="button" class="btn btn-primary btn-sm" data-act="save" ${!invalid && dirty ? '' : 'disabled'}>Сохранить</button>
+    </div>
+  </div>`;
+}
+function draftHint(period) {
+  const index = periods.findIndex((item) => item.id === period.id);
+  const days = inclusiveDays(draft.start, draft.end);
+  const lines = [`Станет ${shortText(draft.start)} — ${shortText(draft.end)}, ${days} ${plural(days, 'день', 'дня', 'дней')}.`];
+  if (index > 0) {
+    const prev = periods[index - 1];
+    const prevEnd = addDays(draft.start, -1);
+    if (prevEnd !== prev.end && prevEnd > prev.start) lines.push(`Слева: ${shortText(prev.start)} — ${shortText(prevEnd)}.`);
+  }
+  if (index + 1 < periods.length) {
+    const next = periods[index + 1];
+    const nextStart = addDays(draft.end, 1);
+    if (nextStart !== next.start && nextStart < next.end) lines.push(`Справа: ${shortText(nextStart)} — ${shortText(next.end)}.`);
+  }
+  return lines.join(' ');
+}
+
+function render() {
+  renderOverview();
+  renderSwitcher();
+  const popover = $('#popover');
+  $('#scrim').hidden = !open;
+  if (!open) {
+    popover.hidden = true;
+    return;
+  }
+  popover.hidden = false;
+  popover.innerHTML = screen === 'bounds' ? boundsHTML() : listHTML();
+  if (screen === 'list') scrollToViewed();
+}
+function scrollToViewed() {
+  const list = $('#plist');
+  const row = list && list.querySelector('.is-on');
+  if (!list || !row) return;
+  const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+  list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+}
+
+function step(delta) {
+  if (open && screen === 'bounds') return;
+  const index = periods.findIndex((period) => period.id === viewId);
+  const next = periods[index + delta];
+  if (!next) return;
+  viewId = next.id;
+  render();
+}
+function showToast(title, sub) {
+  $('#toastTitle').textContent = title;
+  $('#toastSub').textContent = sub || '';
+  const toast = $('#toast');
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
+}
+function commitDraft(title, sub) {
+  const period = viewed();
+  const index = periods.findIndex((item) => item.id === period.id);
+  period.start = draft.start;
+  period.end = draft.end;
+  if (index > 0) {
+    const prevEnd = addDays(draft.start, -1);
+    if (prevEnd > periods[index - 1].start) periods[index - 1].end = prevEnd;
+  }
+  if (index + 1 < periods.length) {
+    const nextStart = addDays(draft.end, 1);
+    if (nextStart < periods[index + 1].end) periods[index + 1].start = nextStart;
+  }
+  sortPeriods();
+  draft = null;
+  screen = 'list';
+  open = true;
+  showToast(title, sub);
+  render();
+}
+function saveBounds() {
+  const period = viewed();
+  if (!draft || draft.start > draft.end || (draft.start === period.start && draft.end === period.end)) return;
+  commitDraft('Границы сохранены', 'Соседние периоды подтянулись');
+}
+function resetBounds() {
+  const window = ruleWindowFor(viewed());
+  if (!window) return;
+  draft = { start: window.start, end: window.end };
+  commitDraft('Снова по дню зарплаты', '15-е число. Сам день меняется в Настройках.');
+}
+
+$('#prevBtn').addEventListener('click', () => step(-1));
+$('#nextBtn').addEventListener('click', () => step(1));
+$('#openBtn').addEventListener('click', () => {
+  open = !open;
+  if (open) {
+    screen = 'list';
+    draft = null;
+  }
+  render();
+});
+$('#popover').addEventListener('click', (event) => {
+  const target = event.target.closest('[data-act]');
+  if (!target) return;
+  event.stopPropagation();
+  const act = target.dataset.act;
+  if (act === 'pick') {
+    viewId = target.dataset.id;
+    open = false;
+    screen = 'list';
+    render();
+  } else if (act === 'today') {
+    viewId = current().id;
+    open = false;
+    screen = 'list';
+    render();
+  } else if (act === 'bounds') {
+    const period = viewed();
+    draft = { start: period.start, end: period.end };
+    screen = 'bounds';
+    render();
+  } else if (act === 'back') {
+    draft = null;
+    screen = 'list';
+    render();
+  } else if (act === 'save') saveBounds();
+  else if (act === 'reset') resetBounds();
+});
+$('#popover').addEventListener('change', (event) => {
+  if (!draft) return;
+  if (event.target.dataset.field === 'start') draft.start = event.target.value;
+  if (event.target.dataset.field === 'end') draft.end = event.target.value;
+  render();
+});
+$('#window').addEventListener('click', (event) => {
+  if (!open) return;
+  if (event.target.closest('#anchor, #periodCard')) return;
+  open = false;
+  screen = 'list';
+  draft = null;
+  render();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.target.matches('input, textarea')) return;
+  if (event.key === 'Escape' && open) {
+    open = false;
+    screen = 'list';
+    draft = null;
+    render();
+  } else if (event.key === 'ArrowLeft') {
+    step(-1);
+    event.preventDefault();
+  } else if (event.key === 'ArrowRight') {
+    step(1);
+    event.preventDefault();
+  }
+});
+$('#periodCard').addEventListener('click', (event) => {
+  if (event.target.closest('[data-act="today"]')) {
+    viewId = current().id;
+    open = false;
+    render();
+    return;
+  }
+  open = true;
+  screen = 'list';
+  draft = null;
+  render();
+});
+$('#newBtn').addEventListener('click', () => {
+  showToast('Операция не создаётся', 'Этот прототип только про период на обзоре.');
+});
+document.querySelectorAll('[data-nav="else"]').forEach((button) => {
+  button.addEventListener('click', () => {
+    showToast('Открыт только обзор', 'Операции здесь не меняются: над ними другой экран.');
+  });
+});
+$('#themeBtn').addEventListener('click', () => {
+  const root = document.documentElement;
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
+  $('#themeBtn').textContent = next === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+});
+$('#resetBtn').addEventListener('click', () => {
+  seed();
+  render();
+  showToast('Прототип сброшен', 'Снова 12 нояб. — 14 дек.');
+});
+
+seed();
+render();
+</script>
+</body>
+</html>

@@ -54,11 +54,104 @@ enum PeriodService {
         periods.sorted { $0.start < $1.start }
     }
 
+    /// Periods the overview can offer. At most `limit` months, always including
+    /// the one that contains `now`. A month that ended before the first
+    /// transaction or plan stays out — it would be empty — and a future month
+    /// appears only when it already holds one. With no records at all, only the
+    /// month that contains `now` is returned.
+    static func browsablePeriods(
+        in periods: [Period],
+        recordDates: [Date],
+        now: Date = .now,
+        limit: Int = 12,
+        including pinned: Period? = nil
+    ) -> [Period] {
+        let calendar = Calendar.current
+        let sorted = sorted(periods)
+        guard let anchor = sorted.first(where: { $0.contains(now) })
+            ?? sorted.last(where: { $0.start <= now })
+            ?? sorted.first
+        else { return [] }
+        let cap = max(1, limit)
+        guard let anchorIndex = sorted.firstIndex(where: { $0.id == anchor.id }) else {
+            return keeping(pinned, in: [anchor], anchor: anchor, limit: cap)
+        }
+
+        let firstRecord = recordDates.map { calendar.startOfDay(for: $0) }.min()
+        guard let firstRecord else {
+            return keeping(pinned, in: [anchor], anchor: anchor, limit: cap)
+        }
+
+        let pastAndCurrent = sorted[0...anchorIndex].filter { period in
+            period.id == anchor.id || calendar.startOfDay(for: period.end) >= firstRecord
+        }
+        let futureStart = sorted.index(after: anchorIndex)
+        let future = futureStart < sorted.endIndex
+            ? sorted[futureStart...].filter { period in recordDates.contains { period.contains($0) } }
+            : []
+
+        let futureKept = Array(future.prefix(max(0, cap - 1)))
+        let pastKept = Array(pastAndCurrent.suffix(cap - futureKept.count))
+        let listed = pastKept.contains(where: { $0.id == anchor.id })
+            ? pastKept + futureKept
+            : [anchor] + Array(futureKept.prefix(cap - 1))
+        return keeping(pinned, in: listed, anchor: anchor, limit: cap)
+    }
+
+    /// The month on screen stays in the menu after a boundary edit, even when
+    /// that edit leaves it with no records. The cap still holds: an older month
+    /// makes room, and the month that contains `now` is not the one removed.
+    private static func keeping(_ pinned: Period?, in listed: [Period], anchor: Period, limit: Int) -> [Period] {
+        guard let pinned else { return listed }
+        if listed.contains(where: { $0.id == pinned.id }) { return listed }
+        var merged = sorted(listed + [pinned])
+        while merged.count > limit {
+            guard let drop = merged.first(where: { $0.id != pinned.id && $0.id != anchor.id }) else { break }
+            merged.removeAll { $0.id == drop.id }
+        }
+        return merged
+    }
+
+    /// The payday (or fixed-length) window that overlaps `period` the most.
+    /// A start pulled into the previous window still resolves to this month,
+    /// because that month covers more of the edited range.
+    static func ruleWindow(for period: Period, rule: PeriodRule) -> (start: Date, end: Date)? {
+        let generated = generatedPeriods(rule: rule, covering: period.start)
+            + generatedPeriods(rule: rule, covering: period.end)
+        var best: Period?
+        var bestOverlap: TimeInterval = 0
+        for window in generated {
+            let overlap = overlapDuration(period, window)
+            let closer = best.map { abs(window.start.timeIntervalSince(period.start)) < abs($0.start.timeIntervalSince(period.start)) } ?? false
+            if overlap > bestOverlap || (overlap == bestOverlap && overlap > 0 && closer) {
+                bestOverlap = overlap
+                best = window
+            }
+        }
+        guard let best, bestOverlap > 0 else { return nil }
+        return (best.start, best.end)
+    }
+
+    /// True when the stored bounds are not the rule window with the largest overlap.
+    static func isShifted(_ period: Period, rule: PeriodRule) -> Bool {
+        guard let window = ruleWindow(for: period, rule: rule) else { return false }
+        let calendar = Calendar.current
+        return !calendar.isDate(period.start, inSameDayAs: window.start)
+            || !calendar.isDate(period.end, inSameDayAs: window.end)
+    }
+
     /// Moves one period's boundaries and drags its neighbours along, so the
     /// timeline stays continuous. `startDay` must not cross the previous period's
     /// start, and `endDay` must not cross the next period's end; the caller
-    /// restricts the date pickers to those ranges.
-    static func update(period: Period, startDay: Date, endDay: Date, context: ModelContext) {
+    /// restricts the date pickers to those ranges. `marksManual` is false when
+    /// the edit puts the month back on its rule window.
+    static func update(
+        period: Period,
+        startDay: Date,
+        endDay: Date,
+        context: ModelContext,
+        marksManual: Bool = true
+    ) {
         let calendar = Calendar.current
         let startOfStart = calendar.startOfDay(for: startDay)
         let startOfEnd = calendar.startOfDay(for: endDay)
@@ -73,7 +166,7 @@ enum PeriodService {
 
         period.start = newStart
         period.end = newEnd
-        period.isManual = true
+        period.isManual = marksManual
 
         if index > 0 {
             let previous = periods[index - 1]
@@ -157,5 +250,11 @@ enum PeriodService {
 
     private static func overlaps(_ lhs: Period, _ rhs: Period) -> Bool {
         lhs.start <= rhs.end && rhs.start <= lhs.end
+    }
+
+    private static func overlapDuration(_ lhs: Period, _ rhs: Period) -> TimeInterval {
+        let start = max(lhs.start, rhs.start)
+        let end = min(lhs.end, rhs.end)
+        return max(0, end.timeIntervalSince(start))
     }
 }

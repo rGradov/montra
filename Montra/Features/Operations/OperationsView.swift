@@ -73,6 +73,7 @@ struct OperationsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
     @EnvironmentObject private var headerHost: DetailHeaderHost
+    @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
     @Environment(\.modelContext) private var context
 
     @Query(sort: [SortDescriptor(\Operation.date, order: .reverse)]) private var operations: [Operation]
@@ -94,8 +95,19 @@ struct OperationsView: View {
     @State private var searchFocusToken = 0
     @StateObject private var newRows = NewRowHighlighter()
 
+    /// "Current" on this screen is the month Overview is showing.
     private var currentPeriod: Period? {
-        PeriodService.currentPeriod(in: periods)
+        viewedPeriods.period(in: periods)
+    }
+
+    /// The chip names the month on screen. The menu still offers current or all time.
+    private var scopeLabel: String {
+        switch scope {
+        case .current:
+            currentPeriod?.title ?? String(localized: "common.current_period")
+        case .allTime:
+            String(localized: "common.all_time_2")
+        }
     }
 
     private var scopedOperations: [Operation] {
@@ -644,11 +656,11 @@ struct OperationsView: View {
             optionLabel: { $0.title },
             onSelect: { scope = $0 }
         ) {
-            FilterChip(style: .dropdown, label: scope.title, leadingSystemImage: "calendar")
+            FilterChip(style: .dropdown, label: scopeLabel, leadingSystemImage: "calendar")
                 .contentShape(Capsule())
         }
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(String(localized: "transaction.list.period \(scope.title)"))
+        .accessibilityLabel(String(localized: "transaction.list.period \(scopeLabel)"))
     }
 
     private var sortMenu: some View {

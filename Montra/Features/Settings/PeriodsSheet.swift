@@ -360,11 +360,16 @@ struct PeriodsSheet: View {
     }
 
     private func resetSelectedPeriod() {
-        guard let period = selectedPeriod else { return }
-        let generated = PeriodService.generatedPeriods(rule: settings.rule, covering: period.start)
-        guard let rulePeriod = generated.first(where: { $0.contains(period.start) }) else { return }
+        guard let period = selectedPeriod,
+              let window = PeriodService.ruleWindow(for: period, rule: settings.rule) else { return }
         withAnimation(AppMotion.row) {
-            PeriodService.update(period: period, startDay: rulePeriod.start, endDay: rulePeriod.end, context: context)
+            PeriodService.update(
+                period: period,
+                startDay: window.start,
+                endDay: window.end,
+                context: context,
+                marksManual: false
+            )
         }
         load(period)
     }

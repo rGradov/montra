@@ -17,6 +17,7 @@ struct AppRootView: View {
 
     @StateObject private var app: AppModel
     @StateObject private var headerHost = DetailHeaderHost()
+    @StateObject private var viewedPeriods = ViewedPeriodStore()
     @State private var didBootstrap = false
     @State private var showsOnboarding: Bool
     @State private var showsOnboardingIntro: Bool
@@ -159,10 +160,15 @@ struct AppRootView: View {
             )
             #endif
         }
+        .environmentObject(viewedPeriods)
+        .onChange(of: periodIDKey) { _, _ in
+            viewedPeriods.clamp(toExisting: periods)
+        }
         .sheet(item: $app.sheet) { sheet in
             sheetContent(sheet)
                 .environmentObject(settings)
                 .environmentObject(rates)
+                .environmentObject(viewedPeriods)
         }
         #if os(iOS)
         // The iPad menu bar and hardware keyboard act on the focused window's
@@ -525,6 +531,10 @@ struct AppRootView: View {
         }
     }
 
+    private var periodIDKey: String {
+        periods.map(\.id.uuidString).joined(separator: ",")
+    }
+
     private var routeKey: String {
         switch app.route {
         case .account(let id): "account-\(id)"
@@ -576,7 +586,6 @@ struct AppRootView: View {
                 },
                 onNewAccount: { app.present(.newAccount(isSavings: false)) },
                 onOpenAccount: { account in app.open(.account(account.id)) },
-                onOpenPeriods: { app.present(.periods) },
                 onOpenOperations: { app.open(.operations) },
                 onEditOperation: openOperation
             )

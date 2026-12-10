@@ -9,18 +9,27 @@ struct PeriodStoryEntry: View {
     @Query private var operations: [Operation]
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
+    @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
     @AppStorage("analytics.hiddenCategoryIDs") private var hiddenRaw = ""
     @State private var now = Date.now
     @State private var showing = false
 
+    /// The month on the Overview. A closed month is recapped through its last day.
+    private var shown: Period? {
+        viewedPeriods.period(in: periods, now: now)
+    }
+
+    private var calendarPeriod: Period? {
+        PeriodRecap.current(in: periods, now: now)
+    }
+
     var body: some View {
-        let current = PeriodRecap.current(in: periods, now: now)
         Button { showing = true } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("story.title").font(.headline)
-                    if let current {
-                        Text(AppDate.range(current.start, current.end))
+                    if let shown {
+                        Text(AppDate.range(shown.start, shown.end))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(AppColors.textSecondary)
                     }
@@ -35,29 +44,30 @@ struct PeriodStoryEntry: View {
             .background(AppColors.fillSecondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
-        .disabled(current == nil)
+        .disabled(shown == nil)
         .accessibilityLabel(String(localized: "story.title"))
         .sheet(isPresented: $showing) {
-            if let current {
+            if let shown {
                 TimelineView(.everyMinute) { timeline in
+                    let recapNow = PeriodRecap.clock(for: shown, now: timeline.date)
                     PeriodStoryViewer(
                         recap: PeriodRecap(
-                            period: current,
+                            period: shown,
                             operations: operations,
                             currency: settings.primaryCurrency,
                             rates: rates.rates,
                             hiddenCategories: PeriodRecap.hiddenCategories(hiddenRaw),
-                            now: timeline.date
+                            now: recapNow
                         ),
                         masked: settings.hideBalances
                     )
                 }
-                .id(current.id)
+                .id(shown.id)
             }
         }
-        .task(id: current?.end) {
+        .task(id: calendarPeriod?.end) {
             now = .now
-            guard let end = current?.end else { return }
+            guard let end = calendarPeriod?.end else { return }
             try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow + 1)))
             if !Task.isCancelled { now = .now }
         }

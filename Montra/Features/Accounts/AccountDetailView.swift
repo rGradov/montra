@@ -6,6 +6,7 @@ struct AccountDetailView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
     @EnvironmentObject private var headerHost: DetailHeaderHost
+    @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
 
     let account: Account
     let onBack: () -> Void
@@ -65,8 +66,9 @@ struct AccountDetailView: View {
         }
     }
 
+    /// Plans mixed into this account follow the month on the Overview.
     private var currentPeriod: Period? {
-        PeriodService.currentPeriod(in: periods)
+        viewedPeriods.period(in: periods)
     }
 
     /// Every plan still waiting for a fact, across all periods. The mixed

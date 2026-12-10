@@ -17,6 +17,13 @@ struct PeriodRecap {
         PeriodService.currentPeriod(in: periods, at: now)
     }
 
+    /// A month that contains `now` is told through that instant. Any other month
+    /// is told through its last day, so a closed month is complete and a future
+    /// month still includes operations already recorded in it.
+    static func clock(for period: Period, now: Date) -> Date {
+        period.contains(now) ? now : period.end
+    }
+
     static func hiddenCategories(_ raw: String) -> Set<UUID> {
         Set(raw.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
     }

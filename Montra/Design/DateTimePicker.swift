@@ -7,6 +7,8 @@ struct MontraDateTimePicker: View {
     @Binding var date: Date
     var showsTime: Bool = true
     var range: ClosedRange<Date>?
+    /// The period menu draws this calendar inline. Done would dismiss that menu.
+    var showsFooter: Bool = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,10 +32,11 @@ struct MontraDateTimePicker: View {
         return formatter
     }()
 
-    init(date: Binding<Date>, showsTime: Bool = true, range: ClosedRange<Date>? = nil) {
+    init(date: Binding<Date>, showsTime: Bool = true, range: ClosedRange<Date>? = nil, showsFooter: Bool = true) {
         _date = date
         self.showsTime = showsTime
         self.range = range
+        self.showsFooter = showsFooter
         _displayedMonth = State(initialValue: date.wrappedValue)
         _timeText = State(initialValue: Self.timeFormatter.string(from: date.wrappedValue))
     }
@@ -68,8 +71,10 @@ struct MontraDateTimePicker: View {
                 timeRow
             }
 
-            hairline
-            footer
+            if showsFooter {
+                hairline
+                footer
+            }
         }
         .frame(width: 300)
         .onAppear {

@@ -156,6 +156,98 @@ enum SelfTest {
         check(target.end.addingTimeInterval(1).timeIntervalSince(sorted[index + 1].start) < 1, "следующий период примкнул")
         check(target.isManual, "правка помечена ручной")
 
+        if let window = PeriodService.ruleWindow(for: target, rule: settings.rule) {
+            check(day(of: window.start) == 15 && month(of: window.start) == 10, "окно правила — октябрь, месяц с наибольшим пересечением")
+            check(day(of: window.end) == 14 && month(of: window.end) == 11, "окно правила заканчивается 14 ноября")
+            check(PeriodService.isShifted(target, rule: settings.rule), "сдвинутые границы отличаются от правила")
+            PeriodService.update(
+                period: target,
+                startDay: window.start,
+                endDay: window.end,
+                context: context,
+                marksManual: false
+            )
+            check(day(of: target.start) == 15 && day(of: target.end) == 14, "сброс вернул окно правила")
+            check(!target.isManual, "сброс снимает ручную пометку")
+            check(!PeriodService.isShifted(target, rule: settings.rule), "после сброса период не сдвинут")
+        } else {
+            check(false, "окно правила найдено")
+        }
+
+        let pulled = Period(
+            start: Calendar.current.startOfDay(for: date(year: 2026, month: 11, day: 12)),
+            end: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: date(year: 2026, month: 12, day: 14)))?.addingTimeInterval(-1) ?? date(year: 2026, month: 12, day: 14)
+        )
+        let pulledWindow = PeriodService.ruleWindow(for: pulled, rule: settings.rule)
+        check(day(of: pulledWindow?.start) == 15 && month(of: pulledWindow?.start) == 11, "начало, затянутое в прошлый месяц, возвращается в этот")
+
+        let fresh = PeriodService.generatedPeriods(rule: settings.rule, covering: date(year: 2026, month: 12, day: 10))
+        let viewing = date(year: 2026, month: 12, day: 10)
+        let firstRecord = date(year: 2026, month: 11, day: 20)
+        let listed = PeriodService.browsablePeriods(in: fresh, recordDates: [firstRecord], now: viewing)
+        check(listed.count == 1, "пустые месяцы до первой записи скрыты")
+        check(listed.first?.contains(viewing) == true, "месяц с сегодняшним днём остаётся в списке")
+        check(!listed.contains { month(of: $0.start) == 10 }, "октябрь без записей не показывается")
+
+        let withHistory = PeriodService.browsablePeriods(
+            in: fresh,
+            recordDates: [date(year: 2026, month: 10, day: 20), date(year: 2027, month: 1, day: 3)],
+            now: viewing
+        )
+        check(withHistory.contains { $0.contains(date(year: 2026, month: 10, day: 20)) }, "месяц первой записи виден")
+        check(withHistory.contains { $0.contains(viewing) }, "текущий месяц виден рядом с историей")
+        check(withHistory.contains { $0.contains(date(year: 2027, month: 1, day: 3)) }, "будущий месяц с записью виден")
+        check(!withHistory.contains { month(of: $0.start) == 9 && year(of: $0.start) == 2026 }, "месяц до первой записи скрыт")
+
+        var many: [Date] = []
+        for offset in -20...8 {
+            if let day = Calendar.current.date(byAdding: .month, value: offset, to: date(year: 2026, month: 12, day: 20)) {
+                many.append(day)
+            }
+        }
+        let capped = PeriodService.browsablePeriods(in: fresh, recordDates: many, now: viewing)
+        check(capped.count == 12, "в списке не больше 12 периодов")
+        check(capped.contains { $0.contains(viewing) }, "среди 12 остаётся текущий месяц")
+        let onlyCurrent = PeriodService.browsablePeriods(in: fresh, recordDates: [], now: viewing)
+        check(onlyCurrent.count == 1 && onlyCurrent[0].contains(viewing), "без записей виден только текущий период")
+        let pinned = fresh.first { month(of: $0.start) == 9 && year(of: $0.start) == 2026 }!
+        let keptOpen = PeriodService.browsablePeriods(in: fresh, recordDates: [firstRecord], now: viewing, including: pinned)
+        check(keptOpen.contains { $0.id == pinned.id }, "месяц на экране остаётся в списке после правки")
+        check(keptOpen.count <= 12, "список с месяцем на экране не длиннее 12")
+        check(keptOpen.contains { $0.contains(viewing) }, "текущий месяц не вытесняется открытым")
+
+        let future = fresh.first { $0.contains(date(year: 2026, month: 12, day: 20)) }!
+        let open = fresh.first { $0.contains(viewing) }!
+        check(PeriodRecap.clock(for: future, now: viewing) == future.end, "другой месяц итогов считается до своего конца")
+        check(PeriodRecap.clock(for: open, now: viewing) == viewing, "открытый месяц итогов считается до текущего момента")
+        let rates = ExchangeRates(bynPerUnit: [.byn: 1], date: nil, fetchedAt: nil, source: .fallback)
+        let laterIncome = Operation(
+            kind: .income,
+            amount: 10,
+            currency: .byn,
+            date: date(year: 2026, month: 12, day: 20),
+            account: nil,
+            category: nil
+        )
+        let fullRecap = PeriodRecap(
+            period: future,
+            operations: [laterIncome],
+            currency: .byn,
+            rates: rates,
+            hiddenCategories: [],
+            now: PeriodRecap.clock(for: future, now: viewing)
+        )
+        let earlyRecap = PeriodRecap(
+            period: future,
+            operations: [laterIncome],
+            currency: .byn,
+            rates: rates,
+            hiddenCategories: [],
+            now: viewing
+        )
+        check(fullRecap.income == 10, "итоги месяца включают операцию, которая в нём уже есть")
+        check(earlyRecap.income == 0, "итоги без конца периода пропускают операцию впереди")
+
         // 5. Account balance = initial + income − expense.
         let account = Account(name: "Тест", currency: .byn, initialAmount: 100, iconName: "creditcard.fill", color: .blue)
         context.insert(account)
@@ -317,6 +409,122 @@ enum SelfTest {
             check(rep.pixelsWide == 1080 && rep.pixelsHigh == 1350, "постер истории 1080×1350")
         } else {
             check(false, "постер истории 1080×1350")
+        }
+        let yearNow = date(year: 2026, month: 12, day: 10)
+        let yearDate = date(year: 2026, month: 6, day: 1)
+        check(YearRecap.showsPlaque(scope: .year, selectedYear: yearDate, now: yearNow),
+              "в декабре текущего года плашка итогов видна")
+        check(!YearRecap.showsPlaque(scope: .year, selectedYear: yearDate, now: date(year: 2026, month: 11, day: 10)),
+              "в ноябре плашки итогов года нет")
+        check(!YearRecap.showsPlaque(scope: .year, selectedYear: date(year: 2025, month: 6, day: 1), now: yearNow),
+              "в декабре плашки нет, если выбран прошлый год")
+        check(!YearRecap.showsPlaque(scope: .month, selectedYear: yearDate, now: yearNow),
+              "плашка итогов года не появляется вне годового среза")
+        let yearLeisure = Category(name: "Досуг", kind: .expense, color: .pink, iconName: "film", isMandatory: false)
+        let yearRoad = Category(name: "Дорога", kind: .expense, color: .orange, iconName: "car", isMandatory: false)
+        let heavyDay = date(year: 2026, month: 3, day: 2)
+        let lightDay = date(year: 2026, month: 4, day: 8)
+        let smallDay = date(year: 2026, month: 6, day: 1)
+        let tinyDay = date(year: 2026, month: 6, day: 3)
+        let richDay = date(year: 2026, month: 5, day: 1)
+        let quietIncomeDay = date(year: 2026, month: 5, day: 2)
+        let yearTransfer = Operation(kind: .expense, amount: 9_000, currency: .byn, date: heavyDay,
+                                     account: analyticsAccount, category: nil)
+        yearTransfer.transferID = UUID()
+        let yearSavingsIn = UUID()
+        let yearSavingsSource = Operation(kind: .expense, amount: 40, currency: .byn,
+                                          date: date(year: 2026, month: 7, day: 1),
+                                          account: analyticsAccount, category: nil)
+        yearSavingsSource.transferID = yearSavingsIn
+        let yearSavingsDestination = Operation(kind: .income, amount: 40, currency: .byn,
+                                               date: date(year: 2026, month: 7, day: 1),
+                                               account: analyticsSavings, category: nil)
+        yearSavingsDestination.transferID = yearSavingsIn
+        let yearInvestments = Category(
+            name: "инвестиции",
+            kind: .expense,
+            color: .sky,
+            iconName: "chart.line.uptrend.xyaxis"
+        )
+        let yearInvestmentReturn = Category(
+            name: StarterCategory.investments.storedName,
+            kind: .income,
+            color: .amber,
+            iconName: "chart.line.uptrend.xyaxis",
+            isSystem: true
+        )
+        let investDay = date(year: 2026, month: 8, day: 15)
+        // The savings leg is categorized, and must still count once as savings.
+        yearSavingsDestination.category = yearInvestments
+        let yearOps = [
+            Operation(kind: .expense, amount: 150, currency: .byn, date: heavyDay, account: analyticsAccount, category: analyticsFood),
+            Operation(kind: .expense, amount: 80, currency: .byn, date: heavyDay, account: analyticsAccount, category: analyticsHousing),
+            Operation(kind: .expense, amount: 40, currency: .byn, date: lightDay, account: analyticsAccount, category: analyticsFood),
+            Operation(kind: .expense, amount: 10, currency: .byn, date: smallDay, account: analyticsAccount, category: yearLeisure),
+            Operation(kind: .expense, amount: 5, currency: .byn, date: tinyDay, account: analyticsAccount, category: yearRoad),
+            yearTransfer,
+            Operation(kind: .income, amount: 700, currency: .byn, date: richDay, account: analyticsAccount, category: analyticsSalary),
+            Operation(kind: .income, amount: 20, currency: .byn, date: quietIncomeDay, account: analyticsAccount, category: analyticsSalary),
+            yearSavingsSource,
+            yearSavingsDestination,
+            Operation(kind: .expense, amount: 2_130, currency: .byn, date: investDay, account: analyticsAccount, category: yearInvestments),
+            Operation(kind: .expense, amount: 50, currency: .byn, date: investDay, account: analyticsAccount, category: yearInvestments),
+            Operation(kind: .income, amount: 80, currency: .byn, date: richDay, account: analyticsAccount, category: yearInvestmentReturn),
+        ]
+        let yearRecap = YearRecap(year: yearDate, operations: yearOps, currency: .byn, rates: .fallback,
+                                  hiddenCategories: [], now: yearNow)
+        check(yearRecap.categories.map(\.name) == ["Еда", "Жильё", "Досуг"]
+                && yearRecap.categories.map(\.amount) == [Decimal(190), Decimal(80), Decimal(10)],
+              "топ-3 категорий года не включает перевод и четвёртую категорию")
+        check(yearRecap.heaviest.map { Calendar.current.isDate($0.date, inSameDayAs: heavyDay) } == true
+                && yearRecap.heaviest?.amount == Decimal(230)
+                && yearRecap.heaviest?.symbol == analyticsFood.iconName,
+              "самый дорогой день — сумма реальных трат, со значком этой траты")
+        check(yearRecap.largest?.amount == Decimal(150)
+                && yearRecap.largest?.name == "Еда"
+                && yearRecap.largest?.symbol == analyticsFood.iconName,
+              "самая дорогая покупка — реальная трата, не инвестиция и не перевод")
+        check(!yearRecap.categories.contains { $0.name == "инвестиции" || $0.name == yearInvestmentReturn.displayName },
+              "категория инвестиций не входит в топ трат")
+        check(yearRecap.richest.map { Calendar.current.isDate($0.date, inSameDayAs: richDay) } == true
+                && yearRecap.richest?.amount == Decimal(700),
+              "самый прибыльный день — поступления за день, без переводов и дохода от инвестиций")
+        check(yearRecap.typical == Decimal(25)
+                && yearRecap.saved == Decimal(2_140)
+                && yearRecap.includesInvestments,
+              "инвестиции увеличивают отложенное, перевод на накопительный счёт не двоится")
+        let yearPage = AnalyticsEngine.snapshot(
+            range: AnalyticsEngine.yearRange(containing: yearDate, now: yearNow),
+            operations: yearOps,
+            displayCurrency: .byn,
+            rates: .fallback,
+            now: yearNow
+        )
+        check(yearPage.expenses == 2_465 && yearPage.categories.contains { $0.name == "инвестиции" },
+              "страница аналитики по-прежнему считает инвестиции расходом")
+        check(YearSequence.scenes(for: yearRecap) == [.cover, .top, .heaviest, .largest, .richest, .typical, .saved, .share],
+              "годовая история идёт от обложки к экрану «Поделиться»")
+        let quietYear = YearRecap(year: yearDate, operations: [], currency: .byn, rates: .fallback,
+                                  hiddenCategories: [], now: yearNow)
+        check(YearSequence.scenes(for: quietYear).isEmpty, "пустой год не открывает историю")
+        let spentOnly = YearRecap(year: yearDate, operations: Array(yearOps.prefix(5)), currency: .byn,
+                                  rates: .fallback, hiddenCategories: [], now: yearNow)
+        check(!YearSequence.scenes(for: spentOnly).contains(.saved)
+                && !YearSequence.scenes(for: spentOnly).contains(.richest),
+              "нулевые накопления и день без доходов не становятся кадрами")
+        let sample = Decimal(string: "1234.5") ?? 0
+        let parked = YearFigures.moneyGlyphs(amount: sample, progress: 0, currency: .byn)
+        let arrived = YearFigures.moneyGlyphs(amount: sample, progress: 1, currency: .byn)
+        let formatted = MoneyFormat.string(sample, currency: .byn)
+        check(parked.count == arrived.count && parked.count == Array(formatted).count
+                && zip(parked, arrived).allSatisfy { $0.isDigit == $1.isDigit && ($0.isDigit || $0.text == $1.text) }
+                && arrived.filter(\.isDigit).map(\.text).joined() == formatted.filter(\.isNumber),
+              "цифры годовой суммы стоят на своих местах")
+        if let yearPNG = YearStoryPoster(recap: yearRecap, scene: .heaviest, masked: false, reveal: 1, layout: .card).pngData(scheme: .light),
+           let yearRep = NSBitmapImageRep(data: yearPNG) {
+            check(yearRep.pixelsWide == 1080 && yearRep.pixelsHigh == 1350, "постер года 1080×1350")
+        } else {
+            check(false, "постер года 1080×1350")
         }
         check(analytics.range.totalDays == 31 && analytics.range.elapsedDays == 28,
               "аналитика: период 31 день, прошло 28")

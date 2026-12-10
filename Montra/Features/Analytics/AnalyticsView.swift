@@ -10,7 +10,9 @@ struct AnalyticsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var headerHost: DetailHeaderHost
     @EnvironmentObject private var rates: RateStore
+    @EnvironmentObject private var viewedPeriods: ViewedPeriodStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.analyticsLaunchScope) private var analyticsLaunchScope
 
     @Query(sort: [SortDescriptor(\Operation.date, order: .reverse)]) private var operations: [Operation]
     @Query(sort: [SortDescriptor(\Period.start, order: .forward)]) private var periods: [Period]
@@ -31,6 +33,7 @@ struct AnalyticsView: View {
     @State private var popupAnchorFrameGlobal = CGRect.null
     @State private var shotReported = false
     @State private var shotBox = AnalyticsShotBox()
+    @State private var showingYearStory = false
 
     private var calendar: Calendar { .current }
     private var now: Date { .now }
@@ -39,11 +42,14 @@ struct AnalyticsView: View {
         PeriodService.currentPeriod(in: periods)
     }
 
+    /// The month Overview is showing, so the first visit matches that screen.
+    private var viewedPeriod: Period? {
+        viewedPeriods.period(in: periods, now: now)
+    }
+
     private var availablePeriods: [Period] {
-        if let currentPeriod {
-            return periods.filter { $0.start <= currentPeriod.start }
-        }
-        return periods.filter { $0.start <= now }
+        let limit = max(viewedPeriod?.start ?? .distantPast, currentPeriod?.start ?? now)
+        return periods.filter { $0.start <= limit }
     }
 
     private var selectedPeriod: Period? {
@@ -132,6 +138,24 @@ struct AnalyticsView: View {
         PeriodRecap.hiddenCategories(hiddenCategoryIDsRaw)
     }
 
+    #if os(macOS)
+    /// December of the open year only. A year with nothing to tell stays quiet.
+    private var yearStory: YearRecap? {
+        guard let selectedYear else { return nil }
+        guard YearRecap.showsPlaque(scope: scope, selectedYear: selectedYear, now: now) else { return nil }
+        let recap = YearRecap(
+            year: selectedYear,
+            operations: operations,
+            currency: displayCurrency,
+            rates: rates.rates,
+            hiddenCategories: hiddenCategoryIDs,
+            now: now
+        )
+        guard !YearSequence.scenes(for: recap).isEmpty else { return nil }
+        return recap
+    }
+    #endif
+
     private func toggleCategory(_ id: UUID) {
         var set = hiddenCategoryIDs
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
@@ -208,6 +232,17 @@ struct AnalyticsView: View {
                                 currency: displayCurrency,
                                 masked: masked
                             )
+
+                            #if os(macOS)
+                            if let yearStory {
+                                YearStoryPlaque(year: yearStory.year) {
+                                    showingYearStory = true
+                                }
+                                .sheet(isPresented: $showingYearStory) {
+                                    YearStoryViewer(recap: yearStory, masked: masked)
+                                }
+                            }
+                            #endif
 
                             AnalyticsBreakdownCard(
                                 snapshot: snapshot,
@@ -292,11 +327,12 @@ struct AnalyticsView: View {
         .background(AppColors.surfaceBase)
         .onAppear {
             if selectedPeriodID == nil {
-                selectedPeriodID = currentPeriod?.id ?? availablePeriods.last?.id
+                selectedPeriodID = viewedPeriod?.id ?? currentPeriod?.id ?? availablePeriods.last?.id
             }
             if selectedMonthStart == nil {
                 selectedMonthStart = calendar.dateInterval(of: .month, for: now)?.start
             }
+            if let analyticsLaunchScope { scope = analyticsLaunchScope }
             switch ProcessInfo.processInfo.environment["MONTRA_ANALYTICS_SCOPE"] {
             case "month": scope = .month
             case "year": scope = .year
@@ -980,6 +1016,63 @@ private struct SummaryCell: View {
         .padding(.horizontal, AppStyle.Spacing.small)
     }
 }
+
+#if os(macOS)
+/// Same card, padding, and type rhythm as the year summary. The year counts in
+/// with `AppMotion.number`. A teal sheen crosses it every few seconds.
+private struct YearStoryPlaque: View {
+    let year: Int
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+
+    private var snapshotRun: Bool { CommandLine.arguments.contains("-snapshot") }
+
+    var body: some View {
+        Button(action: action) {
+            OverviewCard {
+                HStack(spacing: AppStyle.Spacing.small) {
+                    MoriStillLayer(size: 40)
+                        .padding(.leading, AppStyle.Spacing.small)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("year.plaque.title")
+                            .font(AppStyle.Typography.metadata)
+                            .foregroundStyle(AppColors.textSecondary)
+                        ZStack(alignment: .leading) {
+                            Text(verbatim: String(year))
+                                .hidden()
+                            Text(verbatim: arrived || reduceMotion ? String(year) : "0")
+                                .contentTransition(reduceMotion ? .identity : .numericText())
+                        }
+                        .font(AnalyticsStyle.figure)
+                        .monospacedDigit()
+                        .foregroundStyle(AppColors.textPrimary)
+                        .animation(reduceMotion ? nil : AppMotion.number, value: arrived)
+                        Text("year.plaque.watch")
+                            .font(AppStyle.Typography.metadata)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, AppStyle.Spacing.small)
+                .overlay {
+                    if !reduceMotion, !snapshotRun { YearPlaqueSheen() }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "year.plaque.title"))
+        .onAppear {
+            if reduceMotion {
+                arrived = true
+            } else {
+                withAnimation(AppMotion.number) { arrived = true }
+            }
+        }
+    }
+}
+#endif
 
 // MARK: - Breakdown
 
@@ -2523,6 +2616,18 @@ private struct AnalyticsCaret: Shape {
         }
         path.closeSubpath()
         return path
+    }
+}
+
+private struct AnalyticsLaunchScopeKey: EnvironmentKey {
+    static let defaultValue: AnalyticsScope? = nil
+}
+
+extension EnvironmentValues {
+    /// Snapshot-only. A real launch leaves this nil and starts on the period scope.
+    var analyticsLaunchScope: AnalyticsScope? {
+        get { self[AnalyticsLaunchScopeKey.self] }
+        set { self[AnalyticsLaunchScopeKey.self] = newValue }
     }
 }
 

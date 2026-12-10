@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **314 checks** in `-selftest` and full screen
+> Automated coverage includes **342 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -197,12 +197,13 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | ID | Feature | Key checks | Type |
 |---|---|---|---|
 | PER-01 | Generation | Continuous periods, payday or fixed length, clamp the 31st to month end, February and leap year | unit |
-| PER-02 | Current period | Inclusive bounds, title, days remaining, and current or all-time scope | unit/ui |
+| PER-02 | Viewed period | The header names the month on screen. The month that contains today is marked current. Days remaining apply only to that month. Operations scope "current" follows the month on screen | unit/ui |
 | PER-03 | Settings | Payday or fixed, stepper 1…31 or 1…90, mode change regenerates periods, and persist defaults | unit/ui |
-| PER-04 | Period sheet | List and selection, boundaries, range and neighbor validation, Save Period, Reset to Rule, and Recalculate with confirmation | ui |
-| PER-05 | Manual edit | Set `isManual`, update neighboring periods, keep history continuous, and reset to rule | unit/ui |
+| PER-04 | Period sheet | Settings keeps the rule editor: list and selection, boundaries, range and neighbor validation, Save Period, Reset to Rule, and Recalculate with confirmation. Reset uses the rule window with the largest overlap | ui |
+| PER-05 | Manual edit | Set `isManual`, update neighboring periods, keep history continuous, and reset to rule clears the manual flag | unit/ui |
 | PER-06 | Bounds and empty cases | No periods, extreme boundaries, period without transactions, and switching preserves data | ui/unit |
-| PER-07 | UI updates | Header subtitle and Current Period label, period card, and refresh after closing the sheet | ui |
+| PER-07 | UI updates | Header subtitle, period card, recent transactions, operations, account plans, and the sidebar recap follow the month on screen. The choice lasts for this launch only | ui |
+| PER-08 | Overview period menu | Chevrons and a list of at most 12 periods. Periods that end before the first transaction or plan are omitted. A future period appears only when it already has one. The month containing today is always listed. Choosing a row shows that month. Bounds edit the month on screen and drag neighbours. Reset returns the payday window with the largest overlap. Payday stays in Settings | unit/ui |
 
 ### 2.9 Recurring payments
 
@@ -277,7 +278,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 |---|---|---|---|
 | ABT-01 | About | Montra artwork, version, total across accounts in the primary currency, feature summary, and footer | ui/visual |
 | ABT-02 | Replay | Preview banner, no writes, X closes, and completion opens Overview | ui |
-| ABT-03 | Analytics | Period, month, and year scopes, previous/current stepper, summary expenses/income/left, savings transfers shown separately, category or account split, essential/discretionary filters, informational rows with plain transaction-style icons, expandable "Other" group for categories below 1% of expenses, always pinned last with its children aligned to the same amount/share column, pace card with a remembered mean/median switch (median measured over the elapsed days that had spending, and its verdict sentence repeats the chosen figure), cumulative chart with previous/even pace and month labels on the year axis, chart hover and keyboard, heat map with today marker, above-average accent palette, hidden-category menu with show-all reset, hidden-state empty screen and readout, click-to-open day popup with one row per category (sum, repeat count, sample icon), content-sized card above or below the clicked cell so it never covers it, caret aimed at the day, and dismissal by the same cell, another cell, an outside click, Escape, a page scroll, or the window losing focus, non-clickable informational category/account rows, empty state, light/dark, and year boundaries. Engine: totals, savings in/out, comparison windows, cumulative endpoint, heat levels, chart ceiling, year day count | unit/ui/visual |
+| ABT-03 | Analytics | Period, month, and year scopes, previous/current stepper, summary expenses/income/left, a December plaque under that summary when the selected year is the current one (hidden in November and on a past year) opening a year story of cover, top three spending categories, heaviest day, largest purchase, richest income day, typical day beside the heaviest, and net savings, skipping an empty frame, savings transfers shown separately, category or account split, essential/discretionary filters, informational rows with plain transaction-style icons, expandable "Other" group for categories below 1% of expenses, always pinned last with its children aligned to the same amount/share column, pace card with a remembered mean/median switch (median measured over the elapsed days that had spending, and its verdict sentence repeats the chosen figure), cumulative chart with previous/even pace and month labels on the year axis, chart hover and keyboard, heat map with today marker, above-average accent palette, hidden-category menu with show-all reset, hidden-state empty screen and readout, click-to-open day popup with one row per category (sum, repeat count, sample icon), content-sized card above or below the clicked cell so it never covers it, caret aimed at the day, and dismissal by the same cell, another cell, an outside click, Escape, a page scroll, or the window losing focus, non-clickable informational category/account rows, empty state, light/dark, and year boundaries. Engine: totals, savings in/out, comparison windows, cumulative endpoint, heat levels, chart ceiling, year day count | unit/ui/visual |
 
 ### 2.14 Formatting, accessibility, and animation
 
@@ -348,6 +349,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
 - Period stories use the open salary period through the viewing time. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
+- The year story is derived from the same year range as Analytics. The plaque is shown only for the current year in December. The top three categories, the heaviest day, and the largest purchase exclude transfers and investment set-asides (the investments starter, or a category with that name). Those set-asides increase net savings; a transfer already counted as savings is not added again. The richest day is income with transfers and that investment income left out. A zero savings total is omitted, and the year poster PNG is 1080×1350. Digit columns of a counting figure stay on the final string. The analytics page still counts an investment-category expense as spending.
 - Formatting and pluralization.
 - Spotlight ledger covers accounts, categories, subcategories, transfers,
   required received amounts, balances, Overview, missingCurrencies, and hideBalances.
@@ -526,4 +528,4 @@ period-rule sync and settings KVS are still open.
 
 | ID | Check | Type | Priority |
 |---|---|---|---|
-| STORY-01 | Current salary period through the viewing time, manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG | Self-test + visual | P1 |
+| STORY-01 | Sidebar recap follows the month on the Overview. The month that contains today is told through the current instant; any other month is told through its last day. Manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG. The Local API recap stays the calendar-current period | Self-test + visual | P1 |

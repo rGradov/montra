@@ -178,7 +178,7 @@ struct AppRootView: View {
         .task {
             // Duplicates can already be on disk from an earlier import. Collapse
             // them before the screens read the store, and again after each import.
-            LedgerReconcile.run(context: context)
+            sync.hasLedgerConflicts = LedgerReconcile.run(context: context).hasConflicts
             // The welcome flow creates the categories and the first account; a
             // launch that opens onboarding must not seed the full default set
             // behind it.
@@ -203,7 +203,7 @@ struct AppRootView: View {
         }
         .onChange(of: sync.importEpoch) { _, epoch in
             guard epoch > 0 else { return }
-            LedgerReconcile.run(context: context)
+            sync.hasLedgerConflicts = LedgerReconcile.run(context: context).hasConflicts
         }
         .onChange(of: showsOnboarding) { _, showing in
             if !showing { commitLedgerBootstrap() }
@@ -497,7 +497,7 @@ struct AppRootView: View {
         didBootstrap = true
         // Restoring writes the backup on top of a store CloudKit is mirroring, so
         // the same starter rows can exist twice until the next merge.
-        LedgerReconcile.run(context: context)
+        sync.hasLedgerConflicts = LedgerReconcile.run(context: context).hasConflicts
         sync.requestSync(userInitiated: true)
         if settings.hasCompletedOnboarding {
             periodRevision += 1

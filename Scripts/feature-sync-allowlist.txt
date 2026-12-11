@@ -22,6 +22,9 @@ backup:SettingsStore.isAwaitingCloudImport  # this Mac's first-launch iCloud wai
 # (`montra.sync.lastSuccessfulImportAt` on SyncService). It is this Mac's pull
 # clock, not the ledger: another Mac pulls on its own schedule, and a restore
 # must not pretend that a pull happened there.
+# SyncService importFailed, exportFailed, and requestFailed describe this
+# device's current CloudKit session. hasLedgerConflicts is derived from the
+# local store. These diagnostics are neither backed up nor exposed as API writes.
 backup:LocalIntegration.active           # transient: the HTTP server is running right now
 backup:LocalIntegration.failure          # transient: last server error text, not a preference
 

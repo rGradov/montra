@@ -1987,6 +1987,8 @@ enum SelfTest {
         mirror.insert(mirrorCategory)
         mirror.insert(mirrorCategoryCopy)
         mirrorOperation.category = mirrorCategory
+        mirrorTwin.category = mirrorCategoryCopy
+        mirrorTwin.createdAt = mirrorOperation.createdAt.addingTimeInterval(1)
         try? mirror.save()
 
         let mirrorResult = LedgerReconcile.run(context: mirror)
@@ -2006,6 +2008,30 @@ enum SelfTest {
               "одна и та же категория из двух копий остаётся старшей")
         check(CloudRecordNames.primaryKey(of: mirrorAccount) != nil,
               "у сохранённой строки читается ключ")
+
+        let conflictingOperation = Operation(
+            kind: .expense, amount: 19, currency: .byn, date: mirrorOperation.date,
+            account: mirrorAccount, category: mirrorCategory
+        )
+        conflictingOperation.id = sharedOperationID
+        mirror.insert(conflictingOperation)
+        try? mirror.save()
+        let conflictingResult = LedgerReconcile.run(context: mirror)
+        let retainedAmounts = (try? mirror.fetch(FetchDescriptor<Operation>()))?
+            .filter { $0.id == sharedOperationID }.map(\.amount).sorted()
+        check(conflictingResult.hasConflicts && conflictingResult.isEmpty && retainedAmounts == [11, 19],
+              "разные суммы одного ID сохраняются без удаления какой-либо версии")
+
+        let failedExport = SyncService.previewWithExportFailure()
+        failedExport.noteImportFinished(succeeded: true, at: firstPull)
+        check(failedExport.isConnected && failedExport.appearance.needsAttention,
+              "успешный импорт не скрывает ошибку отправки и позволяет повторить синхронизацию")
+        failedExport.noteExportFinished(succeeded: true)
+        check(!failedExport.appearance.needsAttention && failedExport.lastSuccessfulPull == firstPull,
+              "успешная отправка убирает свою ошибку и не меняет время импорта")
+        failedExport.noteImportFinished(succeeded: false, at: emptyPull)
+        check(failedExport.appearance.needsAttention && failedExport.importEpoch == 1,
+              "ошибка загрузки видима и не запускает сверку записей")
 
         let info = Bundle.main.infoDictionary ?? [:]
         check(Bundle.main.bundleIdentifier == "app.finance.montra", "bundle id остаётся app.finance.montra")

@@ -12,9 +12,8 @@ import SwiftData
 /// tests, snapshots — reports that nothing was started and does not touch the
 /// network.
 enum CloudKitTransfer {
-    /// Starts export and import. `completion` runs on the main queue once both
-    /// activities have called back. Returns false when there is nothing to ask.
-    static func request(in container: ModelContainer?, completion: @escaping @Sendable () -> Void) -> Bool {
+    /// Requests one activity. Returns false if the mirror cannot start it.
+    static func request(in container: ModelContainer?, importing: Bool, completion: @escaping @Sendable () -> Void) -> Bool {
         guard let container, let store = persistentStore(in: container) else { return false }
         let delegateSelector = NSSelectorFromString("mirroringDelegate")
         guard store.responds(to: delegateSelector),
@@ -26,34 +25,21 @@ enum CloudKitTransfer {
               let handlers = scheduler.perform(NSSelectorFromString("handlersByCKActivityIdentifier"))?
                 .takeUnretainedValue() as? NSDictionary else { return false }
 
-        var wanted: [(String, AnyObject)] = []
-        for case let identifier as String in handlers.allKeys {
-            guard identifier.contains(".export.") || identifier.contains(".import."),
-                  let block = handlers[identifier] as? AnyObject else { continue }
-            wanted.append((identifier, block))
-        }
-        guard !wanted.isEmpty else { return false }
+        let direction = importing ? ".import." : ".export."
+        guard let identifier = handlers.allKeys.compactMap({ $0 as? String })
+            .first(where: { $0.contains(direction) }),
+              let block = handlers[identifier] as AnyObject? else { return false }
 
         let cloudContainer = delegate.value(forKey: "_container")
         let containerID = (cloudContainer as? NSObject)?.value(forKey: "containerIdentifier") as? String
             ?? SyncService.containerIdentifier
 
-        let group = DispatchGroup()
-        var started = 0
-        for (identifier, block) in wanted {
-            guard let activity = makeActivity(
-                identifier: identifier,
-                containerID: containerID,
-                cloudContainer: cloudContainer
-            ) else { continue }
-            started += 1
-            group.enter()
-            invoke(block, activity: activity) { _ in
-                group.leave()
-            }
-        }
-        guard started > 0 else { return false }
-        group.notify(queue: .main, execute: completion)
+        guard let activity = makeActivity(
+            identifier: identifier,
+            containerID: containerID,
+            cloudContainer: cloudContainer
+        ) else { return false }
+        invoke(block, activity: activity) { _ in completion() }
         return true
     }
 

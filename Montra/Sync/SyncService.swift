@@ -107,14 +107,57 @@ final class SyncService: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     /// Invalidates a spinner when a newer request, or `stop`, supersedes it.
     private var syncRequestGeneration = 0
+    private var transferInFlight = false
+    @Published private(set) var importFailed = false
+    @Published private(set) var exportFailed = false
+    @Published private var requestFailed = false
+    @Published var hasLedgerConflicts = false
     private var lastAutomaticSyncRequest = Date.distantPast
 
     private init() {}
 
+    static func previewWithExportFailure() -> SyncService {
+        let service = SyncService()
+        service.state = .active(lastPull: nil)
+        service.noteExportFinished(succeeded: false)
+        return service
+    }
+
     var isConnected: Bool { state?.isConnected ?? false }
 
     var appearance: CloudSyncAppearance {
-        Self.appearance(for: state)
+        if isConnected {
+            if hasLedgerConflicts {
+                return Self.warning(
+                    String(localized: "sync.conflict_compact"),
+                    sentence: String(localized: "sync.conflict_sentence")
+                )
+            }
+            if importFailed || exportFailed || requestFailed {
+                let sentence: String
+                if exportFailed {
+                    sentence = String(localized: "sync.export_failed_sentence")
+                } else if importFailed {
+                    sentence = String(localized: "sync.import_failed_sentence")
+                } else {
+                    sentence = String(localized: "sync.transfer_unavailable_sentence")
+                }
+                return Self.warning(String(localized: "sync.transfer_failed_compact"), sentence: sentence)
+            }
+        }
+        return Self.appearance(for: state)
+    }
+
+    private static func warning(_ compact: String, sentence: String) -> CloudSyncAppearance {
+        CloudSyncAppearance(
+            symbol: "exclamationmark.icloud",
+            tone: .warning,
+            badge: compact,
+            needsAttention: true,
+            sentence: sentence,
+            compact: compact,
+            action: nil
+        )
     }
 
     static func appearance(for state: CloudSyncState?) -> CloudSyncAppearance {
@@ -255,6 +298,11 @@ final class SyncService: ObservableObject {
         isRequestingSync = false
         lastSuccessfulPull = nil
         syncRequestGeneration += 1
+        transferInFlight = false
+        importFailed = false
+        exportFailed = false
+        requestFailed = false
+        hasLedgerConflicts = false
     }
 
     /// An import event ended. Tests call this directly; the notification
@@ -267,8 +315,9 @@ final class SyncService: ObservableObject {
     func noteImportFinished(succeeded: Bool = false, at endDate: Date? = nil) {
         importDidFinish = true
         importMayBePending = false
-        importEpoch += 1
+        importFailed = !succeeded
         guard succeeded, let endDate else { return }
+        importEpoch += 1
         lastSuccessfulPull = endDate
         if isEnabled {
             UserDefaults.standard.set(endDate, forKey: Self.lastSuccessfulImportDefaultsKey)
@@ -278,20 +327,29 @@ final class SyncService: ObservableObject {
         }
     }
 
+    func noteExportFinished(succeeded: Bool) {
+        exportFailed = !succeeded
+    }
+
     private func observeImportEvents() {
         guard importObserver == nil else { return }
         importObserver = NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
             queue: .main
-        ) { notification in
+        ) { [weak self] notification in
             guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                 as? NSPersistentCloudKitContainer.Event,
-                  event.type == .import,
                   let endDate = event.endDate else { return }
+            let type = event.type
             let succeeded = event.succeeded
             Task { @MainActor in
-                SyncService.shared.noteImportFinished(succeeded: succeeded, at: endDate)
+                guard let self, self.isEnabled else { return }
+                if type == .import {
+                    self.noteImportFinished(succeeded: succeeded, at: endDate)
+                } else if type == .export {
+                    self.noteExportFinished(succeeded: succeeded)
+                }
             }
         }
     }
@@ -342,27 +400,44 @@ final class SyncService: ObservableObject {
     /// the two-minute heartbeat use the quiet path, and they wait 30 seconds
     /// between attempts so a burst of activations does not queue transfers.
     func requestSync(userInitiated: Bool = false) {
-        guard isEnabled, isConnected, !isRequestingSync else { return }
-        if !userInitiated, Date().timeIntervalSince(lastAutomaticSyncRequest) < 30 { return }
-        let generation = syncRequestGeneration + 1
-        syncRequestGeneration = generation
-        let started = CloudKitTransfer.request(in: container) { [weak self] in
-            Task { @MainActor in self?.finishSyncRequest(generation) }
-        }
-        guard started else {
-            syncRequestGeneration -= 1
+        guard isEnabled, isConnected else { return }
+        if transferInFlight {
+            if userInitiated { isRequestingSync = true }
             return
         }
+        if !userInitiated, Date().timeIntervalSince(lastAutomaticSyncRequest) < 30 { return }
+        syncRequestGeneration += 1
+        let generation = syncRequestGeneration
         lastAutomaticSyncRequest = .now
-        if userInitiated { isRequestingSync = true }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 25_000_000_000)
+        transferInFlight = true
+        isRequestingSync = userInitiated
+
+        let started = CloudKitTransfer.request(in: container, importing: true) { [weak self] in
+            Task { @MainActor in self?.requestExport(generation) }
+        }
+        if !started {
+            requestExport(generation, importUnavailable: true)
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard let self, generation == self.syncRequestGeneration, self.transferInFlight else { return }
+            self.requestFailed = true
             self.finishSyncRequest(generation)
         }
     }
 
+    private func requestExport(_ generation: Int, importUnavailable: Bool = false) {
+        guard generation == syncRequestGeneration, transferInFlight else { return }
+        let started = CloudKitTransfer.request(in: container, importing: false) { [weak self] in
+            Task { @MainActor in self?.finishSyncRequest(generation) }
+        }
+        requestFailed = importUnavailable || !started
+        if !started { finishSyncRequest(generation) }
+    }
+
     private func finishSyncRequest(_ generation: Int) {
         guard generation == syncRequestGeneration else { return }
+        transferInFlight = false
         isRequestingSync = false
     }
 

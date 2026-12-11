@@ -688,6 +688,14 @@ enum SnapshotRunner {
         )
 
         render(
+            ICloudSheet().environmentObject(SyncService.previewWithExportFailure()).modelContainer(container),
+            size: CGSize(width: 470, height: 360),
+            colorScheme: .dark,
+            name: "12a-icloud-export-failed",
+            in: directory
+        )
+
+        render(
             MontraDateTimePicker(date: .constant(Date()))
                 .padding(AppStyle.Spacing.small)
                 .background(AppColors.surfaceBase),

@@ -17,6 +17,7 @@ enum LedgerReconcile {
         var accounts = 0
         var operations = 0
         var plans = 0
+        var hasConflicts = false
         var isEmpty: Bool {
             categories == 0 && periods == 0 && accounts == 0 && operations == 0 && plans == 0
         }
@@ -24,13 +25,22 @@ enum LedgerReconcile {
 
     @discardableResult
     static func run(context: ModelContext) -> Result {
-        let names = CloudRecordNames(context: context)
         let accounts = fetch(Account.self, in: context)
         let categories = fetch(Category.self, in: context)
         let operations = fetch(Operation.self, in: context)
         let plans = fetch(PlannedOperation.self, in: context)
         let periods = fetch(Period.self, in: context)
 
+        // Reconciliation deletes cloud records. When copies disagree, leave the
+        // entire ledger intact, including both sides of transfers and their links.
+        guard !hasConflict(accounts, by: \.id, comparing: accountContent),
+              !hasConflict(categories, by: \.id, comparing: categoryContent),
+              !hasConflict(operations, by: \.id, comparing: operationContent),
+              !hasConflict(plans, by: \.id, comparing: planContent) else {
+            return Result(hasConflicts: true)
+        }
+
+        let names = CloudRecordNames(context: context)
         var removed = Set<ObjectIdentifier>()
         var result = Result()
 
@@ -85,6 +95,48 @@ enum LedgerReconcile {
             try? context.save()
         }
         return result
+    }
+
+    private static func hasConflict<Row>(
+        _ rows: [Row], by id: KeyPath<Row, UUID>, comparing content: (Row, Row) -> Bool
+    ) -> Bool {
+        var firstByID: [UUID: Row] = [:]
+        for row in rows {
+            let key = row[keyPath: id]
+            if let first = firstByID[key] {
+                if !content(first, row) { return true }
+            } else {
+                firstByID[key] = row
+            }
+        }
+        return false
+    }
+
+    private static func accountContent(_ lhs: Account, _ rhs: Account) -> Bool {
+        (lhs.name, lhs.currencyRaw, lhs.initialAmount, lhs.isSavings, lhs.isHiddenFromOverview)
+            == (rhs.name, rhs.currencyRaw, rhs.initialAmount, rhs.isSavings, rhs.isHiddenFromOverview)
+            && (lhs.iconName, lhs.colorRaw, lhs.sortIndex) == (rhs.iconName, rhs.colorRaw, rhs.sortIndex)
+    }
+
+    private static func categoryContent(_ lhs: Category, _ rhs: Category) -> Bool {
+        (lhs.name, lhs.kindRaw, lhs.iconName, lhs.colorRaw) == (rhs.name, rhs.kindRaw, rhs.iconName, rhs.colorRaw)
+            && (lhs.isMandatory, lhs.isSystem, lhs.sortIndex, lhs.parent?.id)
+                == (rhs.isMandatory, rhs.isSystem, rhs.sortIndex, rhs.parent?.id)
+    }
+
+    private static func operationContent(_ lhs: Operation, _ rhs: Operation) -> Bool {
+        (lhs.kindRaw, lhs.amount, lhs.currencyRaw, lhs.date) == (rhs.kindRaw, rhs.amount, rhs.currencyRaw, rhs.date)
+            && (lhs.place, lhs.latitude, lhs.longitude, lhs.note) == (rhs.place, rhs.latitude, rhs.longitude, rhs.note)
+            && (lhs.account?.id, lhs.category?.id, lhs.transferID) == (rhs.account?.id, rhs.category?.id, rhs.transferID)
+    }
+
+    private static func planContent(_ lhs: PlannedOperation, _ rhs: PlannedOperation) -> Bool {
+        (lhs.kindRaw, lhs.amount, lhs.currencyRaw, lhs.date, lhs.place, lhs.note)
+            == (rhs.kindRaw, rhs.amount, rhs.currencyRaw, rhs.date, rhs.place, rhs.note)
+            && (lhs.seriesID, lhs.frequencyRaw, lhs.weekdayMask, lhs.seriesStart, lhs.seriesEnd)
+                == (rhs.seriesID, rhs.frequencyRaw, rhs.weekdayMask, rhs.seriesStart, rhs.seriesEnd)
+            && (lhs.account?.id, lhs.category?.id, lhs.linkedOperationID)
+                == (rhs.account?.id, rhs.category?.id, rhs.linkedOperationID)
     }
 
     // MARK: - Same id
@@ -146,12 +198,7 @@ enum LedgerReconcile {
         }
         var deleted = 0
         for group in groups.values where group.count > 1 {
-            let attached = group.filter { operation in
-                guard let account = operation.account,
-                      let survivor = accountSurvivor[account.id] else { return false }
-                return survivor === account
-            }
-            let survivor = preferred(attached.isEmpty ? group : attached, names: names)
+            let survivor = preferred(group, names: names)
             retarget(survivor, accountSurvivor: accountSurvivor, categorySurvivor: categorySurvivor)
             for extra in group where extra !== survivor {
                 delete(extra, context: context, removed: &removed)
@@ -191,11 +238,7 @@ enum LedgerReconcile {
         }
         var deleted = 0
         for group in groups.values where group.count > 1 {
-            let attached = group.filter { plan in
-                guard let account = plan.account, let survivor = accountSurvivor[account.id] else { return false }
-                return survivor === account
-            }
-            let survivor = preferred(attached.isEmpty ? group : attached, names: names)
+            let survivor = preferred(group, names: names)
             if let account = survivor.account, let kept = accountSurvivor[account.id], kept !== account {
                 survivor.account = kept
             }

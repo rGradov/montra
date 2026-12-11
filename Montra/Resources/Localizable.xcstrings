@@ -11819,6 +11819,40 @@
         }
       }
     },
+    "sync.conflict_compact": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledger conflict"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфликт данных"
+          }
+        }
+      }
+    },
+    "sync.conflict_sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies of a ledger record disagree. Montra kept both versions. Balances may differ until the conflict is resolved."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копии записи различаются. Montra сохранила обе версии. До устранения конфликта балансы могут различаться."
+          }
+        }
+      }
+    },
     "sync.connected": {
       "extractionState": "manual",
       "localizations": {
@@ -11904,6 +11938,23 @@
         }
       }
     },
+    "sync.export_failed_sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device couldn’t send its changes to iCloud. You can retry syncing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отправить изменения с этого устройства в iCloud. Можно повторить синхронизацию."
+          }
+        }
+      }
+    },
     "sync.failed_sentence": {
       "extractionState": "manual",
       "localizations": {
@@ -11951,6 +12002,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Проверяем iCloud…"
+          }
+        }
+      }
+    },
+    "sync.import_failed_sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device couldn’t receive changes from iCloud. You can retry syncing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить изменения из iCloud. Можно повторить синхронизацию."
           }
         }
       }
@@ -12291,6 +12359,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чтобы включить, понадобится:"
+          }
+        }
+      }
+    },
+    "sync.transfer_failed_compact": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync failed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка синхронизации"
+          }
+        }
+      }
+    },
+    "sync.transfer_unavailable_sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud didn’t complete the sync request. You can retry syncing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud не завершил запрос синхронизации. Можно повторить попытку."
           }
         }
       }

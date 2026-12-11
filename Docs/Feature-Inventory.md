@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **342 checks** in `-selftest` and full screen
+> Automated coverage includes **358 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -57,7 +57,7 @@ Each area has IDs, checks, expected outcomes, and negative or edge cases.
 xcodebuild -project Montra.xcodeproj -scheme Montra -configuration Debug build
 APP=~/Library/Developer/Xcode/DerivedData/Montra-*/Build/Products/Debug/Montra.app
 
-# Run 131 logic checks in memory
+# Run the logic checks in memory
 "$APP/Contents/MacOS/Montra" -selftest
 
 # Render all screens to PNG in memory
@@ -321,7 +321,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 314)
+## 4. Current automated coverage (`-selftest`, 358)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.

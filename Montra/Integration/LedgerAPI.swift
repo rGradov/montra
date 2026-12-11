@@ -4,6 +4,8 @@ import SwiftData
 
 private enum Action: String, Decodable, CaseIterable {
     case status
+    case listOperationConflicts = "list_operation_conflicts"
+    case resolveOperationConflict = "resolve_operation_conflict"
     case listAccounts = "list_accounts"
     case listCategories = "list_categories"
     case listOperations = "list_operations"
@@ -31,9 +33,9 @@ private enum Action: String, Decodable, CaseIterable {
     var writes: Bool {
         switch self {
         case .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
-             .createTransfer, .createPlan, .linkPlan, .recordPlan, .deletePlan, .deleteOperations: true
+             .createTransfer, .createPlan, .linkPlan, .recordPlan, .deletePlan, .deleteOperations, .resolveOperationConflict: true
         case .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
-             .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations: false
+             .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations, .listOperationConflicts: false
         }
     }
 }
@@ -155,7 +157,7 @@ struct LedgerAPI {
             try strictTimestamp(decoder.singleValueContainer().decode(String.self))
         }
         let action = try decoder.decode(Request.self, from: data).action
-        if !allowDelete && [.deleteAccount, .deleteOperations, .deletePlan].contains(action) {
+        if !allowDelete && [.deleteAccount, .deleteOperations, .deletePlan, .resolveOperationConflict].contains(action) {
             throw LedgerError("Deletion is disabled in Montra's integration settings.", status: 403)
         }
         if action.writes && context.hasChanges {
@@ -170,6 +172,23 @@ struct LedgerAPI {
                     "version": 1, "account_delete_enabled": allowDelete, "entry_delete_enabled": allowDelete,
                     "actions": Action.allCases.map(\.rawValue).sorted(),
                 ]
+            case .listOperationConflicts:
+                let encoder = JSONEncoder()
+                encoder.dateEncodingStrategy = .iso8601
+                encoder.keyEncodingStrategy = .convertToSnakeCase
+                let groups = try OperationConflict.list(in: context)
+                output = ["conflicts": try JSONSerialization.jsonObject(with: encoder.encode(groups))]
+            case .resolveOperationConflict:
+                let input = try decoder.decode(OperationConflictInput.self, from: data)
+                do {
+                    let removed = try OperationConflict.resolve(id: input.operationId, keeping: input.versionId,
+                                                                token: input.previewToken, in: context)
+                    output = ["removed_copy_count": removed, "operation_id": id(input.operationId)]
+                } catch OperationConflict.ResolutionError.changed {
+                    throw LedgerError("The conflict changed. Run list_operation_conflicts again.", status: 409)
+                } catch OperationConflict.ResolutionError.unsafe {
+                    throw LedgerError("This conflict is protected from operation-only resolution.", status: 409)
+                }
             case .listAccounts:
                 output = try store.listAccounts()
             case .listCategories:
@@ -702,6 +721,12 @@ private struct PlanDeletion: Decodable {
     enum Scope: String, Decodable {
         case occurrence, series
     }
+}
+
+private struct OperationConflictInput: Decodable {
+    let operationId: UUID
+    let versionId: String
+    let previewToken: String
 }
 
 private struct OperationDeletion: Decodable {

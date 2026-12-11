@@ -329,5 +329,22 @@ def delete_operations(operation_ids: OperationIDs, preview_token: Token) -> dict
     return call_api("delete_operations", operation_ids=[str(value) for value in operation_ids], preview_token=preview_token)
 
 
+@mcp.tool(annotations=READ)
+def list_operation_conflicts() -> dict:
+    """List conflicting copies and show balances for each possible choice."""
+    return call_api("list_operation_conflicts")
+
+
+@mcp.tool(annotations=DELETE)
+def resolve_operation_conflict(operation_id: UUID, version_id: Token, preview_token: Token) -> dict:
+    """Keep the reviewed version and remove the other copies of this operation."""
+    return call_api(
+        "resolve_operation_conflict",
+        operation_id=str(operation_id),
+        version_id=version_id,
+        preview_token=preview_token,
+    )
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio", show_banner=False)

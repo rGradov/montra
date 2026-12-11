@@ -23,4 +23,5 @@ xcrun --sdk macosx swiftc \
     "$project_dir/Montra/Store/"{Repositories,PlanRepository,Finance,ExchangeRates,SettingsStore,PeriodService}.swift \
     "$project_dir/Montra/Features/Analytics/"{AnalyticsEngine,PeriodRecap}.swift \
     "$project_dir/Montra/Integration/"{LedgerAPI,LocalHTTPServer,LocalIntegration}.swift \
+    "$project_dir/Montra/Sync/OperationConflict.swift" \
     "$mcp_dir/tests/Fixture.swift" -o "$build_dir/montra-http-fixture"

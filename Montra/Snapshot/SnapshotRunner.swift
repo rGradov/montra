@@ -695,6 +695,32 @@ enum SnapshotRunner {
             in: directory
         )
 
+        let conflictContainer = ModelContainerFactory.make(inMemory: true)
+        let conflictContext = conflictContainer.mainContext
+        let conflictAccount = Account(name: "Основной", currency: .byn, initialAmount: 500,
+                                      iconName: "creditcard.fill", color: .blue)
+        conflictContext.insert(conflictAccount)
+        let conflictDate = Date(timeIntervalSince1970: 1796983200)
+        let firstCopy = Operation(kind: .expense, amount: 19, currency: .byn, date: conflictDate,
+                                  note: "Обед", account: conflictAccount, category: nil)
+        let secondCopy = Operation(kind: .expense, amount: 24, currency: .byn, date: conflictDate,
+                                   note: "Обед и кофе", account: conflictAccount, category: nil)
+        secondCopy.id = firstCopy.id
+        conflictContext.insert(firstCopy)
+        conflictContext.insert(secondCopy)
+        try? conflictContext.save()
+        let conflicts = (try? OperationConflict.list(in: conflictContext)) ?? []
+        render(
+            OperationConflictSheet(initialConflicts: conflicts)
+                .environmentObject(SyncService.shared)
+                .environmentObject(settings)
+                .modelContainer(conflictContainer),
+            size: CGSize(width: 640, height: 500),
+            colorScheme: .dark,
+            name: "12b-icloud-operation-conflict",
+            in: directory
+        )
+
         render(
             MontraDateTimePicker(date: .constant(Date()))
                 .padding(AppStyle.Spacing.small)

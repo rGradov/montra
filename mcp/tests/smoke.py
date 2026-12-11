@@ -30,12 +30,12 @@ def http_command(port: int, payload: dict, token: str | None = TOKEN, **headers)
 
 
 @contextmanager
-def fixture(allow_delete: bool = False):
+def fixture(allow_delete: bool = False, conflict: bool = False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     child = subprocess.Popen([
-        ROOT / ".build" / "montra-http-fixture", str(port), str(int(allow_delete)),
+        ROOT / ".build" / "montra-http-fixture", str(port), str(int(allow_delete)), *(["conflict"] if conflict else []),
     ])
     try:
         yield port
@@ -280,12 +280,29 @@ async def main() -> None:
             "action": "delete_account", "account_id": account_id, "preview_token": preview["preview_token"],
         })[0] == 403
 
-        for action in ("delete_operations", "delete_plan"):
+        for action in ("delete_operations", "delete_plan", "resolve_operation_conflict"):
             assert http_command(port, {"action": action})[0] == 403
 
     with fixture(allow_delete=True) as port:
         await wait_for_fixture(port, allow_delete=True)
         await exercise(port)
+    with fixture(allow_delete=True, conflict=True) as port:
+        await wait_for_fixture(port, allow_delete=True)
+        async with client(port) as mcp:
+            result = await mcp.call_tool("list_operation_conflicts", {})
+            conflict, = result.data["conflicts"]
+            assert conflict["can_resolve"] and len(conflict["versions"]) == 2
+            version = next(row for row in conflict["versions"] if row["amount"] == 4)
+            assert version["balances"][0]["before"] == 15
+            assert version["balances"][0]["after"] == 21
+            args = dict(operation_id=conflict["id"], version_id=version["id"], preview_token=version["token"])
+            stale = await mcp.call_tool("resolve_operation_conflict", {**args, "preview_token": "0" * 64}, raise_on_error=False)
+            assert stale.is_error
+            assert (await mcp.call_tool("resolve_operation_conflict", args)).data["removed_copy_count"] == 1
+            assert (await mcp.call_tool("list_operation_conflicts", {})).data["conflicts"] == []
+            accounts = (await mcp.call_tool("list_accounts", {})).data["accounts"]
+            assert len(accounts) == 1 and accounts[0]["balance"] == "21"
+            assert (await mcp.call_tool("resolve_operation_conflict", args, raise_on_error=False)).is_error
     print("Montra local HTTP and MCP smoke test passed.")
 
 

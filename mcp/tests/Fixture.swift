@@ -10,6 +10,16 @@ struct Fixture {
         let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
         let context = container.mainContext
         context.insert(Account(name: "Fixture", currency: .byn, initialAmount: 25, iconName: "creditcard.fill", color: .blue))
+        if CommandLine.arguments.contains("conflict") {
+            let account = try context.fetch(FetchDescriptor<Account>()).first!
+            let first = Operation(kind: .expense, amount: 4, currency: .byn, date: .now,
+                                  account: account, category: nil)
+            let second = Operation(kind: .expense, amount: 6, currency: .byn, date: first.date,
+                                   account: account, category: nil)
+            second.id = first.id
+            context.insert(first)
+            context.insert(second)
+        }
         let closed = Period(start: Date(timeIntervalSince1970: 1794182400),
                             end: Date(timeIntervalSince1970: 1794268799))
         closed.id = UUID(uuidString: "3b80bd27-2229-4238-8eab-3b22ef9fb700")!

@@ -83,6 +83,7 @@ scanned statements, verify the recognized amounts before importing.
 | `preview_import`, `import_operations` | Previews and writes a batch |
 | `preview_delete_account`, `delete_account` | Previews and deletes an account with its transactions and plans |
 | `preview_delete_operations`, `delete_operations` | Previews and deletes transactions, including both sides of a transfer |
+| `list_operation_conflicts`, `resolve_operation_conflict` | Compare copies of an operation and the effect on balances. After confirmation, keep the selected version using its preview token. Transfers, linked plans, and ambiguous accounts are protected |
 | `preview_delete_plan`, `delete_plan` | Previews and deletes an occurrence or series while preserving linked transactions |
 
 To delete accounts, transactions, or plans, enable **Allow Deletion via API**

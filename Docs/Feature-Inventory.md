@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **358 checks** in `-selftest` and full screen
+> Automated coverage includes **362 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -321,7 +321,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 358)
+## 4. Current automated coverage (`-selftest`, 362)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -525,6 +525,7 @@ period-rule sync and settings KVS are still open.
 | `SYN-07` | When iCloud is connected, the sidebar reload control and the sheet's Sync now ask the mirror to import before exporting. Restoring a `.montra` backup does the same. Opening the app and the two-minute heartbeat repeat the request quietly, at most once every 30 seconds. An in-memory store and a stopped service ignore the request and do not show a spinning control | unit/ui | P0 |
 | `SYN-08` | Pull and send failures are tracked independently of iCloud account availability. A successful pull leaves any send failure visible and a successful send preserves the pull time. Manual requests join any in-flight request. | unit/ui | P0 |
 | `SYN-09` | When two copies of an account, category, operation, or planned payment share an ID but differ in content, reconciliation leaves both intact and reports a conflict. Identical copies remain eligible for collapse. Different operation IDs are never matched by date or amount. | unit/manual | P0 |
+| `SYN-10` | The iCloud conflict sheet compares copies of an operation, shows the effect of each choice on the affected balances, and requires confirmation before removing other copies. It rejects stale previews and protects transfers, linked plans, and ambiguous accounts. The Local API and MCP enforce the same preview and authorization. | unit/ui/integration | P0 |
 
 ## Period stories (macOS)
 

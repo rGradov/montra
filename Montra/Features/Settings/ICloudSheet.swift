@@ -10,6 +10,8 @@ struct ICloudSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var sync: SyncService
 
+    @State private var showsResolver = false
+
     var body: some View {
         let appearance = sync.appearance
 
@@ -28,6 +30,15 @@ struct ICloudSheet: View {
                         InsetCardDivider()
                         valueRow(title: String(localized: "common.error"), value: message, wraps: true)
                     }
+                }
+
+                if sync.hasLedgerConflicts {
+                    Button(String(localized: "sync.resolve_title")) { showsResolver = true }
+                        .buttonStyle(.montra(.secondary))
+                } else if sync.exportFailed || sync.importFailed {
+                    Text("sync.resolve_transport_explanation")
+                        .font(AppStyle.Typography.callout)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(String(localized: "sync.why_icloud"))
@@ -90,6 +101,7 @@ struct ICloudSheet: View {
         #endif
         .background(AppColors.surfaceBase)
         .onAppear { sync.refresh() }
+        .sheet(isPresented: $showsResolver) { OperationConflictSheet() }
     }
 
     private func statusRow(_ appearance: CloudSyncAppearance) -> some View {

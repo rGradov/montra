@@ -25,6 +25,8 @@ backup:SettingsStore.isAwaitingCloudImport  # this Mac's first-launch iCloud wai
 # SyncService importFailed, exportFailed, and requestFailed describe this
 # device's current CloudKit session. hasLedgerConflicts is derived from the
 # local store. These diagnostics are neither backed up nor exposed as API writes.
+# Operation-conflict version IDs and preview tokens are derived from this
+# store's rows. A backup never restores a previously authorized preview.
 backup:LocalIntegration.active           # transient: the HTTP server is running right now
 backup:LocalIntegration.failure          # transient: last server error text, not a preference
 

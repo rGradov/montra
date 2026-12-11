@@ -12193,6 +12193,210 @@
         }
       }
     },
+    "sync.resolve_balance %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ → %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ → %3$@"
+          }
+        }
+      }
+    },
+    "sync.resolve_confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep and sync"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить и синхронизировать"
+          }
+        }
+      }
+    },
+    "sync.resolve_confirm_message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other copies of this operation will be removed on synced devices. Accounts will be preserved."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие копии этой операции будут удалены на синхронизируемых устройствах. Счета сохранятся."
+          }
+        }
+      }
+    },
+    "sync.resolve_confirm_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the selected version?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить выбранную версию?"
+          }
+        }
+      }
+    },
+    "sync.resolve_help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare versions of the same operation and choose which one to keep."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравните версии одной операции и выберите, какую оставить."
+          }
+        }
+      }
+    },
+    "sync.resolve_keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep this version"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить эту версию"
+          }
+        }
+      }
+    },
+    "sync.resolve_no_operations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no conflicting operations to compare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет конфликтующих операций для сравнения."
+          }
+        }
+      }
+    },
+    "sync.resolve_protected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This conflict includes a transfer, a linked plan, or an unresolved account. The versions are preserved."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфликт затрагивает перевод, связанный план или конфликтующий счёт. Обе версии сохранены."
+          }
+        }
+      }
+    },
+    "sync.resolve_refresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection changed or couldn’t be saved. Review the current versions and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные изменились или выбор не сохранился. Сверьте текущие версии и попробуйте снова."
+          }
+        }
+      }
+    },
+    "sync.resolve_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolve conflicts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить конфликты"
+          }
+        }
+      }
+    },
+    "sync.resolve_transport_explanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud reported a transfer error and didn’t provide versions to compare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud сообщил об ошибке обмена данными и не передал версии для сравнения."
+          }
+        }
+      }
+    },
+    "sync.resolve_version %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия %lld"
+          }
+        }
+      }
+    },
     "sync.restricted_sentence": {
       "extractionState": "manual",
       "localizations": {

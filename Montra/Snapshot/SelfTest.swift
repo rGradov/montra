@@ -2022,6 +2022,30 @@ enum SelfTest {
         check(conflictingResult.hasConflicts && conflictingResult.isEmpty && retainedAmounts == [11, 19],
               "разные суммы одного ID сохраняются без удаления какой-либо версии")
 
+        let choice = try? OperationConflict.list(in: mirror).first?.versions.first { $0.amount == 19 }
+        check(choice?.balances.first?.before == -24 && choice?.balances.first?.after == -13,
+              "предпросмотр конфликта показывает баланс до и после выбора")
+        if let choice {
+            conflictingOperation.transferID = UUID()
+            try? mirror.save()
+            let protected = try? OperationConflict.list(in: mirror).first
+            check(protected?.canResolve == false, "конфликт перевода защищён от удаления одной стороны")
+            conflictingOperation.transferID = nil
+            conflictingOperation.note = "Changed after preview"
+            try? mirror.save()
+            let stale = try? OperationConflict.resolve(id: sharedOperationID, keeping: choice.id, token: choice.token, in: mirror)
+            check(stale == nil && !mirror.hasChanges, "устаревший выбор не удаляет копии")
+            let fresh = try? OperationConflict.list(in: mirror).first?.versions.first { $0.amount == 19 }
+            let removed = fresh.flatMap {
+                try? OperationConflict.resolve(id: sharedOperationID, keeping: $0.id, token: $0.token, in: mirror)
+            }
+            try? mirror.save()
+            check(removed == 1 && mirrorAccount.balance == -13
+                    && (try? mirror.fetchCount(FetchDescriptor<Account>())) == 1
+                    && (try? OperationConflict.list(in: mirror).isEmpty) == true,
+                  "выбранная операция остаётся, копия удаляется и счёт сохраняется")
+        }
+
         let failedExport = SyncService.previewWithExportFailure()
         failedExport.noteImportFinished(succeeded: true, at: firstPull)
         check(failedExport.isConnected && failedExport.appearance.needsAttention,

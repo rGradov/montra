@@ -209,7 +209,12 @@ struct AppRootView: View {
             if !showing { commitLedgerBootstrap() }
         }
         .onChange(of: accounts.count) { _, _ in adoptImportedLedgerIfNeeded() }
-        .onChange(of: operations.count) { _, _ in adoptImportedLedgerIfNeeded() }
+        .onChange(of: operations.count) { _, _ in
+            adoptImportedLedgerIfNeeded()
+            if sync.hasLedgerConflicts {
+                sync.hasLedgerConflicts = (try? LedgerReconcile.hasConflicts(in: context)) ?? true
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
             sync.refresh()
         }

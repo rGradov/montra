@@ -74,6 +74,8 @@ go inside the `operation` object or each entry in `rows`.
 | `preview_delete_account` | `account_id` |
 | `delete_account` | `account_id` and the `preview_token` returned by the preview |
 | `preview_delete_operations`, `delete_operations` | 1 to 100 unique `operation_ids`. Deletion requires `preview_token` |
+| `list_operation_conflicts` | Lists divergent copies of the same operation, whether they can be resolved, and each version's before and after balances. Each version carries an opaque `id` and `token` |
+| `resolve_operation_conflict` | `operation_id`, `version_id` and `preview_token` from the chosen version. Requires deletion permission. Stale previews, transfers, linked plans, and ambiguous accounts return 409 |
 | `preview_delete_plan`, `delete_plan` | `plan_id`, optional `scope` (`occurrence` by default, or `series`). Deletion requires `preview_token` |
 
 Each transaction requires `kind` (`income` or `expense`), `date` (ISO 8601 with

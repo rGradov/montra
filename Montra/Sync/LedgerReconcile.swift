@@ -35,7 +35,7 @@ enum LedgerReconcile {
         // entire ledger intact, including both sides of transfers and their links.
         guard !hasConflict(accounts, by: \.id, comparing: accountContent),
               !hasConflict(categories, by: \.id, comparing: categoryContent),
-              !hasConflict(operations, by: \.id, comparing: operationContent),
+              !hasConflict(operations, by: \.id, comparing: OperationConflict.sameContent),
               !hasConflict(plans, by: \.id, comparing: planContent) else {
             return Result(hasConflicts: true)
         }
@@ -97,6 +97,13 @@ enum LedgerReconcile {
         return result
     }
 
+    static func hasConflicts(in context: ModelContext) throws -> Bool {
+        try hasConflict(context.fetch(FetchDescriptor<Account>()), by: \.id, comparing: accountContent)
+            || hasConflict(context.fetch(FetchDescriptor<Category>()), by: \.id, comparing: categoryContent)
+            || hasConflict(context.fetch(FetchDescriptor<Operation>()), by: \.id, comparing: OperationConflict.sameContent)
+            || hasConflict(context.fetch(FetchDescriptor<PlannedOperation>()), by: \.id, comparing: planContent)
+    }
+
     private static func hasConflict<Row>(
         _ rows: [Row], by id: KeyPath<Row, UUID>, comparing content: (Row, Row) -> Bool
     ) -> Bool {
@@ -122,12 +129,6 @@ enum LedgerReconcile {
         (lhs.name, lhs.kindRaw, lhs.iconName, lhs.colorRaw) == (rhs.name, rhs.kindRaw, rhs.iconName, rhs.colorRaw)
             && (lhs.isMandatory, lhs.isSystem, lhs.sortIndex, lhs.parent?.id)
                 == (rhs.isMandatory, rhs.isSystem, rhs.sortIndex, rhs.parent?.id)
-    }
-
-    private static func operationContent(_ lhs: Operation, _ rhs: Operation) -> Bool {
-        (lhs.kindRaw, lhs.amount, lhs.currencyRaw, lhs.date) == (rhs.kindRaw, rhs.amount, rhs.currencyRaw, rhs.date)
-            && (lhs.place, lhs.latitude, lhs.longitude, lhs.note) == (rhs.place, rhs.latitude, rhs.longitude, rhs.note)
-            && (lhs.account?.id, lhs.category?.id, lhs.transferID) == (rhs.account?.id, rhs.category?.id, rhs.transferID)
     }
 
     private static func planContent(_ lhs: PlannedOperation, _ rhs: PlannedOperation) -> Bool {

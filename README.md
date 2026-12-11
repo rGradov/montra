@@ -211,6 +211,8 @@ checks, and edge cases.
   Opening the app and a two-minute heartbeat retry quietly. A failed pull or
   send remains visible until that direction succeeds. Reconciliation preserves
   records with the same ID and different contents and flags the conflict.
+  The conflict sheet previews balances and lets you keep one version of an
+  ordinary operation. Transfers, linked plans, and ambiguous accounts are protected.
 - **Updates.** On the Mac, opening the app checks for an update in the background and leaves Sparkle's window closed.
   When a newer signed build exists, **Update now** appears centered at the bottom of
   the page, in the logo's blues, with a short gradient along that edge. The sidebar stays where it is. The button downloads

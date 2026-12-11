@@ -261,6 +261,7 @@ enum BackupService {
     }
 
     private static func apply(_ backup: SettingsBackup, hasAccounts: Bool, to settings: SettingsStore) {
+        settings.reminderSettings = backup.reminderSettings?.validated ?? .init()
         settings.hideBalances = backup.hideBalances
         settings.primaryCurrency = Currency(rawValue: backup.primaryCurrency) ?? .byn
         settings.appearance = SettingsStore.Appearance(rawValue: backup.appearance) ?? .auto
@@ -487,7 +488,8 @@ private extension SettingsBackup {
             hasCompletedOnboarding: settings.hasCompletedOnboarding,
             hasStartedOnboarding: settings.hasStartedOnboarding,
             spendMetric: settings.spendMetric.rawValue,
-            language: settings.language.rawValue
+            language: settings.language.rawValue,
+            reminderSettings: settings.reminderSettings
         )
     }
 }

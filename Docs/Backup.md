@@ -33,7 +33,7 @@ and identifiers are UUIDs.
   "checksum": "9f2c9e6a…",
   "createdAt": "2026-11-09T21:03:12.480Z",
   "format": "montra.backup",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "schemaVersion": 1,
   "payload": {
     "accounts": [
@@ -66,7 +66,7 @@ and identifiers are UUIDs.
 | Field | Meaning |
 |---|---|
 | `format` | Always `montra.backup`. Montra rejects files with another value. |
-| `formatVersion` | File format version, currently `2`. Montra rejects files with an unsupported newer version. |
+| `formatVersion` | File format version, currently `3`. Montra rejects files with an unsupported newer version. |
 | `schemaVersion` | SwiftData model generation. Changes with the store schema. |
 | `createdAt` | Backup date in ISO 8601 with milliseconds. |
 | `appVersion`, `appBuild` | Version and build that created the backup, shown in the restore sheet. |
@@ -75,7 +75,8 @@ and identifiers are UUIDs.
 
 Montra hashes `payload` encoded with sorted keys and no indentation. When reading
 a file, it re-encodes the decoded payload and compares hashes. Editing an amount,
-date, or reference invalidates the file.
+date, or reference invalidates the file. Format 3 adds reminder preferences.
+Restoring an older backup keeps both reminders off with their default times.
 
 ### Payload
 
@@ -86,7 +87,7 @@ date, or reference invalidates the file.
 | `operations` | Transactions with amount, currency, date, place, coordinates, note, `accountID`, `categoryID`, and `transferID`. |
 | `plannedOperations` | Recurring series, frequency, weekday mask, series boundaries, and `linkedOperationID`. |
 | `periods` | Financial period start and end dates and manual adjustments. |
-| `settings` | Appearance, interface language, hidden amounts, primary currency, period rule, and onboarding flags. |
+| `settings` | Appearance, interface language, hidden amounts, primary currency, period rule, onboarding flags, and reminder switches and local times. |
 | `rates` | Rate source, dates, and BYN per unit for each currency. |
 | `integration` | Local API and API deletion switches. |
 

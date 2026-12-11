@@ -508,6 +508,25 @@ enum SnapshotRunner {
             in: directory
         )
 
+        settings.reminderSettings = .init(overdueEnabled: true, inactivityEnabled: true)
+        render(
+            OnboardingFlowView(
+                initialStep: .done,
+                previewAccount: firstAccount,
+                previewExpense: firstExpense,
+                isPreview: true,
+                onFinish: {}
+            )
+            .environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(onboardingContainer),
+            size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
+            colorScheme: .dark,
+            name: "16d-onboarding-reminders-enabled",
+            chrome: true,
+            in: directory
+        )
+
+        settings.reminderSettings = .init()
+
         let cloudContainer = ModelContainerFactory.make(inMemory: true)
         CloudLedgerPreview.seed(context: ModelContext(cloudContainer))
         render(

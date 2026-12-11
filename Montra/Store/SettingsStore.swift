@@ -107,6 +107,7 @@ final class SettingsStore: ObservableObject {
     }
 
     private enum Key {
+        static let reminderSettings = "montra.reminders"
         static let appearance = "montra.appearance"
         static let language = "montra.language"
         static let hideBalances = "montra.hideBalances"
@@ -121,6 +122,36 @@ final class SettingsStore: ObservableObject {
         static let awaitingCloudImport = "montra.onboarding.awaitingCloudImport"
         static let lastBackup = "montra.backup.lastSavedAt"
         static let spendMetric = "montra.analytics.spendMetric"
+    }
+
+    struct ReminderSettings: Codable, Equatable {
+        var overdueEnabled = false
+        var overdueTime = "09:00"
+        var inactivityEnabled = false
+        var inactivityTime = "20:00"
+
+        static func timeComponents(_ value: String) -> (hour: Int, minute: Int)? {
+            let bytes = Array(value.utf8)
+            guard bytes.count == 5, bytes[2] == 58,
+                  [bytes[0], bytes[1], bytes[3], bytes[4]].allSatisfy({ (48...57).contains($0) }) else { return nil }
+            let hour = Int(bytes[0] - 48) * 10 + Int(bytes[1] - 48)
+            let minute = Int(bytes[3] - 48) * 10 + Int(bytes[4] - 48)
+            guard hour < 24, minute < 60 else { return nil }
+            return (hour, minute)
+        }
+
+        var validated: Self {
+            var result = self
+            if Self.timeComponents(overdueTime) == nil { result.overdueTime = Self().overdueTime }
+            if Self.timeComponents(inactivityTime) == nil { result.inactivityTime = Self().inactivityTime }
+            return result
+        }
+    }
+
+    @Published var reminderSettings: ReminderSettings {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(reminderSettings), forKey: Key.reminderSettings)
+        }
     }
 
     private let defaults: UserDefaults
@@ -217,6 +248,8 @@ final class SettingsStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        reminderSettings = defaults.data(forKey: Key.reminderSettings)
+            .flatMap { try? JSONDecoder().decode(ReminderSettings.self, from: $0) }?.validated ?? ReminderSettings()
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .auto
         language = Self.storedLanguage(in: defaults)
         hideBalances = defaults.bool(forKey: Key.hideBalances)

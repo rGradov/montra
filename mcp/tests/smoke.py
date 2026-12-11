@@ -74,6 +74,17 @@ async def exercise(port: int) -> None:
             assert result.is_error and expected in result.content[0].text, result
 
         tools = {tool.name: tool for tool in await mcp.list_tools()}
+        defaults = {
+            "overdue_enabled": False, "overdue_time": "09:00",
+            "inactivity_enabled": False, "inactivity_time": "20:00",
+        }
+        assert await call("get_reminder_settings") == defaults
+        patch = {"overdue_enabled": True, "overdue_time": "08:15"}
+        expected = defaults | patch
+        assert await call("update_reminder_settings", **patch) == expected
+        assert await call("update_reminder_settings", **patch) == expected
+        await reject("update_reminder_settings", "HH:mm", overdue_enabled=False, inactivity_time="24:00")
+        assert await call("get_reminder_settings") == expected
         capabilities = await call("status")
         assert set(tools) == set(capabilities["actions"])
         assert tools["preview_import"].annotations.readOnlyHint

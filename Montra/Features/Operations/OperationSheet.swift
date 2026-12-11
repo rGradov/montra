@@ -1048,7 +1048,8 @@ struct OperationSheet: View {
                 place: place,
                 latitude: latitude,
                 longitude: longitude,
-                note: note
+                note: note,
+                saveImmediately: sourcePlan == nil
             )
             if let sourcePlan {
                 PlanRepository(context: context).link(sourcePlan, to: created)

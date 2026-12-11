@@ -19,13 +19,15 @@ enum BackupFile {
         UTType(filenameExtension: fileExtension, conformingTo: .data) ?? .data
     }
 
-    /// "Montra-2026-11-09-2057.montra" — sorts by date and never overwrites the
-    /// previous copy by accident.
     static func suggestedName(now: Date = .now) -> String {
+        "\(suggestedBaseName(now: now)).\(fileExtension)"
+    }
+
+    private static func suggestedBaseName(now: Date = .now) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmm"
-        return "Montra-\(formatter.string(from: now)).\(fileExtension)"
+        return "Montra-\(formatter.string(from: now))"
     }
 
     /// The document iOS and iPadOS hand to `.fileExporter`.
@@ -44,12 +46,13 @@ enum BackupFile {
 
     /// Shows the save panel and writes the archive. Returns nil when the person
     /// cancels, and throws when the file cannot be written.
-    static func export(_ backup: MontraBackup, suggestedName name: String? = nil) throws -> URL? {
+    static func export(_ backup: MontraBackup, suggestedBaseName name: String? = nil) throws -> URL? {
         let panel = NSSavePanel()
         panel.title = String(localized: "backup.save_title")
-        panel.nameFieldStringValue = name ?? suggestedName()
         panel.allowedContentTypes = [contentType]
         panel.allowsOtherFileTypes = false
+        // Let the panel add the extension from its content type.
+        panel.nameFieldStringValue = name ?? suggestedBaseName()
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
         panel.prompt = String(localized: "backup.save_action")
@@ -111,7 +114,7 @@ enum BackupFile {
 
     // The iOS Settings screen drives the pickers with SwiftUI state and shows
     // its own alerts; these remain for source compatibility with the Mac flow.
-    static func export(_ backup: MontraBackup, suggestedName name: String? = nil) throws -> URL? {
+    static func export(_ backup: MontraBackup, suggestedBaseName name: String? = nil) throws -> URL? {
         nil
     }
 

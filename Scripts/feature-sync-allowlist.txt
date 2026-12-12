@@ -58,3 +58,11 @@ api:PlannedOperation.weekdayMask         # exposed as `weekdays` in planJSON/cre
 # Period there and remove this note.
 
 # Period stories are derived from backed-up periods, accounts, operations and exchange rates. Playback and rendered PNG data are temporary.
+
+# macOS owns notification authorization, login registration, and pending requests.
+backup:ReminderService.authorization # System permission is granted on this Mac.
+backup:ReminderService.loginItem # macOS login registration is specific to this Mac.
+backup:ReminderService.pendingRequests # The queue is derived from ledger data and preferences.
+api:ReminderService.authorization # System permission is granted through macOS.
+api:ReminderService.loginItem # macOS login registration requires local user interaction.
+api:ReminderService.pendingRequests # Notification queue is runtime state, derived on this Mac.

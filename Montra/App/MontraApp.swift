@@ -7,6 +7,7 @@ import UIKit
 #endif
 #if os(macOS)
 import AppKit
+import Carbon
 #endif
 
 @main
@@ -25,6 +26,7 @@ struct MontraApp: App {
     @StateObject private var sync = SyncService.shared
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
+    private let reminderService: ReminderService?
     @NSApplicationDelegateAdaptor(MontraAppDelegate.self) private var appDelegate
     #elseif os(iOS)
     @UIApplicationDelegateAdaptor(IOSAppDelegate.self) private var appDelegate
@@ -114,7 +116,8 @@ struct MontraApp: App {
         _rates = StateObject(wrappedValue: rates)
         _integration = StateObject(wrappedValue: LocalIntegration(
             container: container,
-            available: !previewOnboarding && !previewCloud
+            available: !previewOnboarding && !previewCloud,
+            settings: settings
         ))
 
         if previewCloud {
@@ -153,6 +156,14 @@ struct MontraApp: App {
             AppDependencyManager.shared.add(dependency: ledger)
         }
 
+        if container.configurations.allSatisfy({ !$0.isStoredInMemoryOnly }) {
+            let service = ReminderService(container: container, settings: settings)
+            service.start()
+            reminderService = service
+        } else {
+            reminderService = nil
+        }
+
         SnapshotRunner.runIfRequested(container: container, settings: settings)
         #endif
     }
@@ -167,6 +178,7 @@ struct MontraApp: App {
         }
         .defaultSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight)
         .windowStyle(.hiddenTitleBar)
+        .defaultLaunchBehavior(MontraAppDelegate.isLoginLaunch ? .suppressed : .automatic)
         .commands {
             CommandMenu(String(localized: "common.integration")) {
                 Button(integration.enabled ? String(localized: "app.disable_local_api") : String(localized: "app.enable_local_api")) {
@@ -457,6 +469,22 @@ enum ModelContainerFactory {
 /// Commits any pending edits before the app quits. The upload itself happens on
 /// CloudKit's own schedule; nothing in the public API can push it.
 final class MontraAppDelegate: NSObject, NSApplicationDelegate {
+    static var isLoginLaunch: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+            == OSType(keyAELaunchedAsLogInItem)
+            || event.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) != nil
+    }
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        !Self.isLoginLaunch
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         MontraUpdater.shared.startIfNeeded()
         // Lets a launch prove the Update button's action without clicking.

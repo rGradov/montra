@@ -53,6 +53,7 @@ RELATIONSHIP_TYPES = {"Account", "Category", "Operation", "Period", "PlannedOper
 # tool that fronts the same action; otherwise the app can create a record that
 # MCP cannot reproduce.
 MCP_INPUT_STRUCTS = [
+    "ReminderInput",
     "AccountInput",
     "CategoryInput",
     "LedgerOperationFilter",

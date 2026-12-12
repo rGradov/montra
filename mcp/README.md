@@ -70,6 +70,8 @@ scanned statements, verify the recognized amounts before importing.
 
 | Tool | Action |
 | --- | --- |
+| `get_reminder_settings` | Reads the four macOS reminder preferences |
+| `update_reminder_settings` | Optionally sets `overdue_enabled`, `overdue_time`, `inactivity_enabled`, `inactivity_time`. Times use local 24-hour `HH:mm`. Grant notification permission in Montra |
 | `status` | Returns the version and commands available in the running app |
 | `get_period_recap` | Optional `period_id` (UUID). Defaults to the current financial period, including manual boundaries. An explicit ID can select a past period. Only transactions through the request time are counted. Returns `recap` with period dates, display currency, income, expenses, savings in/out, net saved, the largest visible expense and ranked totals in `spending_by_category`. Deposits use the spending account debit and withdrawals use the spending account credit, converted from that account leg into the display currency. Transfers are excluded from purchase totals and rankings. With no current period, the default returns `recap: null`. |
 | `list_accounts`, `get_balances`, `list_categories` | Lists accounts, totals by currency, categories, and subcategories |

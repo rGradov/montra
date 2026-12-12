@@ -100,6 +100,12 @@ checks, and edge cases.
 
 ## Features
 
+- **Local reminders (macOS).** Get a reminder the day after a missed scheduled
+  payment, then every three days until you record or link the payment. You can
+  also get an evening reminder on days with no recorded transactions. Configure
+  each time in Settings or during onboarding. Enable launch at login to keep
+  reminders updated when the window is closed.
+
 - **Onboarding.** Create a real account, choose starter categories, and record
   your first expense. You can skip category selection and keep Other, or skip the
   first expense. On completion the account animates into the sidebar, with a

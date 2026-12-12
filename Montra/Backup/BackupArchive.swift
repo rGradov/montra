@@ -144,6 +144,7 @@ struct SettingsBackup: Codable, Equatable {
     /// Optional so a copy made before the setting existed still opens and leaves
     /// this device's choice in place.
     var language: String? = nil
+    var reminderSettings: SettingsStore.ReminderSettings? = nil
 }
 
 struct RatesBackup: Codable, Equatable {
@@ -185,7 +186,7 @@ extension BackupPayload {
 
 enum BackupCoding {
     static let formatIdentifier = "montra.backup"
-    static let currentFormatVersion = 2
+    static let currentFormatVersion = 3
     static let currentSchemaVersion = 1
 
     /// Fills in the checksum so an in-memory archive always matches the bytes

@@ -220,6 +220,9 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | PLN-09 | Full and account lists | Plans appear in day groups in the current period. Account detail only includes its own plans. Apply kind and search. Amount sort groups Plans separately | ui |
 | PLN-10 | Missed and Upcoming | See OPS-11…13 and ACC-08a…c. Two-year or series-end limit, counts, reset, and empty states | unit/ui |
 | PLN-11 | Integrity | Account, category, and full deletion remove or reassign plans as applicable. Check the behavior when deleting a linked transaction separately | unit/persistence |
+| REM-01 | Overdue reminders (macOS) | First reminder on day +1, repeats on +4 and +7. Equal times group together. Linking or recording one payment leaves other occurrences open | self-test / manual |
+| REM-02 | Day without transactions (macOS) | A transaction dated today cancels today's reminder. Check window close, quit, and launch at login with local notifications enabled | self-test / manual |
+| REM-03 | Reminder preferences (macOS) | Onboarding and Settings share two opt-in switches and times. Verify backup restore, API readback, atomic validation, and denied permission | self-test / integration / visual |
 
 ### 2.10 Settings
 

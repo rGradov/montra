@@ -115,6 +115,27 @@ def status() -> dict:
 
 
 @mcp.tool(annotations=READ)
+def get_reminder_settings() -> dict:
+    """Read macOS reminder switches and local times (HH:mm)."""
+    return call_api("get_reminder_settings")
+
+
+@mcp.tool(annotations=CREATE)
+def update_reminder_settings(
+    overdue_enabled: bool | None = None,
+    overdue_time: str | None = None,
+    inactivity_enabled: bool | None = None,
+    inactivity_time: str | None = None,
+) -> dict:
+    """Set supplied reminder preferences. Times use HH:mm. The notification permission is granted in Montra."""
+    fields = {
+        "overdue_enabled": overdue_enabled, "overdue_time": overdue_time,
+        "inactivity_enabled": inactivity_enabled, "inactivity_time": inactivity_time,
+    }
+    return call_api("update_reminder_settings", **{key: value for key, value in fields.items() if value is not None})
+
+
+@mcp.tool(annotations=READ)
 def list_accounts() -> dict:
     """List Montra accounts with UUIDs, currencies, balances, and linked operation counts."""
     return call_api("list_accounts")

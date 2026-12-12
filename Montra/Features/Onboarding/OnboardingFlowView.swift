@@ -243,12 +243,26 @@ struct OnboardingFlowView: View {
     /// the buttons sit under it.
     private var macLayout: some View {
         VStack(spacing: 0) {
-            stepBody
-                .id(step)
-                .transition(OnboardingTransitions.step(reduceMotion: reduceMotion))
-                .frame(maxWidth: OnboardingLayout.contentMaxWidth, maxHeight: .infinity)
-                .padding(.horizontal, horizontalPadding)
-                .padding(.top, verticalPadding)
+            Group {
+                if step == .done {
+                    GeometryReader { proxy in
+                        ScrollView {
+                            stepBody
+                                .frame(maxWidth: OnboardingLayout.contentMaxWidth)
+                                .padding(.horizontal, horizontalPadding)
+                                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                } else {
+                    stepBody
+                        .frame(maxWidth: OnboardingLayout.contentMaxWidth, maxHeight: .infinity)
+                        .padding(.horizontal, horizontalPadding)
+                }
+            }
+            .id(step)
+            .transition(OnboardingTransitions.step(reduceMotion: reduceMotion))
+            .padding(.top, verticalPadding)
 
             footer
                 .padding(.horizontal, horizontalPadding)
@@ -882,8 +896,16 @@ private struct OnboardingDoneStep: View {
         return MoneyFormat.string(Decimal(animatedBalance), currency: account.currency)
     }
 
+    private var contentSpacing: CGFloat {
+        #if os(macOS)
+        AppStyle.Spacing.medium
+        #else
+        AppStyle.Spacing.large
+        #endif
+    }
+
     var body: some View {
-        VStack(spacing: AppStyle.Spacing.large) {
+        VStack(spacing: contentSpacing) {
             Image(systemName: "sparkles")
                 .font(.system(size: 44, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
@@ -960,6 +982,12 @@ private struct OnboardingDoneStep: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 380)
                 .onboardingBlurIn(index: 3)
+
+            #if os(macOS)
+            ReminderSettingsView()
+                .frame(maxWidth: OnboardingLayout.formWidth)
+                .onboardingBlurIn(index: 4)
+            #endif
         }
         .onAppear(perform: animateBalance)
     }

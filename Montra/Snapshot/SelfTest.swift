@@ -1185,7 +1185,44 @@ enum SelfTest {
             note: "Факт",
             saveImmediately: false
         )
+        let reminderNow = monday
+        func reminders(for plans: [PlannedOperation], after now: Date = reminderNow) -> [ReminderSchedule.Request] {
+            ReminderSchedule.overdue(
+                dueDates: plans.filter { !$0.isLinked }.map(\.date),
+                time: "09:00", now: now, calendar: planCalendar
+            )
+        }
+        let firstThree = Array(reminders(for: [madePlans[0]]).prefix(3))
+        let expectedDays = [1, 4, 7].map { planCalendar.date(byAdding: .day, value: $0, to: monday)! }
+        check(firstThree.map(\.date) == expectedDays, "напоминания о платеже на 1-й, 4-й и 7-й дни")
+        check(reminders(for: [madePlans[0]], after: expectedDays[0]).first?.date == expectedDays[1],
+              "прошедшее уведомление о платеже не возвращается")
+        let matchedDates = ReminderSchedule.overdue(
+            dueDates: [monday, monday], time: "09:00", now: monday, calendar: planCalendar
+        )
+        check(matchedDates.first?.kind == .overdue(count: 2) && Set(matchedDates.map(\.date)).count == matchedDates.count,
+              "напоминания с одинаковым временем объединяются")
+        check(!reminders(for: [madePlans[0]]).isEmpty, "отдельная операция не закрывает платёж")
         planRepository.link(madePlans[0], to: planFact)
+        check(reminders(for: [madePlans[0]]).isEmpty, "привязка факта убирает напоминания")
+        check(!reminders(for: [madePlans[1]]).isEmpty, "привязка оставляет следующее вхождение открытым")
+
+        let recorded = OperationRepository(context: context).create(
+            kind: .expense, amount: madePlans[1].amount, account: account, category: food,
+            date: madePlans[1].date, place: "", latitude: nil, longitude: nil, note: "",
+            saveImmediately: false
+        )
+        planRepository.link(madePlans[1], to: recorded)
+        check(reminders(for: [madePlans[1]]).isEmpty && !reminders(for: [madePlans[2]]).isEmpty,
+              "записанный из плана факт закрывает одно вхождение")
+
+        let evening = ReminderSchedule.inactivity(operationDates: [], time: "20:00", now: monday, calendar: planCalendar)
+        let nextEvening = ReminderSchedule.inactivity(
+            operationDates: [planFact.date], time: "20:00", now: monday, calendar: planCalendar
+        )
+        check(evening?.date == monday.addingTimeInterval(11 * 3600), "пустой день планирует вечернее напоминание")
+        check(nextEvening?.date == evening?.date.addingTimeInterval(24 * 3600),
+              "операция за сегодня отменяет сегодняшнее вечернее напоминание")
         check(madePlans[0].isLinked, "план связывается с фактом")
 
         let yesterdayPlan = PlannedOperation(
@@ -1228,6 +1265,9 @@ enum SelfTest {
         let backupSuite = "montra.selftest.backup"
         UserDefaults(suiteName: backupSuite)?.removePersistentDomain(forName: backupSuite)
         let backupSettings = SettingsStore(defaults: UserDefaults(suiteName: backupSuite) ?? .standard)
+        backupSettings.reminderSettings = .init(
+            overdueEnabled: true, overdueTime: "08:15", inactivityEnabled: true, inactivityTime: "21:45"
+        )
         backupSettings.appearance = .dark
         backupSettings.hideBalances = true
         backupSettings.primaryCurrency = .usd
@@ -1396,6 +1436,7 @@ enum SelfTest {
             oldPayload.settings.hasStartedOnboarding = nil
             oldPayload.settings.spendMetric = nil
             oldPayload.settings.language = nil
+            oldPayload.settings.reminderSettings = nil
             var oldArchive = try BackupCoding.seal(oldPayload)
             oldArchive.formatVersion = 2
             let oldDecoded = try BackupCoding.decode(BackupCoding.encode(oldArchive))
@@ -1494,6 +1535,10 @@ enum SelfTest {
                 "периоды восстановлены вместе с ручной правкой"
             )
 
+            check(archive.payload.settings.reminderSettings == backupSettings.reminderSettings,
+                  "копия содержит настройки напоминаний")
+            check(restoredSettings.reminderSettings == backupSettings.reminderSettings,
+                  "настройки напоминаний восстановлены из копии")
             check(restoredSettings.appearance == .dark && restoredSettings.hideBalances, "оформление и маска восстановлены")
             check(
                 restoredSettings.primaryCurrency == .usd && restoredSettings.periodMode == .fixedDays
@@ -1511,6 +1556,7 @@ enum SelfTest {
             // Restoring it must leave the current choice alone rather than
             // silently falling back to the default.
             var legacyPayload = archive.payload
+            legacyPayload.settings.reminderSettings = nil
             legacyPayload.settings.spendMetric = nil
             legacyPayload.settings.language = nil
             var legacyArchive = try BackupCoding.seal(legacyPayload)
@@ -1525,6 +1571,7 @@ enum SelfTest {
                 check(recap.largest?.amount == decimal("214.30") && recap.income == 4200,
                       "история восстанавливается из старой копии с ручными границами")
             } else { check(false, "закрытый период восстановлен") }
+            check(restoredSettings.reminderSettings == .init(), "старая копия выключает напоминания")
             check(restoredSettings.spendMetric == .median,
                   "старая копия без поля не сбрасывает выбранный темп")
             check(restoredSettings.language.rawValue == "en",

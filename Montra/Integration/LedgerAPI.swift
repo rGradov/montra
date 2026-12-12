@@ -3,6 +3,8 @@ import Foundation
 import SwiftData
 
 private enum Action: String, Decodable, CaseIterable {
+    case getReminderSettings = "get_reminder_settings"
+    case updateReminderSettings = "update_reminder_settings"
     case status
     case listOperationConflicts = "list_operation_conflicts"
     case resolveOperationConflict = "resolve_operation_conflict"
@@ -32,9 +34,9 @@ private enum Action: String, Decodable, CaseIterable {
 
     var writes: Bool {
         switch self {
-        case .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
+        case .updateReminderSettings, .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
              .createTransfer, .createPlan, .linkPlan, .recordPlan, .deletePlan, .deleteOperations, .resolveOperationConflict: true
-        case .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
+        case .getReminderSettings, .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
              .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations, .listOperationConflicts: false
         }
     }
@@ -52,6 +54,13 @@ struct LedgerError: LocalizedError {
 
 private struct Request: Decodable {
     let action: Action
+}
+
+private struct ReminderInput: Decodable {
+    let overdueEnabled: Bool?
+    let overdueTime: String?
+    let inactivityEnabled: Bool?
+    let inactivityTime: String?
 }
 
 private struct AccountInput: Decodable {
@@ -149,6 +158,7 @@ struct LedgerAPI {
     let context: ModelContext
 
     var defaults: UserDefaults = .standard
+    var settings: SettingsStore? = nil
 
     func execute(_ data: Data, allowDelete: Bool) throws -> Data {
         let decoder = JSONDecoder()
@@ -160,13 +170,18 @@ struct LedgerAPI {
         if !allowDelete && [.deleteAccount, .deleteOperations, .deletePlan, .resolveOperationConflict].contains(action) {
             throw LedgerError("Deletion is disabled in Montra's integration settings.", status: 403)
         }
-        if action.writes && context.hasChanges {
+        let writesLedger = action.writes && action != .updateReminderSettings
+        if writesLedger && context.hasChanges {
             throw LedgerError("Montra has unsaved changes. Finish the current edit and retry.", status: 409)
         }
         let store = Store(context: context)
         do {
             let output: JSONObject
             switch action {
+            case .getReminderSettings:
+                output = try reminderSettingsJSON()
+            case .updateReminderSettings:
+                output = try reminderSettingsJSON(update: decoder.decode(ReminderInput.self, from: data))
             case .status:
                 output = [
                     "version": 1, "account_delete_enabled": allowDelete, "entry_delete_enabled": allowDelete,
@@ -227,13 +242,34 @@ struct LedgerAPI {
                 output = try store.deleteOperations(decoder.decode(OperationDeletion.self, from: data), apply: action.writes)
             }
             let result = try jsonData(output)
-            if action.writes && context.hasChanges { try context.save() }
+            if writesLedger && context.hasChanges { try context.save() }
             return result
         } catch {
             // The context was clean on entry and no other main-actor task can interleave.
-            if action.writes && context.hasChanges { context.rollback() }
+            if writesLedger && context.hasChanges { context.rollback() }
             throw error
         }
+    }
+
+    private func reminderSettingsJSON(update input: ReminderInput? = nil) throws -> JSONObject {
+        let preferences = settings ?? SettingsStore(defaults: defaults)
+        var reminders = preferences.reminderSettings
+        if let input {
+            reminders.overdueEnabled = input.overdueEnabled ?? reminders.overdueEnabled
+            reminders.overdueTime = input.overdueTime ?? reminders.overdueTime
+            reminders.inactivityEnabled = input.inactivityEnabled ?? reminders.inactivityEnabled
+            reminders.inactivityTime = input.inactivityTime ?? reminders.inactivityTime
+            guard reminders == reminders.validated else {
+                throw LedgerError("Reminder times must use HH:mm (00:00 through 23:59).")
+            }
+            if reminders != preferences.reminderSettings { preferences.reminderSettings = reminders }
+        }
+        return [
+            "overdue_enabled": reminders.overdueEnabled,
+            "overdue_time": reminders.overdueTime,
+            "inactivity_enabled": reminders.inactivityEnabled,
+            "inactivity_time": reminders.inactivityTime,
+        ]
     }
 }
 

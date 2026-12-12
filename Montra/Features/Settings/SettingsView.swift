@@ -51,6 +51,9 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppStyle.Spacing.medium) {
                     generalGroup
+                    #if os(macOS)
+                    ReminderSettingsView(showsLoginItem: true)
+                    #endif
                     // The Local API and the MCP bridge are macOS features: an iOS
                     // app cannot expose a useful loopback server, so the group is
                     // absent instead of permanently unavailable.

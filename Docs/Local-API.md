@@ -54,6 +54,8 @@ go inside the `operation` object or each entry in `rows`.
 
 | Command | Parameters besides `action` |
 | --- | --- |
+| `get_reminder_settings` | Returns `overdue_enabled`, `overdue_time`, `inactivity_enabled`, and `inactivity_time`. The switches default to off and the times default to 09:00 and 20:00 |
+| `update_reminder_settings` | Updates any supplied reminder fields and returns all four. Times use local 24-hour `HH:mm`. Invalid times reject the entire update. macOS permission is granted in the app |
 | `status` | No parameters. Returns the version, supported commands in `actions`, and deletion permissions |
 | `list_accounts`, `list_categories` | No parameters |
 | `get_period_recap` | Optional `period_id` (UUID). Defaults to the current financial period, including manual boundaries. An explicit ID can select a past period. Only transactions through the request time are counted. Returns `recap` with period dates, display currency, income, expenses, savings in/out, net saved, the largest visible expense and ranked totals in `spending_by_category`. Deposits use the spending account debit and withdrawals use the spending account credit, converted from that account leg into the display currency. Transfers are excluded from purchase totals and rankings. With no current period, the default returns `recap: null`. |

@@ -29,7 +29,7 @@ final class LocalIntegration: ObservableObject {
     private var generation = UUID()
     private var token: String?
 
-    init(container: ModelContainer, available: Bool, defaults: UserDefaults = .standard) {
+    init(container: ModelContainer, available: Bool, defaults: UserDefaults = .standard, settings: SettingsStore? = nil) {
         self.defaults = defaults
         self.available = available
             && AppPlatform.supportsLocalIntegration
@@ -38,7 +38,7 @@ final class LocalIntegration: ObservableObject {
         // A legacy grant can carry over only if it covered every deletion command.
         allowDelete = (defaults.object(forKey: Self.deleteKey) as? Bool)
             ?? (defaults.bool(forKey: Self.legacyAccountDeleteKey) && defaults.bool(forKey: Self.legacyEntryDeleteKey))
-        ledger = LedgerAPI(context: container.mainContext, defaults: defaults)
+        ledger = LedgerAPI(context: container.mainContext, defaults: defaults, settings: settings)
     }
 
     func startIfEnabled(onboardingComplete: Bool) {

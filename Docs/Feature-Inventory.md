@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **363 checks** in `-selftest` and full screen
+> Automated coverage includes **376 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -324,7 +324,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 363)
+## 4. Current automated coverage (`-selftest`, 376)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -467,7 +467,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 363
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 376
 `-selftest` checks.
 
 | ID | Check | Type | Priority |

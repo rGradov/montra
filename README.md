@@ -423,3 +423,9 @@ screen — the Apple Account already signed in on the Mac is the identity.
 Onest is licensed under the SIL Open Font License 1.1. The bundled font has
 its numerals removed because Montra uses the system's SF Rounded numerals.
 See `Montra/Resources/Fonts/Onest-OFL.txt`.
+
+### PLAN-EDIT — изменение планов
+
+Меню «…» и карточка платежа позволяют изменить или удалить один платёж либо серию.
+Проверка: изменить аренду с 760 на 810 для всех неоплаченных дат, сохранить индивидуальные
+заметки и проведённые операции, удалить одну дату и затем серию. Проверить счётчик 11 в узком окне.

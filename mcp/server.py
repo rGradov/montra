@@ -324,6 +324,18 @@ def link_plan(plan_id: UUID, operation_id: UUID) -> dict:
 
 
 @mcp.tool(annotations=CREATE)
+def update_plan(
+    plan_id: UUID, scope: PlanScope = "occurrence", amount: Amount | None = None,
+    category_id: UUID | None = None, clear_category: bool = False,
+    place: str | None = None, note: str | None = None, date: Timestamp | None = None,
+) -> dict:
+    """Edit one pending plan or every pending member of its series. Date is occurrence-only."""
+    return call_api("update_plan", plan_id=str(plan_id), scope=scope, amount=amount,
+                    category_id=str(category_id) if category_id else None,
+                    clear_category=clear_category, place=place, note=note, date=date)
+
+
+@mcp.tool(annotations=CREATE)
 def record_plan(plan_id: UUID, date: Timestamp | None = None) -> dict:
     """Record one planned occurrence as an actual operation and link them. Defaults to now. Retrying an already linked plan reuses the fact."""
     return call_api("record_plan", plan_id=str(plan_id), date=date)

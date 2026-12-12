@@ -104,7 +104,7 @@ struct AccountDetailView: View {
     private var upcomingPlans: [PlannedOperation] {
         let horizon = PlanHorizon.limit()
         return pendingPlans
-            .filter { $0.isUpcoming && $0.date <= min($0.seriesEnd, horizon) }
+            .filter { $0.isUpcoming && $0.date <= horizon }
             .sorted { $0.date < $1.date }
     }
 
@@ -245,29 +245,11 @@ struct AccountDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The five filter chips. On a phone they wrap onto a second line instead of
-    /// being clipped at the right edge; the Mac keeps one row.
     private var filterRow: some View {
-        #if os(iOS)
         FlowLayout(spacing: AppStyle.Spacing.xSmall, lineSpacing: AppStyle.Spacing.xSmall) {
             kindFilterChips
             planFilterChips
         }
-        #else
-        HStack(spacing: AppStyle.Spacing.xSmall) {
-            kindFilterChips
-
-            Rectangle()
-                .fill(AppColors.borderSubtle)
-                .frame(width: 1, height: 18)
-                .padding(.horizontal, AppStyle.Spacing.xxxSmall)
-                .accessibilityHidden(true)
-
-            planFilterChips
-
-            Spacer(minLength: 0)
-        }
-        #endif
     }
 
     @ViewBuilder

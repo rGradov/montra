@@ -3,7 +3,7 @@ import SwiftUI
 /// A planned payment in the list. It uses the same card, icon, type scale
 /// and amount alignment as a recorded transaction. The status badge reads
 /// "Scheduled", "Today", or "Missed". The whole card opens the plan
-/// actions sheet, so there is no separate menu button.
+/// actions sheet. The trailing menu also offers direct editing and deletion.
 struct PlannedOperationRow: View {
     let plan: PlannedOperation
     let masked: Bool
@@ -15,6 +15,7 @@ struct PlannedOperationRow: View {
     var alignsWithSelection = false
     let onOpen: () -> Void
 
+    @State private var management: PlanManagement?
     @State private var isHovering = false
 
     private var categoryColor: Color {
@@ -97,6 +98,7 @@ struct PlannedOperationRow: View {
                         )
                 }
             }
+            .padding(.trailing, 36)
             .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
             .padding(.vertical, AppStyle.Spacing.small)
             .background {
@@ -115,6 +117,27 @@ struct PlannedOperationRow: View {
         .pointingHandOnHover()
         .accessibilityLabel(accessibilityText)
         .platformHelp(String(localized: "schedule.open_scheduled_payment"))
+        .overlay(alignment: .trailing) {
+            Menu {
+                Button { management = .edit } label: {
+                    Label(String(localized: "common.edit"), systemImage: "pencil")
+                }
+                Button(role: .destructive) { management = .delete } label: {
+                    Label(String(localized: "common.delete"), systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis").frame(width: 32, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .padding(.trailing, AppStyle.Spacing.small)
+            .accessibilityLabel(String(localized: "plan.edit.actions"))
+        }
+        .sheet(item: $management) { action in
+            PlanManagementSheet(plan: plan, action: action)
+        }
     }
 
     private var accessibilityText: String {

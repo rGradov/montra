@@ -50,6 +50,38 @@ struct PlanRepository {
         return plans
     }
 
+    enum EditError: Error { case invalidChange }
+
+    struct Changes {
+        var amount: Decimal?
+        var category: Category?
+        var clearCategory = false
+        var place: String?
+        var note: String?
+        var date: Date?
+    }
+
+    @discardableResult
+    func update(_ plan: PlannedOperation, series: Bool, changes: Changes) throws -> Int {
+        guard !plan.isLinked, !series || changes.date == nil,
+              changes.amount.map({ $0 > 0 }) ?? true,
+              changes.category.map({ $0.kind == plan.kind }) ?? true else {
+            throw EditError.invalidChange
+        }
+        let seriesID = plan.seriesID
+        let targets = series ? try context.fetch(FetchDescriptor<PlannedOperation>(
+            predicate: #Predicate { $0.seriesID == seriesID && $0.linkedOperationID == nil }
+        )) : [plan]
+        for target in targets {
+            if let amount = changes.amount { target.amount = amount }
+            if changes.clearCategory || changes.category != nil { target.category = changes.category }
+            if let place = changes.place { target.place = place }
+            if let note = changes.note { target.note = note }
+            if let date = changes.date { target.date = date }
+        }
+        return targets.count
+    }
+
     func delete(_ plan: PlannedOperation) {
         context.delete(plan)
         try? context.save()

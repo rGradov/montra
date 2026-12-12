@@ -458,6 +458,8 @@ struct FilterChip: View {
                     .accessibilityHidden(true)
             } else if let count {
                 Text("\(count)")
+                    .lineLimit(1)
+                    .fixedSize()
                     .font(AppStyle.Typography.rowTitle.numbers)
                     .monospacedDigit()
                     .contentTransition(reduceMotion ? .identity : .numericText())

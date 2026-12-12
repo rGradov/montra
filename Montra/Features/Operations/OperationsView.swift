@@ -231,7 +231,7 @@ struct OperationsView: View {
     private var upcomingPlans: [PlannedOperation] {
         let horizon = PlanHorizon.limit()
         return planKindMatched
-            .filter { $0.isUpcoming && $0.date <= min($0.seriesEnd, horizon) }
+            .filter { $0.isUpcoming && $0.date <= horizon }
             .sorted { $0.date < $1.date }
     }
 

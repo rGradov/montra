@@ -139,3 +139,11 @@ rejected. Browser extensions need a native intermediary.
 FastMCP calls this HTTP API from local Codex. Connect MCP to use the API with
 the assistant in chat. Scripts and desktop clients can call the API directly.
 [FastMCP setup](../mcp/README.md)
+
+### Editing planned payments
+
+`update_plan` accepts `plan_id`, optional `scope` (`occurrence` by default or `series`),
+and changed fields only: `amount` (positive decimal string), `category_id` or
+`clear_category`, `place`, `note`, and `date` (single occurrence only).
+Series edits include overdue payments and skip linked payments. Returns `plan` and
+`updated_plan_count`. Use the existing preview and delete actions for deletion.

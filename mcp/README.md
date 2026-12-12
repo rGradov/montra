@@ -110,3 +110,11 @@ mcp/.venv/bin/python mcp/tests/smoke.py
 
 The test exercises HTTP and MCP against the same in-memory SwiftData store. It
 covers authorization, previews, retries, legacy IDs, and account deletion.
+
+### Editing planned payments
+
+`update_plan` accepts `plan_id`, optional `scope` (`occurrence` by default or `series`),
+and changed fields only: `amount` (positive decimal string), `category_id` or
+`clear_category`, `place`, `note`, and `date` (single occurrence only).
+Series edits include overdue payments and skip linked payments. Returns `plan` and
+`updated_plan_count`. Use the existing preview and delete actions for deletion.

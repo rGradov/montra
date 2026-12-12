@@ -278,6 +278,49 @@ enum SnapshotRunner {
             savingsAccount.isHiddenFromOverview = false
         }
 
+        if let demoPlan = (try? context.fetch(FetchDescriptor<PlannedOperation>()))?.first(where: { $0.isMissed }) {
+            render(
+                FlowLayout {
+                    ForEach([1, 11, 100], id: \.self) { count in
+                        FilterChip(label: String(localized: "common.upcoming"),
+                                   leadingSystemImage: "calendar.badge.clock", count: count)
+                    }
+                }.padding(),
+                size: CGSize(width: 310, height: 110), colorScheme: .dark,
+                name: "25-plan-counts", in: directory
+            )
+            for theme in [ColorScheme.dark, .light] {
+                for action in [PlanManagement.edit, .delete] {
+                    render(
+                        PlanManagementSheet(plan: demoPlan, action: action, initialSeries: true)
+                            .environmentObject(settings).modelContainer(container),
+                        size: CGSize(width: 470, height: action == .edit ? 610 : 315),
+                        colorScheme: theme,
+                        name: "25-plan-\(action.rawValue)-series-\(theme == .dark ? "dark" : "light")",
+                        in: directory
+                    )
+                    render(
+                        PlanManagementSheet(plan: demoPlan, action: action)
+                            .environmentObject(settings).modelContainer(container),
+                        size: CGSize(width: 470, height: action == .edit ? 610 : 315),
+                        colorScheme: theme,
+                        name: "25-plan-\(action.rawValue)-\(theme == .dark ? "dark" : "light")",
+                        in: directory
+                    )
+                }
+            }
+            render(
+                PlanActionSheet(planID: demoPlan.id) { _ in }
+                    .environmentObject(settings)
+                    .environmentObject(previewRates).environmentObject(SyncService.shared)
+                    .modelContainer(container),
+                size: CGSize(width: 470, height: 660),
+                colorScheme: .dark,
+                name: "25-plan-actions",
+                in: directory
+            )
+        }
+
         render(
             AppRootView(initialRoute: .operations).environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
             size: CGSize(width: AppWindowLayout.width, height: AppWindowLayout.defaultHeight),
@@ -909,19 +952,6 @@ enum SnapshotRunner {
             )
         }
 
-        if let demoPlan = (try? context.fetch(FetchDescriptor<PlannedOperation>()))?.first(where: { $0.isMissed }) {
-            render(
-                PlanActionSheet(planID: demoPlan.id) { _ in }
-                    .environmentObject(settings)
-                    .environmentObject(previewRates).environmentObject(SyncService.shared)
-                    .modelContainer(container),
-                size: CGSize(width: 470, height: 660),
-                colorScheme: .dark,
-                name: "25-plan-actions",
-                in: directory
-            )
-        }
-
         if let transferID {
             render(
                 TransferDetailSheet(transferID: transferID)
@@ -1044,6 +1074,7 @@ enum SnapshotRunner {
         chrome: Bool = false,
         in directory: URL
     ) {
+        if CommandLine.arguments.contains("-plans-only"), !name.hasPrefix("25-plan"), name != "03-account-dark" { return }
         let appearance = colorScheme == .dark ? NSAppearance(named: .darkAqua) : NSAppearance(named: .aqua)
         let previous = NSApp.appearance
         NSApp.appearance = appearance

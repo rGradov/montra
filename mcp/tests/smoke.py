@@ -242,6 +242,15 @@ async def exercise(port: int) -> None:
         first_plan, second_plan, third_plan = [row["id"] for row in plans]
         assert (await call("link_plan", plan_id=first_plan, operation_id=str(old_id)))["linked"]
         await reject("link_plan", "already linked", plan_id=second_plan, operation_id=str(old_id))
+        edited = await call("update_plan", plan_id=third_plan, amount="760", note="Rent")
+        assert edited["updated_plan_count"] == 1 and edited["plan"]["amount"] == "760"
+        await reject("update_plan", "already linked", plan_id=first_plan, amount="810")
+        await reject("update_plan", "single occurrence", plan_id=second_plan, scope="series", date=operation["date"])
+        batch_edit = await call("update_plan", plan_id=third_plan, amount="810", scope="series")
+        assert batch_edit["updated_plan_count"] == 2
+        pending = (await call("list_plans", **series))["plans"]
+        assert [p["amount"] for p in pending] == ["810", "810"] and pending[-1]["note"] == "Rent"
+        await call("update_plan", plan_id=second_plan, amount="2.50", scope="series")
         fact = await call("record_plan", plan_id=second_plan, date=operation["date"])
         assert fact["created"]
         assert not (await call("record_plan", plan_id=second_plan, date=operation["date"]))["created"]

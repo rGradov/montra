@@ -26,6 +26,7 @@ private enum Action: String, Decodable, CaseIterable {
     case listPlans = "list_plans"
     case createPlan = "create_plan"
     case linkPlan = "link_plan"
+    case updatePlan = "update_plan"
     case recordPlan = "record_plan"
     case previewDeletePlan = "preview_delete_plan"
     case deletePlan = "delete_plan"
@@ -35,7 +36,7 @@ private enum Action: String, Decodable, CaseIterable {
     var writes: Bool {
         switch self {
         case .updateReminderSettings, .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
-             .createTransfer, .createPlan, .linkPlan, .recordPlan, .deletePlan, .deleteOperations, .resolveOperationConflict: true
+             .createTransfer, .createPlan, .linkPlan, .updatePlan, .recordPlan, .deletePlan, .deleteOperations, .resolveOperationConflict: true
         case .getReminderSettings, .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
              .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations, .listOperationConflicts: false
         }
@@ -234,6 +235,8 @@ struct LedgerAPI {
                 output = try store.createPlan(decoder.decode(PlanInput.self, from: data))
             case .linkPlan:
                 output = try store.linkPlan(decoder.decode(PlanLink.self, from: data))
+            case .updatePlan:
+                output = try store.updatePlan(decoder.decode(PlanUpdate.self, from: data))
             case .recordPlan:
                 output = try store.recordPlan(decoder.decode(PlanRecord.self, from: data))
             case .previewDeletePlan, .deletePlan:
@@ -749,6 +752,17 @@ private struct PlanRecord: Decodable {
     let date: Date?
 }
 
+private struct PlanUpdate: Decodable {
+    let planId: UUID
+    let scope: PlanDeletion.Scope?
+    let amount: String?
+    let categoryId: UUID?
+    let clearCategory: Bool?
+    let place: String?
+    let note: String?
+    let date: Date?
+}
+
 private struct PlanDeletion: Decodable {
     let planId: UUID
     let scope: Scope?
@@ -910,6 +924,32 @@ private extension Store {
         )
         plan.linkedOperationID = operation.id
         return ["created": true, "operation": operationJSON(operation), "plan": planJSON(plan)]
+    }
+
+    func updatePlan(_ input: PlanUpdate) throws -> JSONObject {
+        let plan = try findPlan(input.planId)
+        let series = input.scope == .series
+        guard !plan.isLinked else { throw LedgerError("Plan already linked.") }
+        guard input.categoryId == nil || input.clearCategory != true,
+              input.amount != nil || input.categoryId != nil || input.clearCategory == true ||
+              input.place != nil || input.note != nil || input.date != nil else {
+            throw LedgerError("Provide a valid plan change.")
+        }
+        if input.date != nil && series {
+            throw LedgerError("Date requires a single occurrence.")
+        }
+        let amount = try input.amount.map { try money($0, currency: plan.currency) }
+        if let amount, amount <= 0 { throw LedgerError("Amount must be positive.") }
+        let changes = PlanRepository.Changes(
+            amount: amount,
+            category: try input.categoryId.map { try findCategory($0, kind: plan.kind) },
+            clearCategory: input.clearCategory == true,
+            place: try input.place.map { try clean($0, max: 250) },
+            note: try input.note.map { try clean($0, max: 500) },
+            date: input.date
+        )
+        let count = try PlanRepository(context: context).update(plan, series: series, changes: changes)
+        return ["updated_plan_count": count, "plan": planJSON(plan)]
     }
 
     func deletePlan(_ input: PlanDeletion, apply: Bool) throws -> JSONObject {

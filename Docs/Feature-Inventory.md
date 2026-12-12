@@ -536,3 +536,11 @@ period-rule sync and settings KVS are still open.
 |---|---|---|---|
 | STORY-01 | Sidebar recap follows the month on the Overview. The month that contains today is told through the current instant; any other month is told through its last day. Manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG. The Local API recap stays the calendar-current period | Self-test + visual | P1 |
 | STORY-02 | In both period and year recaps, repeatedly move forward and back, including while paused. Previous segments fill immediately, future segments clear, and the active segment and its autoplay deadline restart together. Resume continues from the paused position. | UI | P1 |
+
+### PLAN-EDIT — изменение планов
+
+Меню «…» и карточка платежа позволяют изменить или удалить один платёж либо серию.
+Проверка: изменить аренду с 760 на 810 для всех неоплаченных дат, сохранить индивидуальные
+заметки и проведённые операции, удалить одну дату и затем серию. Проверить счётчик 11 в узком окне.
+
+- SYNC-LOCAL — запуск macOS без прав CloudKit использует локальное дисковое хранилище, без ожидания импорта и запросов синхронизации.

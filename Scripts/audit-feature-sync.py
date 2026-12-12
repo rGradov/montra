@@ -65,6 +65,7 @@ MCP_INPUT_STRUCTS = [
     "PlanInput",
     "PlanLink",
     "PlanRecord",
+    "PlanUpdate",
     "PlanDeletion",
     "OperationDeletion",
     "AccountSelection",

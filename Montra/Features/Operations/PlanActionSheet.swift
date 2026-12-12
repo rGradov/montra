@@ -13,12 +13,6 @@ struct PlanActionSheet: View {
         case link
     }
 
-    private enum DeleteScope: String, Identifiable {
-        case single
-        case series
-        var id: String { rawValue }
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var settings: SettingsStore
@@ -28,7 +22,7 @@ struct PlanActionSheet: View {
 
     @State private var mode: Mode = .actions
     @State private var searchText = ""
-    @State private var deleteScope: DeleteScope?
+    @State private var management: PlanManagement?
 
     private var plan: PlannedOperation? {
         plans.first { $0.id == planID }
@@ -96,19 +90,10 @@ struct PlanActionSheet: View {
         }
         .sheetContentFrame(width: 470)
         .background(AppColors.surfaceBase)
-        .alert(
-            deleteScope == .series ? String(localized: "schedule.delete_the_entire_series") : String(localized: "schedule.delete_this_payment"),
-            isPresented: Binding(
-                get: { deleteScope != nil },
-                set: { if !$0 { deleteScope = nil } }
-            )
-        ) {
-            Button(String(localized: "common.delete"), role: .destructive) {
-                if let deleteScope { delete(deleteScope) }
+        .sheet(item: $management) { action in
+            if let plan {
+                PlanManagementSheet(plan: plan, action: action) { dismiss() }
             }
-            Button(String(localized: "common.cancel"), role: .cancel) {}
-        } message: {
-            Text(deleteMessage)
         }
     }
 
@@ -169,26 +154,16 @@ struct PlanActionSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(alignment: .leading, spacing: AppStyle.Spacing.xSmall) {
-                Button {
-                    deleteScope = .single
-                } label: {
-                    Label(String(localized: "schedule.delete_this_payment_2"), systemImage: "trash")
+            HStack {
+                Button { management = .edit } label: {
+                    Label(String(localized: "common.edit"), systemImage: "pencil")
                 }
-                .buttonStyle(.montra(.quiet, size: .small))
-                .foregroundStyle(AppColors.statusDangerText)
-
-                Button {
-                    deleteScope = .series
-                } label: {
-                    Label(String(localized: "schedule.delete_entire_series"), systemImage: "trash.slash")
+                .buttonStyle(.montra(.secondary))
+                Button(role: .destructive) { management = .delete } label: {
+                    Label(String(localized: "common.delete"), systemImage: "trash")
                 }
-                .buttonStyle(.montra(.quiet, size: .small))
+                .buttonStyle(.montra(.quiet))
                 .foregroundStyle(AppColors.statusDangerText)
-
-                Text(String(localized: "schedule.linked_transactions_will_stay_in"))
-                    .font(AppStyle.Typography.metadata)
-                    .foregroundStyle(AppColors.textTertiary)
             }
         }
         .padding(.horizontal, AppStyle.Spacing.large)
@@ -330,7 +305,7 @@ struct PlanActionSheet: View {
         return searchTokens.allSatisfy { haystack.localizedStandardContains($0) }
     }
 
-    // MARK: - Footer / delete
+    // MARK: - Footer
 
     private func footer(_ plan: PlannedOperation) -> some View {
         SheetFooter {
@@ -376,21 +351,164 @@ struct PlanActionSheet: View {
         }
     }
 
-    private var deleteMessage: String {
-        guard let plan else { return "" }
-        if deleteScope == .series {
-            return String(localized: "schedule.delete_series_message \(seriesCount)")
-        }
-        return String(localized: "schedule.only_the_payment_scheduled_for \(AppDate.dayMonthTime.string(from: plan.date))")
+}
+
+enum PlanManagement: String, Identifiable {
+    case edit, delete
+    var id: String { rawValue }
+}
+
+struct PlanManagementSheet: View {
+    let plan: PlannedOperation
+    let action: PlanManagement
+    let onCompletion: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Query private var plans: [PlannedOperation]
+    @Query private var categories: [Category]
+    @State private var series = false
+    @State private var amount: String
+    @State private var categoryID: UUID?
+    @State private var place: String
+    @State private var note: String
+    @State private var date: Date
+    @State private var failed = false
+
+    init(plan: PlannedOperation, action: PlanManagement, initialSeries: Bool = false, onCompletion: @escaping () -> Void = {}) {
+        self.plan = plan
+        self.action = action
+        _series = State(initialValue: initialSeries)
+        self.onCompletion = onCompletion
+        _amount = State(initialValue: NSDecimalNumber(decimal: plan.amount).stringValue)
+        _categoryID = State(initialValue: plan.category?.id)
+        _place = State(initialValue: plan.place)
+        _note = State(initialValue: plan.note)
+        _date = State(initialValue: plan.date)
     }
 
-    private func delete(_ scope: DeleteScope) {
-        guard let plan else { return }
-        let repository = PlanRepository(context: context)
-        switch scope {
-        case .single: repository.delete(plan)
-        case .series: repository.deleteSeries(plan)
+    private var deleting: Bool { action == .delete }
+
+    private var members: [PlannedOperation] {
+        plans.filter { $0.seriesID == plan.seriesID && (deleting || !$0.isLinked) }
+    }
+
+    private var options: [Category] {
+        categories.filter { $0.kind == plan.kind }.sorted { $0.displayName < $1.displayName }
+    }
+
+    private func categoryName(_ id: UUID?) -> String {
+        options.first { $0.id == id }?.displayName ?? String(localized: "common.uncategorized")
+    }
+
+    private var value: Decimal? {
+        let text = amount.replacingOccurrences(of: ",", with: ".")
+        guard text.range(of: #"^[0-9]{1,18}(\.[0-9]{1,\#(plan.currency.fractionDigits)})?$"#,
+                         options: .regularExpression) != nil,
+              let result = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")),
+              result > 0 else { return nil }
+        return result
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(
+                title: deleting ? String(localized: "plan.edit.delete") : String(localized: "plan.edit.edit"),
+                subtitle: categoryName(plan.category?.id) + " · " + AppDate.dayMonthTime.string(from: plan.date),
+                onClose: { dismiss() }
+            )
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppStyle.Spacing.medium) {
+                    if members.count > 1 {
+                        Picker(String(localized: "plan.edit.actions"), selection: $series) {
+                            Text(String(localized: "plan.edit.one")).tag(false)
+                            Text(deleting ? String(localized: "plan.edit.series") : String(localized: "plan.edit.pending")).tag(true)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                    }
+                    if series || deleting {
+                        let label = deleting ? String(localized: "plan.edit.details") : String(localized: "plan.edit.count")
+                        Text(label + " · " + String(series ? members.count : 1))
+                            .font(AppStyle.Typography.headline)
+                        Text(deleting ? String(localized: "schedule.linked_transactions_will_stay_in") : String(localized: "plan.edit.explain"))
+                            .font(AppStyle.Typography.callout)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !deleting { fields }
+                    if failed {
+                        Text(String(localized: "plan.edit.error")).foregroundStyle(AppColors.statusDangerText)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, AppStyle.Spacing.large)
+                .padding(.bottom, AppStyle.Spacing.medium)
+            }
+            .sheetScrollHeight(deleting ? 155 : 450)
+            .sheetKeyboardScrolling()
+            SheetFooter {
+                Button(String(localized: "common.cancel")) { dismiss() }.buttonStyle(.montra(.quiet))
+                Spacer()
+                SheetActionButton(title: deleting ? String(localized: "common.delete") : String(localized: "common.save"),
+                                  role: deleting ? .destructive : .primary, action: apply)
+                    .disabled(plan.isLinked || (!deleting && (value == nil || place.count > 250 || note.count > 500)))
+            }
         }
-        dismiss()
+        .sheetContentFrame(width: 470)
+        .background(AppColors.surfaceBase)
+    }
+
+    @ViewBuilder private var fields: some View {
+        FormField(title: String(localized: "common.amount"), trailing: plan.currency.code) {
+            MontraTextField(placeholder: "0", text: $amount)
+            if value == nil {
+                Text(String(localized: "plan.edit.invalid")).foregroundStyle(AppColors.statusDangerText)
+            }
+        }
+        FormField(title: String(localized: "common.category")) {
+            DropdownMenu(options: [nil] + options.map { Optional($0.id) }, selection: categoryID,
+                         selectionLabel: categoryName(categoryID), optionLabel: categoryName,
+                         fillsWidth: true) { categoryID = $0 }
+        }
+        if !series {
+            FormField(title: String(localized: "common.date")) {
+                DatePickerField(date: $date)
+            }
+        }
+        FormField(title: String(localized: "plan.edit.place"), trailing: "\(place.count)/250") {
+            MontraTextField(placeholder: "", text: $place)
+        }
+        FormField(title: String(localized: "common.note"), trailing: "\(note.count)/500") {
+            MontraTextField(placeholder: "", text: $note)
+        }
+    }
+
+    private func apply() {
+        do {
+            guard !plan.isLinked, members.contains(where: { $0.id == plan.id }) else {
+                failed = true
+                return
+            }
+            if deleting {
+                for item in series ? members : [plan] { context.delete(item) }
+            } else {
+                let changes = PlanRepository.Changes(
+                    amount: value == plan.amount ? nil : value,
+                    category: categoryID == plan.category?.id ? nil : options.first { $0.id == categoryID },
+                    clearCategory: categoryID == nil && plan.category != nil,
+                    place: place == plan.place ? nil : place.trimmingCharacters(in: .whitespacesAndNewlines),
+                    note: note == plan.note ? nil : note.trimmingCharacters(in: .whitespacesAndNewlines),
+                    date: series || date == plan.date ? nil : date
+                )
+                try PlanRepository(context: context).update(plan, series: series, changes: changes)
+            }
+            try context.save()
+            dismiss()
+            onCompletion()
+        } catch {
+            context.rollback()
+            failed = true
+        }
     }
 }

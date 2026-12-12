@@ -1253,6 +1253,16 @@ enum SelfTest {
         )
         check(yesterdayPlan.isMissed && tomorrowPlan.isUpcoming, "пропущенный и будущий планы различаются")
 
+        let single = try? planRepository.update(madePlans[2], series: false, changes: .init(amount: 760, note: "Разово"))
+        check(single == 1 && madePlans[2].amount == 760 && madePlans[3].amount == 700, "изменён только один платёж")
+        let batchCount = try? planRepository.update(madePlans[3], series: true, changes: .init(amount: 810))
+        check(batchCount == 7 && madePlans.dropFirst(2).allSatisfy { $0.amount == 810 }
+              && madePlans[2].note == "Разово" && madePlans[0].amount == 700 && recorded.amount == 700,
+              "изменение серии сохраняет заметки и проведённые платежи")
+        planRepository.delete(madePlans[2])
+        check((try? context.fetch(FetchDescriptor<PlannedOperation>()))?.filter {
+            $0.seriesID == madePlans[0].seriesID
+        }.count == 8, "удаление одного платежа сохраняет остальные")
         planRepository.deleteSeries(madePlans[0])
         let remainingPlans = (try? context.fetch(FetchDescriptor<PlannedOperation>()))?
             .filter { $0.seriesID == madePlans[0].seriesID }.count ?? 0
@@ -1900,6 +1910,13 @@ enum SelfTest {
         // An in-memory store must keep the whole service dormant: no timer, no
         // CKContainer request, no status claim.
         let offlineSync = SyncService.shared
+        if !SyncService.supportsCloudKit {
+            offlineSync.start(container: syncContainer, inMemory: false)
+            offlineSync.refresh()
+            offlineSync.requestSync(userInitiated: true)
+            check(offlineSync.state == .notConfigured && !offlineSync.importMayBePending
+                  && !offlineSync.isRequestingSync, "без прав CloudKit запуск и обновление остаются локальными")
+        }
         offlineSync.start(container: syncContainer, inMemory: true)
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "в памяти iCloud выключен")

@@ -881,21 +881,25 @@ private struct AnalyticsSummaryCard: View {
             if snapshot.hasSavings {
                 InsetCardDivider(horizontalInset: AppStyle.Row.cardHorizontalPadding)
                 VStack(spacing: 0) {
-                    if snapshot.savingsIn > 0 {
-                        savingsRow(
-                            title: String(localized: "analytics.savings_in"),
-                            detail: String(localized: "analytics.savings_in_detail"),
-                            value: money(snapshot.savingsIn),
-                            positive: true
-                        )
-                    }
-                    if snapshot.savingsOut > 0 {
-                        savingsRow(
-                            title: String(localized: "analytics.savings_out"),
-                            detail: String(localized: "analytics.savings_out_detail"),
-                            value: money(-snapshot.savingsOut),
-                            positive: false
-                        )
+                    ForEach(Currency.allCases.filter { snapshot.savingsByCurrency[$0] != nil }) { source in
+                        if let flow = snapshot.savingsByCurrency[source] {
+                            if flow.deposited > 0 {
+                                savingsRow(
+                                    title: String(localized: "analytics.savings_in"),
+                                    detail: String(localized: "analytics.savings_in_detail"),
+                                    value: MoneyFormat.string(flow.deposited, currency: source, masked: masked),
+                                    positive: true
+                                )
+                            }
+                            if flow.withdrawn > 0 {
+                                savingsRow(
+                                    title: String(localized: "analytics.savings_out"),
+                                    detail: String(localized: "analytics.savings_out_detail"),
+                                    value: MoneyFormat.string(-flow.withdrawn, currency: source, masked: masked),
+                                    positive: false
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -142,6 +142,12 @@ struct AnalyticsDay: Identifiable {
     let isFuture: Bool
 }
 
+struct SavingsFlow {
+    var deposited: Decimal = 0
+    var withdrawn: Decimal = 0
+    var net: Decimal { deposited - withdrawn }
+}
+
 struct AnalyticsSnapshot {
     let range: AnalyticsRange
     let expenses: Decimal
@@ -153,6 +159,7 @@ struct AnalyticsSnapshot {
     let incomeCount: Int
     let savingsIn: Decimal
     let savingsOut: Decimal
+    let savingsByCurrency: [Currency: SavingsFlow]
     let categories: [AnalyticsSlice]
     let accounts: [AnalyticsSlice]
     let days: [AnalyticsDay]
@@ -171,7 +178,7 @@ struct AnalyticsSnapshot {
     let chartMax: Double
 
     var hasExpenses: Bool { expenses > 0 }
-    var hasSavings: Bool { savingsIn > 0 || savingsOut > 0 }
+    var hasSavings: Bool { !savingsByCurrency.isEmpty }
     var todayDay: Int? { range.isCurrent && range.elapsedDays > 0 ? range.elapsedDays : nil }
 
     var filterCounts: (all: Int, mandatory: Int, free: Int) {
@@ -326,16 +333,24 @@ enum AnalyticsEngine {
                   let id = operation.transferID else { return false }
             return savingsSourceIDs.contains(id)
         }
-        let expenseOps = currentOps.filter { $0.kind == .expense } + (includeSavingsTransfers ? deposits : [])
+        var savingsByCurrency: [Currency: SavingsFlow] = [:]
+        for operation in deposits {
+            savingsByCurrency[operation.currency, default: SavingsFlow()].deposited += operation.amount
+        }
+        for operation in withdrawals {
+            savingsByCurrency[operation.currency, default: SavingsFlow()].withdrawn += operation.amount
+        }
+        let displaySavings = savingsByCurrency[displayCurrency] ?? SavingsFlow()
+        // Keep foreign-currency savings flows in the summary without converting them into chart spending.
+        let chartDeposits = deposits.filter { $0.currency == displayCurrency }
+        let expenseOps = currentOps.filter { $0.kind == .expense } + (includeSavingsTransfers ? chartDeposits : [])
         let incomeOps = currentOps.filter { $0.kind == .income }
-        let savingsIn = sumExpenses(deposits, currency: displayCurrency, rates: rates)
-        let savingsOut = sumIncome(withdrawals, currency: displayCurrency, rates: rates)
 
         let previousFullOps: [Operation]
         let comparisonOps: [Operation]
         if let previousStart = range.previousStart, let previousEnd = range.previousEnd {
             previousFullOps = visibleOperations.filter {
-                ($0.transferID == nil || (includeSavingsTransfers && isSavingsDeposit($0))) && $0.date >= previousStart && $0.date <= previousEnd
+                ($0.transferID == nil || (includeSavingsTransfers && $0.currency == displayCurrency && isSavingsDeposit($0))) && $0.date >= previousStart && $0.date <= previousEnd
             }
             if range.scope == .month {
                 let windowDays = min(range.elapsedDays, range.previousTotalDays)
@@ -494,11 +509,12 @@ enum AnalyticsEngine {
             income: income,
             mandatory: mandatory,
             freeExpenses: expenses - mandatory,
-            remaining: income - expenses + (includeSavingsTransfers ? savingsOut : 0),
+            remaining: income - expenses + (includeSavingsTransfers ? displaySavings.withdrawn : 0),
             operationsCount: rangeOps.count,
             incomeCount: incomeOps.count,
-            savingsIn: savingsIn,
-            savingsOut: savingsOut,
+            savingsIn: displaySavings.deposited,
+            savingsOut: displaySavings.withdrawn,
+            savingsByCurrency: savingsByCurrency,
             categories: categories,
             accounts: accounts,
             days: days,

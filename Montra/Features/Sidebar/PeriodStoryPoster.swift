@@ -23,7 +23,7 @@ enum StorySequence {
     }
 
     static func scenes(for recap: PeriodRecap) -> [StoryScene] {
-        let active = recap.income > 0 || recap.expenses > 0 || recap.savingsIn > 0 || recap.savingsOut > 0
+        let active = recap.income > 0 || recap.expenses > 0 || !recap.savingsByCurrency.isEmpty
         return scenes(hasActivity: active, hasLargest: recap.largest != nil)
     }
 
@@ -373,11 +373,12 @@ struct PeriodStoryPoster: View, Animatable {
     }
 
     private func savingsCopy(numberSize: CGFloat) -> some View {
-        let quiet = recap.savingsIn == 0 && recap.savingsOut == 0
+        let quiet = recap.savingsByCurrency.isEmpty
+        let withdrawn = !quiet && recap.savingsByCurrency.values.allSatisfy { $0.net < 0 }
         let lines = smooth((reveal - 0.05) / 0.28)
         let caption = smooth((reveal - 0.62) / 0.28)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(recap.saved < 0 ? String(localized: "story.withdrew") : String(localized: "story.saved"))
+            Text(withdrawn ? String(localized: "story.withdrew") : String(localized: "story.saved"))
                 .font(AppFonts.onest(size: layout == .card ? 14 : 18, weight: .semibold))
                 .foregroundStyle(AppColors.textSecondary)
                 .opacity(quiet ? caption : smooth((reveal - 0.3) / 0.22))
@@ -389,30 +390,40 @@ struct PeriodStoryPoster: View, Animatable {
                     .offset(y: (1 - caption) * 14)
                     .opacity(caption)
             } else {
-                savingsLine("story.deposited", recap.savingsIn)
-                    .opacity(lines)
-                    .offset(y: (1 - lines) * 10)
-                savingsLine("story.withdrawn", recap.savingsOut)
-                    .opacity(lines)
-                    .offset(y: (1 - lines) * 10)
-                amountText(abs(recap.saved), size: numberSize, start: 0.38, span: 0.4)
-                    .padding(.top, 4)
+                ForEach(Currency.allCases.filter { recap.savingsByCurrency[$0] != nil }) { source in
+                    if let flow = recap.savingsByCurrency[source] {
+                        if recap.savingsByCurrency.count == 1 || flow.deposited > 0 {
+                            savingsLine("story.deposited", flow.deposited, currency: source)
+                                .opacity(lines)
+                                .offset(y: (1 - lines) * 10)
+                        }
+                        if recap.savingsByCurrency.count == 1 || flow.withdrawn > 0 {
+                            savingsLine("story.withdrawn", flow.withdrawn, currency: source)
+                                .opacity(lines)
+                                .offset(y: (1 - lines) * 10)
+                        }
+                        amountText(withdrawn ? abs(flow.net) : flow.net,
+                                   size: numberSize / CGFloat(recap.savingsByCurrency.count),
+                                   start: 0.38, span: 0.4, currency: source)
+                            .padding(.top, 4)
+                    }
+                }
             }
         }
     }
 
-    private func savingsLine(_ title: LocalizedStringKey, _ amount: Decimal) -> some View {
+    private func savingsLine(_ title: LocalizedStringKey, _ amount: Decimal, currency: Currency) -> some View {
         HStack {
             Text(title)
             Spacer(minLength: 8)
-            Text(money(amount))
+            Text(MoneyFormat.string(amount, currency: currency, masked: masked))
         }
         .font(AppFonts.onest(size: layout == .card ? 13 : 16, weight: .medium))
         .foregroundStyle(AppColors.textSecondary)
     }
 
-    private func amountText(_ amount: Decimal, size: CGFloat, start: Double, span: Double) -> some View {
-        Text(figure(amount, start: start, span: span))
+    private func amountText(_ amount: Decimal, size: CGFloat, start: Double, span: Double, currency: Currency? = nil) -> some View {
+        Text(figure(amount, start: start, span: span, currency: currency ?? recap.currency))
             .font(.system(size: size, weight: .bold, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(AppColors.textPrimary)
@@ -524,20 +535,22 @@ struct PeriodStoryPoster: View, Animatable {
 
     private func savingsBlocks() -> [StoryBlock] {
         var blocks: [StoryBlock] = []
-        if recap.savingsIn > 0 {
+        let flows = recap.savingsByCurrency.values
+        let singleFlow = flows.count == 1 ? flows.first : nil
+        if flows.contains(where: { $0.deposited > 0 }) {
             blocks.append(StoryBlock(
                 id: "in",
                 title: String(localized: "story.deposited"),
-                weight: StoryMosaic.double(recap.savingsIn),
+                weight: singleFlow.map { StoryMosaic.double($0.deposited) } ?? 1,
                 color: AppColors.Chart.teal,
                 labeled: true
             ))
         }
-        if recap.savingsOut > 0 {
+        if flows.contains(where: { $0.withdrawn > 0 }) {
             blocks.append(StoryBlock(
                 id: "out",
                 title: String(localized: "story.withdrawn"),
-                weight: StoryMosaic.double(recap.savingsOut),
+                weight: singleFlow.map { StoryMosaic.double($0.withdrawn) } ?? 1,
                 color: AppColors.Chart.amber,
                 labeled: true
             ))
@@ -564,12 +577,12 @@ struct PeriodStoryPoster: View, Animatable {
         }
     }
 
-    private func figure(_ amount: Decimal, start: Double, span: Double) -> String {
-        if masked { return MoneyFormat.string(amount, currency: recap.currency, masked: true) }
+    private func figure(_ amount: Decimal, start: Double, span: Double, currency: Currency) -> String {
+        if masked { return MoneyFormat.string(amount, currency: currency, masked: true) }
         let shown = (amount as NSDecimalNumber)
             .multiplying(by: NSDecimalNumber(value: smooth((reveal - start) / span)))
             .decimalValue
-        return MoneyFormat.string(shown, currency: recap.currency)
+        return MoneyFormat.string(shown, currency: currency)
     }
 
     private func money(_ amount: Decimal) -> String {

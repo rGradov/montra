@@ -290,8 +290,15 @@ async def exercise(port: int) -> None:
         transfer_date = datetime.fromisoformat(current["start"]) + timedelta(seconds=1)
         await call("create_transfer", source_account_id=spending["id"], destination_account_id=savings["id"],
                    date=transfer_date.isoformat(), request_id=str(uuid4()), sent="50", received="30")
+        foreign = (await call("create_account", name="Recap foreign spending", currency="BYN"))["account"]
+        await call("create_transfer", source_account_id=foreign["id"], destination_account_id=savings["id"],
+                   date=transfer_date.isoformat(), request_id=str(uuid4()), sent="2130", received="400")
         revised = (await call("get_period_recap"))["recap"]
         assert revised["savings_in"] == revised["saved"] == "50"
+        assert revised["savings_by_currency"] == {
+            "EUR": {"savings_in": "50", "savings_out": "0", "saved": "50"},
+            "BYN": {"savings_in": "2130", "savings_out": "0", "saved": "2130"},
+        }
         assert revised["expenses"] == current["expenses"]
         assert revised["largest_expense"] == current["largest_expense"]
 

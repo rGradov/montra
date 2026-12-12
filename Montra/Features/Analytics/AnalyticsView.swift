@@ -127,7 +127,8 @@ struct AnalyticsView: View {
             operations: operations,
             displayCurrency: settings.primaryCurrency,
             rates: rates.rates,
-            hiddenCategoryIDs: hiddenCategoryIDs
+            hiddenCategoryIDs: hiddenCategoryIDs,
+            includeSavingsTransfers: true
         )
     }
 

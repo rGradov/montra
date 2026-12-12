@@ -119,7 +119,8 @@ checks, and edge cases.
 - **Period recap (macOS).** The sidebar card opens the salary period that is running
   now, including a boundary moved by hand. A full-window story counts income, spending,
   the largest expense, and net savings, then offers a share screen. Arrow keys and the
-  side edges move between scenes. Space pauses. Save or copy any settled slide as a
+  side edges move between scenes. In both recaps, moving to a scene restarts its
+  progress bar and timer. Space pauses. Save or copy any settled slide as a
   1080 × 1350 PNG. The export respects hidden balances and the category filter in Analytics.
 - **Year recap (macOS).** In December, Analytics on the current year shows a plaque
   under the expenses / income / left summary. It opens a year story: cover, top three
@@ -183,7 +184,9 @@ checks, and edge cases.
   transactions. Hidden accounts stay out of the total and bar and are accessible
   through a row below the account list.
 - **Analytics.** See expenses, income, and what is left for the financial period
-  or a calendar month. Switch between category and account breakdowns, filter
+  or a calendar month. Transfers to savings count as expenses at the amount
+  debited. Withdrawals from savings add back to the period remainder. Switch
+  between category and account breakdowns, filter
   essential or discretionary spending, expand a row for its latest operations,
   compare the cumulative pace with the previous period, and scan the spending
   calendar with a day readout and above-average days in the app accent. Click a day for a

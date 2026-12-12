@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **362 checks** in `-selftest` and full screen
+> Automated coverage includes **363 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -321,7 +321,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 362)
+## 4. Current automated coverage (`-selftest`, 363)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -347,7 +347,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
   to export and import immediately; an in-memory store ignores that request.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
-- Analytics totals, free/mandatory split, savings in/out (transfers excluded from expenses and income), category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
+- Analytics totals, free/mandatory split, savings in/out, including a cross-currency deposit counted once at the source debit in Analytics expenses and a withdrawal credited to the period remainder, with story spending excluding transfers and story savings using the same spending-account debit and credit, category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
 - Period stories use the open salary period through the viewing time. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
 - The year story is derived from the same year range as Analytics. The plaque is shown only for the current year in December. The top three categories, the heaviest day, and the largest purchase exclude transfers and investment set-asides (the investments starter, or a category with that name). Those set-asides increase net savings; a transfer already counted as savings is not added again. The richest day is income with transfers and that investment income left out. A zero savings total is omitted, and the year poster PNG is 1080×1350. Digit columns of a counting figure stay on the final string. The analytics page still counts an investment-category expense as spending.
 - Formatting and pluralization.
@@ -464,7 +464,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 183
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 363
 `-selftest` checks.
 
 | ID | Check | Type | Priority |
@@ -527,8 +527,9 @@ period-rule sync and settings KVS are still open.
 | `SYN-09` | When two copies of an account, category, operation, or planned payment share an ID but differ in content, reconciliation leaves both intact and reports a conflict. Identical copies remain eligible for collapse. Different operation IDs are never matched by date or amount. | unit/manual | P0 |
 | `SYN-10` | The iCloud conflict sheet compares copies of an operation, shows the effect of each choice on the affected balances, and requires confirmation before removing other copies. It rejects stale previews and protects transfers, linked plans, and ambiguous accounts. The Local API and MCP enforce the same preview and authorization. | unit/ui/integration | P0 |
 
-## Period stories (macOS)
+## Period and year stories (macOS)
 
 | ID | Check | Type | Priority |
 |---|---|---|---|
 | STORY-01 | Sidebar recap follows the month on the Overview. The month that contains today is told through the current instant; any other month is told through its last day. Manual boundaries, filtered spending and savings, optional expense slide, empty period, share screen, masked 1080×1350 PNG. The Local API recap stays the calendar-current period | Self-test + visual | P1 |
+| STORY-02 | In both period and year recaps, repeatedly move forward and back, including while paused. Previous segments fill immediately, future segments clear, and the active segment and its autoplay deadline restart together. Resume continues from the paused position. | UI | P1 |

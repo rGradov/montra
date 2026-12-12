@@ -238,7 +238,10 @@ def delete_account(account_id: UUID, preview_token: Token) -> dict:
 
 @mcp.tool(annotations=READ)
 def get_period_recap(period_id: UUID | None = None) -> dict:
-    """Return the current financial period through now, or select a past period by ID."""
+    """Return the current financial period through now, or select a past period by ID.
+
+    Savings use the spending-account debit for deposits and credit for withdrawals.
+    """
     return call_api("get_period_recap", period_id=str(period_id) if period_id else None)
 
 

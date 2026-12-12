@@ -282,7 +282,7 @@ struct BackupRestoreSheet: View {
             exportFileName = "Montra-\(currentStamp())-before-restore.\(BackupFile.fileExtension)"
             isExporting = true
             #else
-            if let url = try BackupFile.export(backup, suggestedName: "Montra-\(currentStamp())-before-restore.\(BackupFile.fileExtension)") {
+            if let url = try BackupFile.export(backup, suggestedBaseName: "Montra-\(currentStamp())-before-restore") {
                 settings.lastBackupAt = .now
                 BackupFile.confirmSave(url)
             }

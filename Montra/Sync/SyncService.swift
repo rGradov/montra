@@ -2,6 +2,9 @@ import CloudKit
 import CoreData
 import Foundation
 import SwiftData
+#if os(macOS)
+import Security
+#endif
 
 /// What the sidebar and Settings can honestly say about iCloud.
 ///
@@ -68,6 +71,21 @@ final class SyncService: ObservableObject {
     /// account and the entitlement is added. Derived from the bundle id because
     /// CloudKit containers are named `iCloud.<bundle id>`.
     nonisolated static let containerIdentifier = "iCloud.\(Bundle.main.bundleIdentifier ?? "com.example.montra")"
+
+    // Ad-hoc macOS builds have no iCloud entitlements. Creating CKContainer
+    // without them traps before accountStatus() can throw a Swift error.
+    nonisolated static let supportsCloudKit: Bool = {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        func values(_ name: String) -> [String] {
+            SecTaskCopyValueForEntitlement(task, name as CFString, nil) as? [String] ?? []
+        }
+        return values("com.apple.developer.icloud-services").contains("CloudKit")
+            && values("com.apple.developer.icloud-container-identifiers").contains(containerIdentifier)
+        #else
+        return true
+        #endif
+    }()
 
     /// `nil` while the first account check is still running, so nothing flashes
     /// "not connected" during launch.
@@ -257,15 +275,12 @@ final class SyncService: ObservableObject {
     /// Starts the heartbeat. `inMemory` keeps everything off so `-selftest` and
     /// the snapshot runs never touch the network.
     func start(container: ModelContainer, inMemory: Bool) {
-        guard !inMemory else {
-            state = .notConfigured
-            importMayBePending = false
-            importDidFinish = false
-            lastSuccessfulPull = nil
+        self.container = inMemory ? nil : container
+        guard !inMemory, Self.supportsCloudKit else {
+            stop()
             return
         }
         isEnabled = true
-        self.container = container
         lastSuccessfulPull = UserDefaults.standard.object(forKey: Self.lastSuccessfulImportDefaultsKey) as? Date
         if !importDidFinish { importMayBePending = true }
         observeImportEvents()
@@ -444,7 +459,7 @@ final class SyncService: ObservableObject {
     /// Called before the app terminates. SwiftData saves on every write, so this
     /// only catches a context that was edited but not yet committed.
     func flush() {
-        guard isEnabled, let context = container?.mainContext else { return }
+        guard let context = container?.mainContext else { return }
         if context.hasChanges {
             try? context.save()
         }

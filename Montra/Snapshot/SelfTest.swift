@@ -1910,6 +1910,13 @@ enum SelfTest {
         // An in-memory store must keep the whole service dormant: no timer, no
         // CKContainer request, no status claim.
         let offlineSync = SyncService.shared
+        if !SyncService.supportsCloudKit {
+            offlineSync.start(container: syncContainer, inMemory: false)
+            offlineSync.refresh()
+            offlineSync.requestSync(userInitiated: true)
+            check(offlineSync.state == .notConfigured && !offlineSync.importMayBePending
+                  && !offlineSync.isRequestingSync, "без прав CloudKit запуск и обновление остаются локальными")
+        }
         offlineSync.start(container: syncContainer, inMemory: true)
         check(offlineSync.state == .notConfigured && !offlineSync.isConnected,
               "в памяти iCloud выключен")

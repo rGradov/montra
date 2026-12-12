@@ -451,7 +451,8 @@ enum ModelContainerFactory {
             "Montra",
             schema: schema,
             isStoredInMemoryOnly: inMemory,
-            cloudKitDatabase: inMemory ? .none : .private(SyncService.containerIdentifier)
+            cloudKitDatabase: inMemory || !SyncService.supportsCloudKit
+                ? .none : .private(SyncService.containerIdentifier)
         )
         do {
             return try ModelContainer(for: schema, configurations: [configuration])

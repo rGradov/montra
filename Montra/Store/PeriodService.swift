@@ -66,6 +66,16 @@ enum PeriodService {
         limit: Int = 12,
         including pinned: Period? = nil
     ) -> [Period] {
+        let dates = recordDates.sorted()
+        return browsablePeriods(in: periods, firstDate: dates.first, now: now, limit: limit, including: pinned) {
+            recordCount(in: $0, sortedRecords: dates, date: \.self) > 0
+        }
+    }
+
+    static func browsablePeriods(
+        in periods: [Period], firstDate: Date?, now: Date, limit: Int = 12,
+        including pinned: Period?, containsRecords: (Period) -> Bool
+    ) -> [Period] {
         let calendar = Calendar.current
         let sorted = sorted(periods)
         guard let anchor = sorted.first(where: { $0.contains(now) })
@@ -77,17 +87,17 @@ enum PeriodService {
             return keeping(pinned, in: [anchor], anchor: anchor, limit: cap)
         }
 
-        let firstRecord = recordDates.map { calendar.startOfDay(for: $0) }.min()
-        guard let firstRecord else {
+        guard let firstDate else {
             return keeping(pinned, in: [anchor], anchor: anchor, limit: cap)
         }
 
+        let firstRecord = calendar.startOfDay(for: firstDate)
         let pastAndCurrent = sorted[0...anchorIndex].filter { period in
             period.id == anchor.id || calendar.startOfDay(for: period.end) >= firstRecord
         }
         let futureStart = sorted.index(after: anchorIndex)
         let future = futureStart < sorted.endIndex
-            ? sorted[futureStart...].filter { period in recordDates.contains { period.contains($0) } }
+            ? sorted[futureStart...].filter(containsRecords)
             : []
 
         let futureKept = Array(future.prefix(max(0, cap - 1)))
@@ -96,6 +106,26 @@ enum PeriodService {
             ? pastKept + futureKept
             : [anchor] + Array(futureKept.prefix(cap - 1))
         return keeping(pinned, in: listed, anchor: anchor, limit: cap)
+    }
+
+    /// Counts inclusive endpoints without walking the ledger for each visible row.
+    static func recordCount<Record>(in period: Period, sortedRecords: [Record], date: KeyPath<Record, Date>) -> Int {
+        func firstIndex(where matches: (Date) -> Bool) -> Int {
+            var low = 0
+            var high = sortedRecords.count
+            while low < high {
+                let middle = low + (high - low) / 2
+                if matches(sortedRecords[middle][keyPath: date]) {
+                    high = middle
+                } else {
+                    low = middle + 1
+                }
+            }
+            return low
+        }
+        let start = period.start
+        let end = period.end
+        return max(0, firstIndex { $0 > end } - firstIndex { $0 >= start })
     }
 
     /// The month on screen stays in the menu after a boundary edit, even when
@@ -116,20 +146,23 @@ enum PeriodService {
     /// A start pulled into the previous window still resolves to this month,
     /// because that month covers more of the edited range.
     static func ruleWindow(for period: Period, rule: PeriodRule) -> (start: Date, end: Date)? {
-        let generated = generatedPeriods(rule: rule, covering: period.start)
-            + generatedPeriods(rule: rule, covering: period.end)
-        var best: Period?
+        let start = period.start
+        let end = period.end
+        var best: (start: Date, end: Date)?
         var bestOverlap: TimeInterval = 0
-        for window in generated {
-            let overlap = overlapDuration(period, window)
-            let closer = best.map { abs(window.start.timeIntervalSince(period.start)) < abs($0.start.timeIntervalSince(period.start)) } ?? false
-            if overlap > bestOverlap || (overlap == bestOverlap && overlap > 0 && closer) {
-                bestOverlap = overlap
-                best = window
+        for reference in [start, end] {
+            let boundaries = boundaryDates(rule: rule, covering: reference)
+            for (lower, next) in zip(boundaries, boundaries.dropFirst()) {
+                let upper = next.addingTimeInterval(-1)
+                let overlap = min(end, upper).timeIntervalSince(max(start, lower))
+                let closer = best.map { abs(lower.timeIntervalSince(start)) < abs($0.start.timeIntervalSince(start)) } ?? false
+                if overlap > bestOverlap || (overlap == bestOverlap && overlap > 0 && closer) {
+                    bestOverlap = overlap
+                    best = (lower, upper)
+                }
             }
         }
-        guard let best, bestOverlap > 0 else { return nil }
-        return (best.start, best.end)
+        return best
     }
 
     /// True when the stored bounds are not the rule window with the largest overlap.
@@ -252,9 +285,4 @@ enum PeriodService {
         lhs.start <= rhs.end && rhs.start <= lhs.end
     }
 
-    private static func overlapDuration(_ lhs: Period, _ rhs: Period) -> TimeInterval {
-        let start = max(lhs.start, rhs.start)
-        let end = min(lhs.end, rhs.end)
-        return max(0, end.timeIntervalSince(start))
-    }
 }

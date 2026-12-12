@@ -203,7 +203,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | PER-05 | Manual edit | Set `isManual`, update neighboring periods, keep history continuous, and reset to rule clears the manual flag | unit/ui |
 | PER-06 | Bounds and empty cases | No periods, extreme boundaries, period without transactions, and switching preserves data | ui/unit |
 | PER-07 | UI updates | Header subtitle, period card, recent transactions, operations, account plans, and the sidebar recap follow the month on screen. The choice lasts for this launch only | ui |
-| PER-08 | Overview period menu | Chevrons and a list of at most 12 periods. Periods that end before the first transaction or plan are omitted. A future period appears only when it already has one. The month containing today is always listed. Choosing a row shows that month. Bounds edit the month on screen and drag neighbours. Reset returns the payday window with the largest overlap. Payday stays in Settings | unit/ui |
+| PER-08 | Overview period menu | Chevrons and a list of at most 12 periods. Periods that end before the first transaction or plan are omitted. A future period appears only when it already has one. The month containing today is always listed. Choosing a row shows that month. Verify the checkmark, current and shifted labels, inclusive transaction counts, and keyboard focus in both themes. Bounds edit the month on screen and drag neighbours. Reset returns the payday window with the largest overlap. Payday stays in Settings | unit/ui |
 
 ### 2.9 Recurring payments
 

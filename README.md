@@ -182,7 +182,8 @@ checks, and edge cases.
 - **Overview.** See the converted balance across visible accounts, allocation
   bar, mandatory expenses, remaining spendable balance for the period, and recent
   transactions. Hidden accounts stay out of the total and bar and are accessible
-  through a row below the account list.
+  through a row below the account list. Open the date range to choose a period.
+  A checkmark identifies the displayed period, and each row shows its duration and transaction count.
 - **Analytics.** See expenses, income, and what is left for the financial period
   or a calendar month. Transfers to savings count as expenses at the amount
   debited. Withdrawals from savings add back to the period remainder. Switch

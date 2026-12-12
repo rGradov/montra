@@ -261,7 +261,8 @@ def delete_account(account_id: UUID, preview_token: Token) -> dict:
 def get_period_recap(period_id: UUID | None = None) -> dict:
     """Return the current financial period through now, or select a past period by ID.
 
-    Savings use the spending-account debit for deposits and credit for withdrawals.
+    Savings use the original spending-account debit or credit. Read
+    savings_by_currency for all subtotals without conversion.
     """
     return call_api("get_period_recap", period_id=str(period_id) if period_id else None)
 

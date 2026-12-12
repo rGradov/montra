@@ -191,8 +191,9 @@ checks, and edge cases.
   through a row below the account list. Open the date range to choose a period.
   A checkmark identifies the displayed period, and each row shows its duration and transaction count.
 - **Analytics.** See expenses, income, and what is left for the financial period
-  or a calendar month. Transfers to savings count as expenses at the amount
-  debited. Withdrawals from savings add back to the period remainder. Switch
+  or a calendar month. Savings transfers use the original spending-account
+  debit or credit. Transfers in the display currency affect expenses and the
+  period remainder. Other currencies appear in separate savings rows. Switch
   between category and account breakdowns, filter
   essential or discretionary spending, expand a row for its latest operations,
   compare the cumulative pace with the previous period, and scan the spending
@@ -202,7 +203,7 @@ checks, and edge cases.
   to Year for income, spending, a pace chart with month labels, and a 12-month
   summary. Category rows are informational; categories below 1% of spending are
   grouped into an expandable "Other". The full list lives in Operations.
-  Transfers into a savings account are shown separately, not as spending.
+  Period and year stories report savings transfers as money set aside, grouped by currency.
 - **Exchange rates.** USD and EUR use National Bank of Belarus rates, and crypto
   uses a public feed. Rates are cached for six hours, can be refreshed manually,
   and show their source. Hover over an account to see its original and converted

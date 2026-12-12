@@ -7,6 +7,7 @@ struct PeriodRecap {
     let expenses: Decimal
     let savingsIn: Decimal
     let savingsOut: Decimal
+    let savingsByCurrency: [Currency: SavingsFlow]
     let categories: [AnalyticsSlice]
     let largest: (operation: Operation, amount: Decimal)?
 
@@ -41,6 +42,7 @@ struct PeriodRecap {
         expenses = snapshot.expenses
         savingsIn = snapshot.savingsIn
         savingsOut = snapshot.savingsOut
+        savingsByCurrency = snapshot.savingsByCurrency
         categories = snapshot.categories
         largest = snapshot.categories.flatMap(\.operations).compactMap { operation -> (operation: Operation, amount: Decimal)? in
             guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }

@@ -19,7 +19,7 @@ enum YearSequence {
         if recap.typical > 0, let heaviest = recap.heaviest, heaviest.amount > 0 {
             scenes.append(.typical)
         }
-        if recap.saved != 0 { scenes.append(.saved) }
+        if !recap.savedByCurrency.isEmpty { scenes.append(.saved) }
         guard !scenes.isEmpty else { return [] }
         return [.cover] + scenes + [.share]
     }
@@ -676,14 +676,22 @@ struct YearStoryPoster: View, Animatable {
     }
 
     private func savedCopy(numberSize: CGFloat) -> some View {
-        let withdrawn = recap.saved < 0
+        let withdrawn = recap.savedByCurrency.values.allSatisfy { $0 < 0 }
         return VStack(alignment: .leading, spacing: 8) {
             eyebrow(String(localized: withdrawn ? "year.withdrew" : "year.saved"), delay: 0.2)
             HStack(alignment: .center, spacing: 12) {
                 if recap.includesInvestments {
                     factIcon("chart.line.uptrend.xyaxis", color: AppColors.Chart.amber)
                 }
-                counted(abs(recap.saved), size: numberSize, tone: withdrawn ? .expense : .income, start: 0.08)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Currency.allCases.filter { recap.savedByCurrency[$0] != nil }) { source in
+                        if let net = recap.savedByCurrency[source] {
+                            counted(withdrawn ? abs(net) : net,
+                                    size: numberSize / CGFloat(recap.savedByCurrency.count),
+                                    tone: net < 0 ? .expense : .income, start: 0.08, currency: source)
+                        }
+                    }
+                }
             }
         }
     }
@@ -717,12 +725,13 @@ struct YearStoryPoster: View, Animatable {
         .opacity(smooth((reveal - 0.05) / 0.18))
     }
 
-    private func counted(_ amount: Decimal, size: CGFloat, tone: YearAmountTone, start: Double) -> some View {
+    private func counted(_ amount: Decimal, size: CGFloat, tone: YearAmountTone, start: Double, currency: Currency? = nil) -> some View {
+        let currency = currency ?? recap.currency
         let progress = min(1, max(0, (reveal - start) / Self.countSpan))
-        let glyphs = YearFigures.moneyGlyphs(amount: amount, progress: masked ? 1 : progress, currency: recap.currency)
+        let glyphs = YearFigures.moneyGlyphs(amount: amount, progress: masked ? 1 : progress, currency: currency)
         return HStack(spacing: 0) {
             if masked {
-                Text(MoneyFormat.string(amount, currency: recap.currency, masked: true))
+                Text(MoneyFormat.string(amount, currency: currency, masked: true))
             } else {
                 ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
                     Text(verbatim: glyph.text)
@@ -812,7 +821,7 @@ struct YearStoryPoster: View, Animatable {
         case .richest:
             return labeled(AppColors.Chart.green, title: "") + companions
         case .saved:
-            return labeled(recap.saved < 0 ? AppColors.Chart.vermillion : AppColors.Chart.green, title: "") + companions
+            return labeled(recap.savedByCurrency.values.allSatisfy { $0 < 0 } ? AppColors.Chart.vermillion : AppColors.Chart.green, title: "") + companions
         case .share:
             return []
         }

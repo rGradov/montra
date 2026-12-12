@@ -387,10 +387,14 @@ enum SelfTest {
             includeSavingsTransfers: true,
             now: analyticsNow
         )
+        let euroStory = PeriodRecap(period: analyticsPeriod, operations: crossCurrencyOps,
+                                    currency: .eur, rates: .fallback, hiddenCategories: [], now: analyticsNow)
         check(analyticsWithSavings.savingsIn == 100 && analyticsWithSavings.savingsOut == 50
                 && analyticsWithSavings.expenses == 1_100 && analyticsWithSavings.income == 1_000
                 && analyticsWithSavings.remaining == -50
                 && crossCurrencyStory.savingsIn == 100 && crossCurrencyStory.saved == 50
+                && euroStory.saved == 0 && euroStory.savingsByCurrency[.byn]?.net == 50
+                && euroStory.savingsByCurrency[.eth] == nil
                 && crossCurrencyStory.expenses == 1_000 && crossCurrencyStory.largest?.amount == 600
                 && analyticsWithSavings.categories.reduce(0, { $0 + $1.amount }) == 1_100
                 && analyticsWithSavings.days.reduce(0, { $0 + $1.amount }) == 1_100,
@@ -516,8 +520,11 @@ enum SelfTest {
         check(yearRecap.richest.map { Calendar.current.isDate($0.date, inSameDayAs: richDay) } == true
                 && yearRecap.richest?.amount == Decimal(700),
               "самый прибыльный день — поступления за день, без переводов и дохода от инвестиций")
+        let euroYearRecap = YearRecap(year: yearDate, operations: yearOps, currency: .eur, rates: .fallback,
+                                      hiddenCategories: [], now: yearNow)
         check(yearRecap.typical == Decimal(25)
                 && yearRecap.saved == Decimal(2_140)
+                && euroYearRecap.savedByCurrency == [.byn: Decimal(2_140)]
                 && yearRecap.includesInvestments,
               "инвестиции увеличивают отложенное, перевод на накопительный счёт не двоится")
         let yearPage = AnalyticsEngine.snapshot(

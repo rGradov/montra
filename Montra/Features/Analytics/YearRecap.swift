@@ -48,6 +48,7 @@ struct YearRecap {
     let saved: Decimal
     /// The investments chart belongs on the saved frame when this is true.
     let includesInvestments: Bool
+    let savedByCurrency: [Currency: Decimal]
 
     /// The plaque is on the year page, for the year that is still open, and only in December.
     /// `now` is an argument so a test does not depend on the month of the machine.
@@ -92,9 +93,7 @@ struct YearRecap {
         let investmentNet = Self.investmentSetAside(
             operations: operations,
             rangeStart: range.start,
-            rangeEnd: effectiveEnd,
-            currency: currency,
-            rates: rates
+            rangeEnd: effectiveEnd
         )
 
         rangeStart = range.start
@@ -122,8 +121,10 @@ struct YearRecap {
             calendar: calendar
         )
         typical = snapshot.medianSpendingDay
-        saved = snapshot.savingsIn - snapshot.savingsOut + investmentNet
-        includesInvestments = investmentNet != 0
+        let net = snapshot.savingsByCurrency.mapValues(\.net).merging(investmentNet, uniquingKeysWith: +)
+        saved = net[currency, default: 0]
+        savedByCurrency = net.filter { $0.value != 0 }
+        includesInvestments = investmentNet.values.contains { $0 != 0 }
     }
 
     /// The investments starter, or any category whose name is that starter's name.
@@ -154,19 +155,13 @@ struct YearRecap {
     private static func investmentSetAside(
         operations: [Operation],
         rangeStart: Date,
-        rangeEnd: Date,
-        currency: Currency,
-        rates: ExchangeRates
-    ) -> Decimal {
-        var net: Decimal = 0
+        rangeEnd: Date
+    ) -> [Currency: Decimal] {
+        var net: [Currency: Decimal] = [:]
         for operation in operations {
             guard operation.transferID == nil, isSetAsideInvestment(operation.category) else { continue }
             guard operation.date >= rangeStart, operation.date <= rangeEnd else { continue }
-            guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency), amount != 0 else { continue }
-            switch operation.kind {
-            case .expense: net += amount
-            case .income: net -= amount
-            }
+            net[operation.currency, default: 0] -= operation.signedAmount
         }
         return net
     }

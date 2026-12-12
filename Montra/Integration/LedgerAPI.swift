@@ -304,7 +304,7 @@ private struct Store {
         }
         let start = period.start
         let end = period.end
-        let descriptor = FetchDescriptor<Operation>(predicate: #Predicate { $0.date >= start && $0.date <= end })
+        let descriptor = FetchDescriptor<Operation>(predicate: #Predicate { ($0.date >= start && $0.date <= end) || $0.transferID != nil })
         let recap = PeriodRecap(
             period: period, operations: try context.fetch(descriptor),
             currency: SettingsStore.primaryCurrency(in: defaults), rates: RateStore(defaults: defaults).rates,
@@ -321,6 +321,10 @@ private struct Store {
             "currency": recap.currency.code, "income": amountText(recap.income), "expenses": amountText(recap.expenses),
             "savings_in": amountText(recap.savingsIn), "savings_out": amountText(recap.savingsOut),
             "saved": amountText(recap.saved), "largest_expense": largest as Any? ?? NSNull(),
+            "savings_by_currency": Dictionary(uniqueKeysWithValues: recap.savingsByCurrency.map { currency, flow in
+                (currency.code, ["savings_in": amountText(flow.deposited),
+                                 "savings_out": amountText(flow.withdrawn), "saved": amountText(flow.net)])
+            }),
             "spending_by_category": recap.categories.map { slice in
                 ["name": slice.name, "amount": amountText(slice.amount), "operation_count": slice.operationCount] as JSONObject
             },

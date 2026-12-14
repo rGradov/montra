@@ -1,6 +1,6 @@
 ---
 import { Image, getImage } from 'astro:assets';
-import { CodeXml, Download } from '@lucide/astro';
+import { siApple, siGithub } from 'simple-icons';
 import '../styles/site.css';
 import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
 import overview from '../../../Docs/screenshots/overview.png';
@@ -43,17 +43,22 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="shell flex min-h-[4.35rem] items-center justify-between gap-4">
+      <nav class="header-pill" aria-label="Main navigation">
         <a href={home} class="brand" aria-label="Montra home">
           <Image src={appIcon} width={36} height={36} format="webp" alt="" loading="eager" />
           Montra
         </a>
-        <nav class="flex items-center gap-4 sm:gap-7" aria-label="Main navigation">
-          <a class="nav-link hidden sm:inline-flex" href={`${home}#showcase`}>Showcase</a>
-          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
-          <a class="button button-nav" href={downloadUrl}><Download size={15} aria-hidden="true" /> Download<span class="sr-only"> Montra for Mac</span></a>
-        </nav>
-      </div>
+        <div class="header-actions">
+          <a class="header-github" href={repository} aria-label="Montra on GitHub">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg>
+            <span>GitHub</span>
+          </a>
+          <a class="button header-download" href={downloadUrl} aria-label="Download for Mac">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d={siApple.path} /></svg>
+            <span>Download<span class="header-download-platform"> for Mac</span></span>
+          </a>
+        </div>
+      </nav>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">
@@ -63,8 +68,8 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
           Montra
         </a>
         <nav class="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
-          <a class="nav-link" href={changelog}>Changelog</a>
-          <a class="nav-link inline-flex items-center gap-1.5" href={repository}><CodeXml size={15} aria-hidden="true" /> GitHub</a>
+          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
+          <a class="nav-link inline-flex items-center gap-1.5" href={repository}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg> GitHub</a>
           <a class="nav-link" href={sitePath('license.txt')}>MIT License</a>
         </nav>
         <p class="credit">Made by <a href="https://github.com/rGradov">rGradov</a></p>
@@ -72,3 +77,14 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
     </footer>
   </body>
 </html>
+
+<script>
+  const heroDownload = document.querySelector('.hero-install .button-primary');
+  const headerDownload = document.querySelector('.header-download');
+
+  if (heroDownload && headerDownload) {
+    new IntersectionObserver(([entry]) => {
+      headerDownload.classList.toggle('is-prominent', entry.boundingClientRect.bottom <= 0);
+    }, { rootMargin: '0px 0px 100% 0px' }).observe(heroDownload);
+  }
+</script>

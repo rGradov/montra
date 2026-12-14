@@ -31,8 +31,8 @@ button, summary { cursor: pointer; }
 [hidden] { display: none !important; }
 
 .shell { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
-.skip-link { position: fixed; z-index: 10; top: .65rem; left: .65rem; transform: translateY(-150%); padding: .6rem 1rem; border-radius: .6rem; background: var(--color-lilac); color: var(--color-espresso); }
-.skip-link:focus { transform: none; }
+.skip-link { position: fixed; z-index: 10; top: .65rem; left: .65rem; clip-path: inset(50%); padding: .6rem 1rem; border-radius: .6rem; background: var(--color-lilac); color: var(--color-espresso); }
+.skip-link:focus { clip-path: none; }
 .site-header { border-bottom: 1px solid #2d2b28; }
 .site-footer { border-top: 1px solid var(--color-line); }
 .brand { display: inline-flex; align-items: center; gap: .45rem; font-weight: 680; font-size: 1.195rem; letter-spacing: -.038em; }

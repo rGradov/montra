@@ -13,7 +13,14 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     server: {
-      fs: { allow: [fileURLToPath(new URL('../', import.meta.url))] },
+      fs: {
+        allow: [
+          './',
+          '../LICENSE',
+          '../Docs/screenshots/overview.png',
+          '../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png',
+        ].map((path) => fileURLToPath(new URL(path, import.meta.url))),
+      },
     },
   },
 });

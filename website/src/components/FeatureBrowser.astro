@@ -1,10 +1,10 @@
 ---
 import { Image } from 'astro:assets';
 import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
-import overview from '../../../Docs/screenshots/overview.png';
-import transactions from '../../../Docs/screenshots/operations.png';
-import analytics from '../../../Docs/screenshots/analytics.png';
-import backups from '../../../Docs/screenshots/settings.png';
+import overview from '../assets/features/overview.webp';
+import transactions from '../assets/features/transactions.webp';
+import analytics from '../assets/features/analytics.webp';
+import backups from '../assets/features/backups.webp';
 import { repository } from '../data/site';
 
 const features = [
@@ -40,16 +40,23 @@ const features = [
     <p>From the first expense to the end of your pay cycle.</p>
   </header>
   <div class="features-layout">
-    <div class="feature-tabs" role="tablist" aria-label="Montra features" aria-orientation="vertical" hidden>
-      {features.map(({ id, icon: Icon, title, summary }) => (
-        <button type="button" class="feature-tab" role="tab" id={`feature-tab-${id}`} aria-controls={`feature-panel-${id}`} aria-selected="false" tabindex="-1">
-          <Icon size={19} aria-hidden="true" />
-          <span>
-            <span class="feature-title">{title}</span>
-            <span class="feature-summary">{summary}</span>
-          </span>
-        </button>
-      ))}
+    <div class="feature-controls" hidden>
+      <button class="feature-motion-toggle" type="button">Pause feature rotation</button>
+      <div class="feature-tab-scroll">
+        <div class="feature-tabs" role="tablist" aria-label="Montra features" aria-orientation="vertical">
+          <span class="feature-pill" aria-hidden="true"></span>
+          {features.map(({ id, icon: Icon, title, summary }) => (
+            <button type="button" class="feature-tab" role="tab" id={`feature-tab-${id}`} aria-controls={`feature-panel-${id}`} aria-selected="false" tabindex="-1">
+              <span class="feature-rail" aria-hidden="true"><span class="feature-progress"></span></span>
+              <Icon size={19} aria-hidden="true" />
+              <span>
+                <span class="feature-title">{title}</span>
+                <span class="feature-summary">{summary}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
     <div class="feature-panels">
       {features.map(({ id, title, description, image, alt }) => (
@@ -73,22 +80,61 @@ const features = [
 </section>
 
 <script>
-  const browser = document.querySelector('[data-feature-browser]');
-  const tablist = browser?.querySelector<HTMLElement>('[role="tablist"]');
+  const browser = document.querySelector<HTMLElement>('[data-feature-browser]');
+  const controls = browser?.querySelector<HTMLElement>('.feature-controls');
+  const tablist = controls?.querySelector<HTMLElement>('[role="tablist"]');
+  const pill = tablist?.querySelector<HTMLElement>('.feature-pill');
+  const pause = controls?.querySelector<HTMLButtonElement>('.feature-motion-toggle');
   const tabs = Array.from(tablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
   const panels = Array.from(browser?.querySelectorAll<HTMLElement>('[data-feature-panel]') ?? []);
 
-  if (browser && tablist && tabs.length && tabs.length === panels.length) {
-    function activate(index: number, focus = false) {
+  if (browser && controls && tablist && pill && pause && tabs.length && tabs.length === panels.length) {
+    const compact = matchMedia('(max-width: 45rem)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const layout = browser.querySelector('.features-layout');
+    let active = 0;
+    let inView = false;
+    let hovering = false;
+    let pausedByUser = false;
+    let timer: Animation | undefined;
+
+    const positionPill = () => {
+      const button = tabs[active];
+      pill.style.width = `${button.offsetWidth}px`;
+      pill.style.height = `${button.offsetHeight}px`;
+      pill.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
+    };
+
+    const updateTimer = () => {
+      const canRotate = inView && !compact.matches && !reducedMotion.matches
+        && !hovering && !pausedByUser && !document.hidden && !browser.querySelector(':focus-visible');
+      if (canRotate) timer?.play();
+      else timer?.pause();
+    };
+
+    const activate = (index: number, focus = false) => {
+      active = index;
       tabs.forEach((tab, position) => {
         const selected = position === index;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
-        panels[position].hidden = !selected;
+        panels[position].inert = !selected;
+        panels[position].toggleAttribute('data-active', selected);
+        panels[position].setAttribute('aria-hidden', String(!selected));
         panels[position].tabIndex = selected ? 0 : -1;
       });
+      positionPill();
       if (focus) tabs[index].focus();
-    }
+
+      timer?.cancel();
+      const progress = tabs[index].querySelector('.feature-progress');
+      timer = progress?.animate(
+        [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+        { duration: 5500, fill: 'both' },
+      );
+      if (timer) timer.onfinish = () => activate((active + 1) % tabs.length);
+      updateTimer();
+    };
 
     tabs.forEach((tab, index) => {
       panels[index].setAttribute('role', 'tabpanel');
@@ -109,8 +155,46 @@ const features = [
         activate(next, true);
       });
     });
-    activate(0);
+
+    const updateLayout = () => {
+      tablist.setAttribute('aria-orientation', compact.matches ? 'horizontal' : 'vertical');
+      pause.hidden = compact.matches || reducedMotion.matches;
+      positionPill();
+      updateTimer();
+    };
+
     browser.classList.add('features-interactive');
-    tablist.hidden = false;
+    controls.hidden = false;
+    activate(0);
+    updateLayout();
+    requestAnimationFrame(() => pill.setAttribute('data-ready', ''));
+    compact.addEventListener('change', updateLayout);
+    reducedMotion.addEventListener('change', updateLayout);
+    const resize = new ResizeObserver(positionPill);
+    tabs.forEach((tab) => resize.observe(tab));
+
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updateTimer();
+    }, { threshold: .25 }).observe(tablist);
+
+    layout?.addEventListener('pointerenter', (event) => {
+      if ((event as PointerEvent).pointerType !== 'touch') {
+        hovering = true;
+        updateTimer();
+      }
+    });
+    layout?.addEventListener('pointerleave', () => {
+      hovering = false;
+      updateTimer();
+    });
+    browser.addEventListener('focusin', updateTimer);
+    browser.addEventListener('focusout', () => queueMicrotask(updateTimer));
+    document.addEventListener('visibilitychange', updateTimer);
+    pause.addEventListener('click', () => {
+      pausedByUser = !pausedByUser;
+      pause.textContent = pausedByUser ? 'Resume feature rotation' : 'Pause feature rotation';
+      updateTimer();
+    });
   }
 </script>

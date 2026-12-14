@@ -17,10 +17,6 @@ export default defineConfig({
         allow: [
           './',
           '../LICENSE',
-          '../Docs/screenshots/overview.png',
-          '../Docs/screenshots/operations.png',
-          '../Docs/screenshots/analytics.png',
-          '../Docs/screenshots/settings.png',
           '../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png',
         ].map((path) => fileURLToPath(new URL(path, import.meta.url))),
       },

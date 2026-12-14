@@ -1,9 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import { ArrowDownToLine, ChevronDown } from '@lucide/astro';
+import { ArrowDownToLine } from '@lucide/astro';
 import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
 import Site from '../layouts/Site.astro';
 import Showcase from '../components/Showcase.astro';
+import Questions from '../components/Questions.astro';
 import FeatureBrowser from '../components/FeatureBrowser.astro';
 import InstallCommand from '../components/InstallCommand.astro';
 import { downloadUrl, latestRelease, sitePath } from '../data/site';
@@ -21,13 +22,6 @@ const product = {
   license: new URL(sitePath('license.txt'), Astro.site).href,
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 };
-
-const questions = [
-  { question: 'Which Macs can run Montra?', answer: 'The Mac installer requires macOS 15 or later. Download the DMG and drag Montra into Applications, or install the Homebrew cask.' },
-  { question: 'Do I need an account to get started?', answer: 'You can start with a local ledger on your Mac. iCloud sync is optional and requires a build with the iCloud entitlement.' },
-  { question: 'Can I import my existing transactions?', answer: 'Yes. Import transactions from CSV in Settings. You can export CSV again or create a .montra backup with your accounts, categories, transactions and settings.' },
-  { question: 'Can I connect Montra to my own tools?', answer: 'On macOS, enable the Local API in Settings. The MCP bridge gives compatible clients access to supported ledger actions.' },
-];
 ---
 <Site title="Montra — Personal finance for Mac" description={description} page="home">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(product)} />
@@ -46,16 +40,5 @@ const questions = [
   <Showcase />
   <FeatureBrowser />
 
-  <section class="shell faq-section" aria-labelledby="faq-heading">
-    <h2 id="faq-heading">Questions</h2>
-    <div class="faq-list">
-      {questions.map(({ question, answer }) => (
-        <details name="montra-questions">
-          <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
-          <p>{answer}</p>
-        </details>
-      ))}
-    </div>
-  </section>
-
+  <Questions />
 </Site>

@@ -1,0 +1,96 @@
+---
+import { ChevronDown } from '@lucide/astro';
+
+const questions = [
+  { question: 'Which Macs can run Montra?', answer: 'The Mac installer requires macOS 15 or later. Download the DMG and drag Montra into Applications, or install the Homebrew cask.' },
+  { question: 'Do I need an account to get started?', answer: 'You can start with a local ledger on your Mac. iCloud sync is optional and requires a build with the iCloud entitlement.' },
+  { question: 'Can I import my existing transactions?', answer: 'Yes. Import transactions from CSV in Settings. You can export CSV again or create a .montra backup with your accounts, categories, transactions and settings.' },
+  { question: 'Can I connect Montra to my own tools?', answer: 'On macOS, enable the Local API in Settings. The MCP bridge gives compatible clients access to supported ledger actions.' },
+];
+---
+<section class="shell faq-section" aria-labelledby="faq-heading">
+  <h2 id="faq-heading">Questions</h2>
+  <div class="faq-list">
+    {questions.map(({ question, answer }) => (
+      <details name="montra-questions">
+        <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
+        <div class="faq-answer"><p>{answer}</p></div>
+      </details>
+    ))}
+  </div>
+</section>
+
+<style>
+  .faq-section {
+    max-width: 50rem;
+    padding-block: clamp(4.25rem, 9vw, 7.7rem);
+    --faq-easing: cubic-bezier(.33, 1, .68, 1);
+  }
+
+  .faq-section h2 {
+    font-weight: 655;
+    font-size: clamp(2.3rem, 5vw, 4.35rem);
+    letter-spacing: -.06em;
+    line-height: 1.04;
+    text-wrap: balance;
+    text-align: center;
+    margin-bottom: clamp(1.7rem, 4vw, 3rem);
+  }
+
+  details { border-bottom: 1px solid var(--color-line); }
+
+  summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: clamp(1.02rem, 2.25vw, 1.35rem);
+    font-size: clamp(1rem, 2vw, 1.16rem);
+    font-weight: 625;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--color-lilac); }
+  summary :global(svg) { flex: none; color: var(--color-muted); }
+  details[open] summary :global(svg) { rotate: 180deg; }
+
+  .faq-answer p {
+    max-width: 46rem;
+    padding-bottom: 1.3rem;
+    color: var(--color-muted);
+    font-size: clamp(.96rem, 1.75vw, 1.04rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary { transition: color 180ms ease; }
+    summary :global(svg) { transition: rotate 320ms var(--faq-easing); }
+
+    @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+      details::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        overflow: hidden;
+        transition:
+          grid-template-rows 320ms var(--faq-easing),
+          content-visibility 320ms allow-discrete;
+      }
+
+      details[open]::details-content { grid-template-rows: 1fr; }
+
+      .faq-answer {
+        min-height: 0;
+        opacity: 0;
+        translate: 0 -4px;
+        transition: opacity 200ms ease, translate 320ms var(--faq-easing);
+      }
+
+      details[open] .faq-answer {
+        opacity: 1;
+        translate: 0 0;
+        transition-delay: 80ms;
+      }
+    }
+  }
+</style>

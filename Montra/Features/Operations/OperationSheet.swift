@@ -59,6 +59,7 @@ struct OperationSheet: View {
     @State private var receivedEdited = false
     @State private var adjustmentText = ""
     @State private var adjustmentAlert: String?
+    @State private var isSavingAdjustment = false
     @State private var amountText: String
     @State private var accountID: UUID?
     @State private var categoryID: UUID?
@@ -221,7 +222,7 @@ struct OperationSheet: View {
     }
 
     var body: some View {
-        let displayedAdjustment = adjustmentDelta
+        let displayedAccountBalance = selectedAccount?.balance
         VStack(spacing: 0) {
             SheetHeader(
                 title: isEditing ? String(localized: "common.transaction") : String(localized: "transaction.new"),
@@ -310,7 +311,7 @@ struct OperationSheet: View {
                             isConfirmingDelete = true
                         }
                     }
-                    SheetActionButton(title: footerTitle) { save(displayedAdjustment: displayedAdjustment) }
+                    SheetActionButton(title: footerTitle) { save(displayedAccountBalance: displayedAccountBalance) }
                         .disabled(saveDisabled)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -323,7 +324,7 @@ struct OperationSheet: View {
                 Spacer(minLength: AppStyle.Spacing.small)
                 Button(String(localized: "common.cancel")) { dismiss() }
                     .buttonStyle(.montra(.quiet))
-                Button(footerTitle) { save(displayedAdjustment: displayedAdjustment) }
+                Button(footerTitle) { save(displayedAccountBalance: displayedAccountBalance) }
                     .buttonStyle(.montra(.primary))
                     .disabled(saveDisabled)
                     .keyboardShortcut(.defaultAction)
@@ -334,7 +335,7 @@ struct OperationSheet: View {
         .background(AppColors.surfaceBase)
         .onAppear(perform: prepare)
         .onChange(of: selectedAccount?.balance) { oldBalance, newBalance in
-            guard isAdjustment, actualBalance != nil, oldBalance != nil, newBalance != nil else { return }
+            guard isAdjustment, !isSavingAdjustment, actualBalance != nil, oldBalance != nil, newBalance != nil else { return }
             adjustmentAlert = String(localized: "transaction.adjustment_balance_changed")
         }
         .onChange(of: kind) { _, _ in
@@ -1089,19 +1090,26 @@ struct OperationSheet: View {
         }
     }
 
-    private func save(displayedAdjustment: Decimal?) {
+    private func save(displayedAccountBalance: Decimal?) {
         if isAdjustment {
-            guard let account = selectedAccount, let actualBalance,
-                  let displayedAdjustment, displayedAdjustment != 0 else { return }
+            guard !isSavingAdjustment, let account = selectedAccount, let actualBalance,
+                  let adjustmentDelta, adjustmentDelta != 0 else { return }
+            guard account.balance == displayedAccountBalance else {
+                adjustmentAlert = String(localized: "transaction.adjustment_balance_changed")
+                return
+            }
+            isSavingAdjustment = true
             do {
                 try OperationRepository(context: context).saveAdjustment(
                     account: account, actualBalance: actualBalance, note: note,
-                    editing: editingOperation, expectedDelta: displayedAdjustment
+                    editing: editingOperation, expectedDelta: adjustmentDelta
                 )
                 dismiss()
             } catch OperationRepository.AdjustmentError.balanceChanged {
+                isSavingAdjustment = false
                 adjustmentAlert = String(localized: "transaction.adjustment_balance_changed")
             } catch {
+                isSavingAdjustment = false
                 adjustmentAlert = String(localized: "transaction.adjustment_save_error")
             }
             return

@@ -20,6 +20,23 @@ struct MontraButtonStyle: ButtonStyle {
         case small
         case regular
         case large
+
+        var height: CGFloat {
+            #if os(iOS)
+            // Touch-first sizes. The macOS metrics stay exactly as they were.
+            switch self {
+            case .small: 32
+            case .regular: 44
+            case .large: 50
+            }
+            #else
+            switch self {
+            case .small: 24
+            case .regular: 30
+            case .large: 38
+            }
+            #endif
+        }
     }
 
     enum Width {
@@ -54,7 +71,7 @@ struct MontraButtonStyle: ButtonStyle {
                 .tint(foreground)
                 .lineLimit(1)
                 .padding(.horizontal, isSquare ? 0 : horizontalPadding)
-                .frame(height: height)
+                .frame(height: size.height)
                 .background(background, in: Capsule(style: .continuous))
                 .overlay {
                     if let border {
@@ -79,30 +96,13 @@ struct MontraButtonStyle: ButtonStyle {
             case .fixed(let value):
                 configuration.label.frame(width: max(0, value - horizontalPadding * 2))
             case .square:
-                configuration.label.frame(width: height)
+                configuration.label.frame(width: size.height)
             }
         }
 
         private var isSquare: Bool {
             if case .square = width { return true }
             return false
-        }
-
-        private var height: CGFloat {
-            #if os(iOS)
-            // Touch-first sizes. The macOS metrics stay exactly as they were.
-            switch size {
-            case .small: 32
-            case .regular: 44
-            case .large: 50
-            }
-            #else
-            switch size {
-            case .small: 24
-            case .regular: 30
-            case .large: 38
-            }
-            #endif
         }
 
         private var horizontalPadding: CGFloat {

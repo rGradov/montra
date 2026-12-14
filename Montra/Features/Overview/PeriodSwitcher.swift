@@ -21,6 +21,7 @@ struct PeriodSwitcher: View {
     @State private var editingBounds = false
 
     private var now: Date { .now }
+    private let controlHeight = MontraButtonStyle.Size.regular.height
 
     private var browsable: [Period] {
         let operations = operations
@@ -89,11 +90,12 @@ struct PeriodSwitcher: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, AppStyle.Spacing.xSmall)
+                    .frame(height: controlHeight)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointingHandOnHover()
-            .padding(.horizontal, AppStyle.Spacing.xSmall)
-            .frame(height: 22)
             .accessibilityLabel(String(localized: "period.open_period_menu"))
             .accessibilityValue(shown?.title ?? String(localized: "common.not_set"))
 
@@ -407,7 +409,7 @@ struct PeriodSwitcher: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 9, weight: .semibold))
-                .frame(width: 22, height: 22)
+                .frame(width: 22, height: controlHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

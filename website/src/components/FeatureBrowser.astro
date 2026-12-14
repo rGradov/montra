@@ -1,0 +1,116 @@
+---
+import { Image } from 'astro:assets';
+import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
+import overview from '../../../Docs/screenshots/overview.png';
+import transactions from '../../../Docs/screenshots/operations.png';
+import analytics from '../../../Docs/screenshots/analytics.png';
+import backups from '../../../Docs/screenshots/settings.png';
+import { repository } from '../data/site';
+
+const features = [
+  {
+    id: 'payday', icon: CalendarDays, title: 'Payday overview',
+    summary: 'See what’s left until your next payday.',
+    description: 'Set your own pay cycle and see your balance, spending and upcoming payments together, even when your accounts use different currencies.',
+    image: overview, alt: 'The Montra overview with a balance breakdown, account list and current pay period',
+  },
+  {
+    id: 'transactions', icon: ReceiptText, title: 'Transactions',
+    summary: 'Track everyday spending and income.',
+    description: 'Record expenses, income, transfers and balance adjustments. Search your history by account or category, and schedule recurring payments.',
+    image: transactions, alt: 'The Montra transaction history with account and category filters',
+  },
+  {
+    id: 'analytics', icon: ChartNoAxesColumn, title: 'Analytics',
+    summary: 'Explore your spending patterns.',
+    description: 'Break spending down by category, look for busy days on a calendar heatmap, and revisit your results in a period or year recap.',
+    image: analytics, alt: 'Montra analytics showing category spending and changes over time',
+  },
+  {
+    id: 'backups', icon: DatabaseBackup, title: 'Backups and sync',
+    summary: 'Take your ledger with you.',
+    description: 'Import or export CSV, restore a .montra backup, or enable iCloud sync on a compatible signed build.',
+    image: backups, alt: 'Montra settings with backup and integration options',
+  },
+];
+---
+<section class="shell features" aria-labelledby="features-heading" data-feature-browser>
+  <header class="features-heading">
+    <h2 id="features-heading">See where your money goes.</h2>
+    <p>From the first expense to the end of your pay cycle.</p>
+  </header>
+  <div class="features-layout">
+    <div class="feature-tabs" role="tablist" aria-label="Montra features" aria-orientation="vertical" hidden>
+      {features.map(({ id, icon: Icon, title, summary }) => (
+        <button type="button" class="feature-tab" role="tab" id={`feature-tab-${id}`} aria-controls={`feature-panel-${id}`} aria-selected="false" tabindex="-1">
+          <Icon size={19} aria-hidden="true" />
+          <span>
+            <span class="feature-title">{title}</span>
+            <span class="feature-summary">{summary}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+    <div class="feature-panels">
+      {features.map(({ id, title, description, image, alt }) => (
+        <div class="feature-panel" id={`feature-panel-${id}`} data-feature-panel>
+          <h3>{title}</h3>
+          <figure>
+            <div class="feature-preview" data-accent={id}>
+              <Image src={image} alt={alt} width={1120} format="webp" quality={84} />
+            </div>
+            <figcaption>
+              {description}
+              {id === 'backups' && (
+                <a class="text-link" href={`${repository}/tree/main/mcp`}>Local API and MCP <ArrowUpRight size={15} aria-hidden="true" /></a>
+              )}
+            </figcaption>
+          </figure>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  const browser = document.querySelector('[data-feature-browser]');
+  const tablist = browser?.querySelector<HTMLElement>('[role="tablist"]');
+  const tabs = Array.from(tablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+  const panels = Array.from(browser?.querySelectorAll<HTMLElement>('[data-feature-panel]') ?? []);
+
+  if (browser && tablist && tabs.length && tabs.length === panels.length) {
+    function activate(index: number, focus = false) {
+      tabs.forEach((tab, position) => {
+        const selected = position === index;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panels[position].hidden = !selected;
+        panels[position].tabIndex = selected ? 0 : -1;
+      });
+      if (focus) tabs[index].focus();
+    }
+
+    tabs.forEach((tab, index) => {
+      panels[index].setAttribute('role', 'tabpanel');
+      panels[index].setAttribute('aria-labelledby', tab.id);
+      tab.addEventListener('click', () => activate(index));
+      tab.addEventListener('keydown', (event) => {
+        let next: number;
+        switch (event.key) {
+          case 'ArrowDown':
+          case 'ArrowRight': next = (index + 1) % tabs.length; break;
+          case 'ArrowUp':
+          case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+          case 'Home': next = 0; break;
+          case 'End': next = tabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        activate(next, true);
+      });
+    });
+    activate(0);
+    browser.classList.add('features-interactive');
+    tablist.hidden = false;
+  }
+</script>

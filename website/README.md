@@ -36,5 +36,5 @@ before building to generate matching canonical URLs and a sitemap.
 
 Update `src/data/site.ts` after publishing a Mac release. Its first entry
 provides the home page version, the DMG link, and the latest changelog entry.
-Add chapter start times and update the video description in
+Update the video description in
 `src/components/Showcase.astro` when replacing the demo.

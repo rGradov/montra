@@ -1,9 +1,12 @@
 ---
-import { ArrowDown, ArrowDownToLine, ArrowUpRight, CalendarFold, ChartNoAxesCombined, ChevronDown, DatabaseBackup, Plug, Wallet } from '@lucide/astro';
+import { Image } from 'astro:assets';
+import { ArrowDownToLine, ChevronDown } from '@lucide/astro';
+import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
 import Site from '../layouts/Site.astro';
 import Showcase from '../components/Showcase.astro';
+import FeatureBrowser from '../components/FeatureBrowser.astro';
 import InstallCommand from '../components/InstallCommand.astro';
-import { downloadUrl, latestRelease, repository, sitePath } from '../data/site';
+import { downloadUrl, latestRelease, sitePath } from '../data/site';
 
 const description = 'Montra is a personal finance tracker for Mac. Track spending and balances across currencies, plan bills, and see what’s left until payday.';
 const product = {
@@ -19,13 +22,6 @@ const product = {
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 };
 
-const features = [
-  { icon: CalendarFold, color: 'green', title: 'A month that starts on payday', text: 'Set your own pay cycle. See what you’ve spent, what’s due, and what’s left before the next payday.' },
-  { icon: Wallet, color: 'blue', title: 'Every account in view', text: 'Keep cash, cards, savings and crypto together. Track transfers, reconcile balances, and see totals across currencies.' },
-  { icon: ChartNoAxesCombined, color: 'gold', title: 'Spending you can make sense of', text: 'Break down spending by category, spot patterns on a calendar heatmap, and revisit a period or year in a shareable recap.' },
-  { icon: DatabaseBackup, color: 'pink', title: 'A ledger you can take with you', text: 'Import or export CSV, restore a Montra backup, or enable iCloud sync on a compatible signed build.' },
-];
-
 const questions = [
   { question: 'Which Macs can run Montra?', answer: 'The Mac installer requires macOS 15 or later. Download the DMG and drag Montra into Applications, or install the Homebrew cask.' },
   { question: 'Do I need an account to get started?', answer: 'You can start with a local ledger on your Mac. iCloud sync is optional and requires a build with the iCloud entitlement.' },
@@ -36,48 +32,25 @@ const questions = [
 <Site title="Montra — Personal finance for Mac" description={description} page="home">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(product)} />
   <section class="shell hero" aria-labelledby="hero-title">
-    <div class="platform"><span></span> Personal finance for Mac</div>
-    <div class="hero-grid">
-      <h1 id="hero-title">Money in<br /> <span>perspective.</span></h1>
-      <div class="hero-details">
-        <p>See where your money goes, what’s coming up, and what you have left until payday.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={19} aria-hidden="true" /> Download for Mac</a>
-          <a class="hero-showcase" href="#showcase">See it in action <ArrowDown size={16} aria-hidden="true" /></a>
-        </div>
-        <p class="version-line">macOS 15+ <span aria-hidden="true">/</span> <a href={sitePath(`changelog/#v${latestRelease.version}`)}>v{latestRelease.version}</a> <span aria-hidden="true">/</span> Free &amp; open source</p>
-      </div>
+    <Image class="hero-icon" src={appIcon} width={256} height={256} format="webp" alt="Montra" loading="eager" />
+    <h1 id="hero-title">Money in <span>perspective.</span></h1>
+    <p class="hero-description">Personal finance for Mac. See where your money goes, what’s coming up, and what you have left until payday.</p>
+    <div class="hero-install">
+      <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={20} aria-hidden="true" /> Download for Mac</a>
+      <div class="install-divider">or</div>
+      <InstallCommand />
     </div>
+    <p class="version-line">Free &amp; open source <span aria-hidden="true">·</span> <a href={sitePath(`changelog/#v${latestRelease.version}`)}>v{latestRelease.version}</a> <span aria-hidden="true">·</span> macOS 15+</p>
   </section>
 
   <Showcase />
-
-  <section class="shell feature-section" aria-labelledby="features-heading">
-    <div class="section-heading">
-      <h2 id="features-heading">Make room for<br /> what matters.</h2>
-      <p>Keep everyday spending, upcoming payments, and long-term savings in the same ledger.</p>
-    </div>
-    <div class="feature-grid grid gap-4 sm:grid-cols-2">
-      {features.map(({ icon: Icon, color, title, text }) => (
-        <article class="feature-card" data-color={color}>
-          <div class="feature-icon"><Icon size={22} stroke-width={1.75} aria-hidden="true" /></div>
-          <h3>{title}</h3>
-          <p>{text}</p>
-        </article>
-      ))}
-    </div>
-    <a class="integration-link" href={`${repository}/tree/main/mcp`}>
-      <Plug size={18} aria-hidden="true" />
-      <span>Connect your tools with the Local API and MCP</span>
-      <ArrowUpRight size={17} aria-hidden="true" class="ml-auto shrink-0" />
-    </a>
-  </section>
+  <FeatureBrowser />
 
   <section class="shell faq-section" aria-labelledby="faq-heading">
     <h2 id="faq-heading">Questions</h2>
     <div class="faq-list">
       {questions.map(({ question, answer }) => (
-        <details>
+        <details name="montra-questions">
           <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
           <p>{answer}</p>
         </details>
@@ -85,16 +58,4 @@ const questions = [
     </div>
   </section>
 
-  <section class="shell download-section" aria-labelledby="download-heading">
-    <div class="download-panel">
-      <div>
-        <h2 id="download-heading">Get Montra for Mac.</h2>
-        <p>Free and open source. Requires macOS 15 or later.</p>
-      </div>
-      <div class="download-actions">
-        <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={19} aria-hidden="true" /> Download for Mac</a>
-        <InstallCommand />
-      </div>
-    </div>
-  </section>
 </Site>

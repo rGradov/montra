@@ -29,9 +29,18 @@ struct OperationSheet: View {
             }
         }
 
+        var icon: String {
+            switch self {
+            case .expense: "arrow.up.right"
+            case .income: "arrow.down.left"
+            case .transfer: "arrow.left.arrow.right"
+            case .adjustment: "slider.horizontal.3"
+            }
+        }
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
@@ -44,6 +53,7 @@ struct OperationSheet: View {
 
     @State private var kind: OperationKind
     @State private var isTransfer: Bool
+    @State private var tabSlideEdge: Edge = .trailing
     @State private var fromAccountID: UUID?
     @State private var toAccountID: UUID?
     @State private var sentText: String
@@ -222,80 +232,20 @@ struct OperationSheet: View {
                 onClose: { dismiss() }
             )
 
-            VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
-                if visibleTabs.count > 1 {
-                    kindRow
-                }
-                if isAdjustment {
-                    adjustmentFields
-                } else if !isTransfer {
-                    amountField
-                }
-            }
-            .padding(.horizontal, AppStyle.Spacing.large)
-            .padding(.bottom, AppStyle.Spacing.small)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
-                        if isTransfer {
-                            transferFields
-                            dateField
-                        } else if isAdjustment {
-                            noteField
-                        } else {
-                            #if os(iOS)
-                            // Two half-width values on a phone leave neither
-                            // readable (the account name is the first to go), so
-                            // each field takes its own row.
-                            VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
-                                accountField
-                                dateField
-                            }
-                            #else
-                            HStack(alignment: .top, spacing: AppStyle.Spacing.small) {
-                                accountField
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                dateField
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            #endif
-
-                            categoryField
-
-                            if !isEditing && sourcePlan == nil {
-                                repeatSection
-                                    .id("repeat-section")
-                            }
-
-                            detailsDivider
-                            placeField
-                            noteField
-                        }
-                    }
+            if visibleTabs.count > 1 {
+                kindRow
                     .padding(.horizontal, AppStyle.Spacing.large)
-                    .padding(.bottom, AppStyle.Spacing.medium)
-                    .onChange(of: repeats) { _, isOn in
-                        guard isOn else { return }
-                        withAnimation(AppMotion.row) {
-                            proxy.scrollTo("repeat-section", anchor: .top)
-                        }
-                    }
-                    .onAppear {
-                        guard repeats else { return }
-                        DispatchQueue.main.async {
-                            proxy.scrollTo("repeat-section", anchor: .top)
-                        }
-                    }
-                }
-                #if os(macOS)
-                .frame(height: isAdjustment ? 100 : (isTransfer ? 494 : 413))
-                #else
-                .frame(maxHeight: .infinity)
-                #endif
-                .sheetKeyboardScrolling()
+                    .padding(.bottom, AppStyle.Spacing.small)
             }
+
+            ZStack {
+                formPage
+                    .id(selectedTab)
+                    .transition(reduceMotion ? .identity : .push(from: tabSlideEdge))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .animation(reduceMotion ? nil : AppMotion.row, value: selectedTab)
 
             SheetFooter {
                 #if os(iOS)
@@ -325,7 +275,7 @@ struct OperationSheet: View {
                 #endif
             }
         }
-        .sheetContentFrame(width: 470)
+        .sheetContentFrame(width: 470, height: 674)
         .background(AppColors.surfaceBase)
         .onAppear(perform: prepare)
         .onChange(of: selectedAccount?.balance) { oldBalance, newBalance in
@@ -405,6 +355,58 @@ struct OperationSheet: View {
 
     // MARK: - Fields
 
+    private var formPage: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
+                    switch selectedTab {
+                    case .adjustment:
+                        adjustmentFields
+                        noteField
+                    case .transfer:
+                        transferFields
+                        dateField
+                    case .expense, .income:
+                        amountField
+                        #if os(iOS)
+                        accountField
+                        dateField
+                        #else
+                        HStack(alignment: .top, spacing: AppStyle.Spacing.small) {
+                            accountField.frame(maxWidth: .infinity, alignment: .leading)
+                            dateField.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        #endif
+                        categoryField
+
+                        if !isEditing && sourcePlan == nil {
+                            repeatSection.id("repeat-section")
+                        }
+
+                        detailsDivider
+                        placeField
+                        noteField
+                    }
+                }
+                .padding(.horizontal, AppStyle.Spacing.large)
+                .padding(.bottom, AppStyle.Spacing.medium)
+                .onChange(of: repeats) { _, isOn in
+                    guard isOn else { return }
+                    withAnimation(AppMotion.row) {
+                        proxy.scrollTo("repeat-section", anchor: .top)
+                    }
+                }
+                .onAppear {
+                    guard repeats, !isEditing, !isTransfer, !isAdjustment else { return }
+                    DispatchQueue.main.async {
+                        proxy.scrollTo("repeat-section", anchor: .top)
+                    }
+                }
+            }
+            .sheetKeyboardScrolling()
+        }
+    }
+
     private var kindRow: some View {
         HStack(spacing: 0) {
             ForEach(visibleTabs) { tab in
@@ -414,21 +416,25 @@ struct OperationSheet: View {
                 Button {
                     selectTab(tab)
                 } label: {
-                    Text(tab.title)
-                        .font(.system(size: AppPlatform.isMac ? 13 : 12, weight: .semibold))
-                        .foregroundStyle(tab == selectedTab ? AppColors.textPrimary : AppColors.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, AppStyle.Spacing.xxSmallPlus)
-                        .frame(minHeight: AppPlatform.isMac ? 36 : 44)
-                        .overlay(alignment: .bottom) {
-                            if tab == selectedTab {
-                                Capsule()
-                                    .fill(AppColors.textPrimary)
-                                    .frame(height: 2)
-                            }
+                    HStack(spacing: AppStyle.Spacing.xxSmallPlus) {
+                        Image(systemName: tab.icon)
+                            .accessibilityHidden(true)
+                        Text(tab.title)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .font(.system(size: AppPlatform.isMac ? 13 : 12, weight: .semibold))
+                    .foregroundStyle(tab == selectedTab ? AppColors.textPrimary : AppColors.textSecondary)
+                    .padding(.horizontal, AppStyle.Spacing.xxSmallPlus)
+                    .frame(minHeight: AppPlatform.isMac ? 36 : 44)
+                    .overlay(alignment: .bottom) {
+                        if tab == selectedTab {
+                            Capsule()
+                                .fill(AppColors.textPrimary)
+                                .frame(height: 2)
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(tab == selectedTab ? .isSelected : [])
@@ -443,20 +449,19 @@ struct OperationSheet: View {
     }
 
     private func selectTab(_ tab: FormTab) {
-        guard tab != selectedTab else { return }
-        var change = Transaction(animation: nil)
-        change.disablesAnimations = true
-        withTransaction(change) {
-            isTransfer = tab == .transfer
-            switch tab {
-            case .expense: kind = .expense
-            case .income: kind = .income
-            case .adjustment: kind = .adjustment
-            case .transfer: prepareTransferAccounts()
-            }
-            if !isTransfer, !availableCategories.contains(where: { $0.id == categoryID }) {
-                categoryID = availableCategories.first?.id
-            }
+        guard tab != selectedTab,
+              let previousIndex = visibleTabs.firstIndex(of: selectedTab),
+              let nextIndex = visibleTabs.firstIndex(of: tab) else { return }
+        tabSlideEdge = nextIndex > previousIndex ? .trailing : .leading
+        isTransfer = tab == .transfer
+        switch tab {
+        case .expense: kind = .expense
+        case .income: kind = .income
+        case .adjustment: kind = .adjustment
+        case .transfer: prepareTransferAccounts()
+        }
+        if !isTransfer, !availableCategories.contains(where: { $0.id == categoryID }) {
+            categoryID = availableCategories.first?.id
         }
     }
 

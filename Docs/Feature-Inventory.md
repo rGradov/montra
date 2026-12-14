@@ -154,7 +154,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 | ID | Feature | Key checks | Type |
 |---|---|---|---|
-| FRM-01 | Tabs | Expense, Income, Transfer, and Adjustment appear on one line with an underline for the selected tab. Switching the form is immediate. Ordinary operations offer expense and income when editing. Switching clears incompatible values. New Transaction follows the active kind filter | ui |
+| FRM-01 | Tabs | Expense, Income, Transfer, and Adjustment appear on one line with icons and an underline for the selected tab. The form slides horizontally while the sheet keeps its height. Reduce Motion switches the form immediately. Ordinary operations offer expense and income when editing. Switching clears incompatible values. New Transaction follows the active kind filter | ui |
 | FRM-02 | Amount, account, category | Amount >0, parse `12,50`, spaces, and NBSP. Select the account and use its currency. Category matches kind | unit/ui |
 | FRM-03 | Quick categories | Five most frequent plus current selection. More opens hierarchy search. Parent subtitle and selection checkmark | ui/unit |
 | FRM-04 | Date and time | Defaults to now. After a transaction is saved today for another day, the next new transaction opens on that date and time. A same-day save, a new calendar day, editing, and recording a plan stay on now or the edited row. Arbitrary date and time, calendar and bounds, and a future date | ui/unit |

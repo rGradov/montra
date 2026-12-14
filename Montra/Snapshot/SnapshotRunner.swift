@@ -1044,7 +1044,7 @@ enum SnapshotRunner {
                 OperationSheet(mode: .create(source), initialTab: .adjustment, initialAmount: "306")
                     .environmentObject(settings).environmentObject(rates).environmentObject(SyncService.shared)
                     .modelContainer(container),
-                size: CGSize(width: 470, height: 550),
+                size: CGSize(width: 470, height: 674),
                 colorScheme: scheme,
                 name: "10e-new-adjustment-\(scheme == .dark ? "dark" : "light")",
                 in: directory
@@ -1063,7 +1063,7 @@ enum SnapshotRunner {
             OperationSheet(mode: .edit(operation))
                 .environmentObject(settings).environmentObject(rates).environmentObject(SyncService.shared)
                 .modelContainer(container),
-            size: CGSize(width: 470, height: 460),
+            size: CGSize(width: 470, height: 674),
             colorScheme: .dark,
             name: "10f-edit-adjustment-dark",
             in: directory

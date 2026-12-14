@@ -29,14 +29,6 @@ struct OperationSheet: View {
             }
         }
 
-        var icon: String {
-            switch self {
-            case .expense: "arrow.up.right"
-            case .income: "arrow.down.left"
-            case .transfer: "arrow.left.arrow.right"
-            case .adjustment: "slider.horizontal.3"
-            }
-        }
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -231,7 +223,9 @@ struct OperationSheet: View {
             )
 
             VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
-                kindRow
+                if visibleTabs.count > 1 {
+                    kindRow
+                }
                 if isAdjustment {
                     adjustmentFields
                 } else if !isTransfer {
@@ -412,35 +406,57 @@ struct OperationSheet: View {
     // MARK: - Fields
 
     private var kindRow: some View {
-        ChipGroup(
-            options: visibleTabs,
-            selection: selectedTab,
-            label: { $0.title },
-            icon: { $0.icon },
-            onSelect: selectTab,
-            wraps: true
-        )
+        HStack(spacing: 0) {
+            ForEach(visibleTabs) { tab in
+                if tab != visibleTabs.first {
+                    Spacer(minLength: AppStyle.Spacing.xxSmallPlus)
+                }
+                Button {
+                    selectTab(tab)
+                } label: {
+                    Text(tab.title)
+                        .font(.system(size: AppPlatform.isMac ? 13 : 12, weight: .semibold))
+                        .foregroundStyle(tab == selectedTab ? AppColors.textPrimary : AppColors.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, AppStyle.Spacing.xxSmallPlus)
+                        .frame(minHeight: AppPlatform.isMac ? 36 : 44)
+                        .overlay(alignment: .bottom) {
+                            if tab == selectedTab {
+                                Capsule()
+                                    .fill(AppColors.textPrimary)
+                                    .frame(height: 2)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == selectedTab ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(alignment: .bottom) {
+            Rectangle()
+                .fill(AppColors.borderSubtle)
+                .frame(height: 1)
+        }
     }
 
     private func selectTab(_ tab: FormTab) {
-        withAnimation(AppMotion.row) {
+        guard tab != selectedTab else { return }
+        var change = Transaction(animation: nil)
+        change.disablesAnimations = true
+        withTransaction(change) {
+            isTransfer = tab == .transfer
             switch tab {
-            case .expense:
-                isTransfer = false
-                kind = .expense
-            case .income:
-                isTransfer = false
-                kind = .income
-            case .adjustment:
-                isTransfer = false
-                kind = .adjustment
-            case .transfer:
-                isTransfer = true
-                prepareTransferAccounts()
+            case .expense: kind = .expense
+            case .income: kind = .income
+            case .adjustment: kind = .adjustment
+            case .transfer: prepareTransferAccounts()
             }
-        }
-        if !isTransfer, !availableCategories.contains(where: { $0.id == categoryID }) {
-            categoryID = availableCategories.first?.id
+            if !isTransfer, !availableCategories.contains(where: { $0.id == categoryID }) {
+                categoryID = availableCategories.first?.id
+            }
         }
     }
 

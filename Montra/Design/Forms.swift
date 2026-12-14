@@ -590,11 +590,9 @@ struct ChipGroup<Value: Hashable>: View {
     let onSelect: (Value) -> Void
     /// Background for unselected options; the selected chip stays raised.
     var chipBackground: Color? = nil
-    var wraps = false
 
     var body: some View {
-        let layout = wraps ? AnyLayout(FlowLayout()) : AnyLayout(HStackLayout(spacing: AppStyle.Spacing.xSmall))
-        layout {
+        HStack(spacing: AppStyle.Spacing.xSmall) {
             ForEach(options, id: \.self) { option in
                 Button {
                     onSelect(option)

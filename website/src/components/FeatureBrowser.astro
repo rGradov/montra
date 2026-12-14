@@ -5,7 +5,7 @@ import overview from '../assets/features/overview.webp';
 import transactions from '../assets/features/transactions.webp';
 import analytics from '../assets/features/analytics.webp';
 import backups from '../assets/features/backups.webp';
-import { repository } from '../data/site';
+import { sitePath } from '../data/site';
 
 const features = [
   {
@@ -69,7 +69,7 @@ const features = [
             <figcaption>
               {description}
               {id === 'backups' && (
-                <a class="text-link" href={`${repository}/tree/main/mcp`}>Local API and MCP <ArrowUpRight size={15} aria-hidden="true" /></a>
+                <a class="text-link" href={sitePath('integrations/')}>Local API and MCP <ArrowUpRight size={15} aria-hidden="true" /></a>
               )}
             </figcaption>
           </figure>

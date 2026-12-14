@@ -1,0 +1,108 @@
+---
+import Site from '../layouts/Site.astro';
+import { Content, frontmatter } from '../content/integrations.md';
+
+const { title, description } = frontmatter;
+---
+<Site title={`${title} — Montra`} description={description} page="integrations">
+  <article class="shell guide" aria-labelledby="guide-title">
+    <header class="guide-header">
+      <h1 id="guide-title">{title}</h1>
+      <p>{description}</p>
+    </header>
+    <div class="guide-copy">
+      <Content />
+    </div>
+  </article>
+</Site>
+
+<style>
+  .guide {
+    max-width: 48rem;
+    padding-block: clamp(3.4rem, 7vw, 5.15rem) clamp(4rem, 8vw, 6.5rem);
+  }
+
+  .guide-header {
+    padding-bottom: clamp(1.65rem, 4vw, 2.6rem);
+  }
+
+  h1 {
+    font-size: clamp(2.35rem, 6vw, 4rem);
+    font-weight: 680;
+    letter-spacing: -.06em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+
+  .guide-header p {
+    max-width: 34rem;
+    margin-top: .85rem;
+    color: var(--color-muted);
+    font-size: clamp(1.05rem, 2vw, 1.2rem);
+  }
+
+  .guide-copy {
+    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+    line-height: 1.66;
+  }
+
+  .guide-copy :global(h2) {
+    margin-top: 2.2rem;
+    color: var(--color-ink);
+    font-size: clamp(1.3rem, 3vw, 1.65rem);
+    font-weight: 650;
+    letter-spacing: -.035em;
+    line-height: 1.2;
+    scroll-margin-top: .75rem;
+  }
+
+  .guide-copy :global(p),
+  .guide-copy :global(pre),
+  .guide-copy :global(blockquote) {
+    margin-top: .85rem;
+  }
+
+  .guide-copy :global(strong) {
+    color: var(--color-ink);
+    font-weight: 650;
+  }
+
+  .guide-copy :global(code) {
+    font-family: var(--font-mono);
+    font-size: .87em;
+  }
+
+  .guide-copy :global(:not(pre) > code) {
+    overflow-wrap: anywhere;
+    border-radius: .3rem;
+    background: var(--color-raised);
+    padding: .14em .35em;
+    color: var(--color-ink);
+  }
+
+  .guide-copy :global(pre) {
+    overflow-x: auto;
+    border: 1px solid #50435c;
+    border-radius: .78rem;
+    padding: clamp(.8rem, 3vw, 1.2rem);
+    background-color: #201b26 !important;
+    font-size: .95rem;
+  }
+
+  .guide-copy :global(blockquote) {
+    border-inline-start: 3px solid #c9b5ff;
+    border-radius: .35rem;
+    background: var(--color-card);
+    padding: .85rem 1rem;
+    color: var(--color-ink);
+  }
+
+  .guide-copy :global(blockquote p) { margin-top: 0; }
+
+  .guide-copy :global(a) {
+    color: var(--color-lilac);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+</style>

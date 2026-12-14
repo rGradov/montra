@@ -9,12 +9,13 @@ import { downloadUrl, repository, sitePath } from '../data/site';
 interface Props {
   title: string;
   description: string;
-  page: 'home' | 'changelog';
+  page: 'home' | 'changelog' | 'integrations';
 }
 
 const { title, description, page } = Astro.props;
 const home = sitePath();
 const changelog = sitePath('changelog/');
+const integrations = sitePath('integrations/');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialImage = await getImage({ src: overview, width: 1200, format: 'jpeg', quality: 83 });
 const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
@@ -69,6 +70,7 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
         </a>
         <nav class="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
           <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
+          <a class="nav-link" href={integrations} aria-current={page === 'integrations' ? 'page' : undefined}>Local API and MCP</a>
           <a class="nav-link inline-flex items-center gap-1.5" href={repository}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg> GitHub</a>
           <a class="nav-link" href={sitePath('license.txt')}>MIT License</a>
         </nav>

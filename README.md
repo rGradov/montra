@@ -9,6 +9,9 @@ bottom sheet.
 Built with SwiftUI and SwiftData. macOS updates use Sparkle. The interface
 uses Onest typography, SF Rounded numerals, warm graphite tones, and raised cards.
 
+The [Montra website](website/README.md) includes a Mac showcase and changelog.
+Montra is distributed under the [MIT License](LICENSE).
+
 ![Overview](Docs/screenshots/overview.png)
 
 | Transactions | Settings |

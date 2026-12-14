@@ -1,0 +1,109 @@
+---
+import { ChartNoAxesColumn, CalendarDays, Layers, Play, ReceiptText, Sparkles } from '@lucide/astro';
+import { sitePath } from '../data/site';
+
+const chapters = [
+  { label: 'Overview', time: 0, icon: Layers, description: 'Browse accounts in multiple currencies and switch between pay periods.' },
+  { label: 'Transactions', time: 5.6, icon: ReceiptText, description: 'Preview a transfer between currencies, then record a food expense.' },
+  { label: 'Recurring', time: 12.3, icon: CalendarDays, description: 'Choose how often an expense repeats and when it ends.' },
+  { label: 'Analytics', time: 17.7, icon: ChartNoAxesColumn, description: 'Switch spending breakdowns and explore the pace chart and calendar heatmap.' },
+  { label: 'Recap', time: 26.7, icon: Sparkles, description: 'Revisit your income and largest expense in an animated period recap.' },
+];
+const mp4 = sitePath('media/showcase.mp4');
+---
+<section id="showcase" class="shell showcase" aria-labelledby="showcase-heading">
+  <h2 class="sr-only" id="showcase-heading">See Montra in action</h2>
+  <figure data-showcase>
+    <div class="showcase-frame">
+      <div class="showcase-top">
+        <span><span class="record-dot"></span> Montra in motion</span>
+        <span>macOS</span>
+      </div>
+      <div class="video-wrap">
+        <video
+          id="montra-demo"
+          controls muted playsinline preload="none" width="1280" height="860"
+          poster={sitePath('media/showcase.webp')}
+          aria-label="Silent demonstration of Montra for Mac"
+          aria-describedby="chapter-descriptions"
+        >
+          <source src={sitePath('media/showcase.webm')} type={'video/webm; codecs="vp9"'} />
+          <source src={mp4} type="video/mp4" />
+          <a href={mp4}>Watch the Montra demo as an MP4</a>
+        </video>
+        <button type="button" class="play-overlay" aria-controls="montra-demo" hidden>
+          <Play size={18} fill="currentColor" aria-hidden="true" /> <span>Play demo</span>
+        </button>
+      </div>
+    </div>
+    <figcaption class="showcase-caption">
+      <nav aria-label="Demo chapters">
+        <ul class="chapter-grid" role="list">
+          {chapters.map(({ label, time, icon: Icon, description }) => (
+            <li><a class="chapter" href={`${mp4}#t=${time}`} data-time={time} data-description={description} aria-controls="montra-demo"><Icon size={18} aria-hidden="true" /> {label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <p data-chapter-summary>{chapters[0].description}</p>
+      <ol id="chapter-descriptions" class="sr-only" aria-label="Video description">
+        {chapters.map(({ label, description }) => <li>{label}. {description}</li>)}
+      </ol>
+    </figcaption>
+  </figure>
+</section>
+<script>
+  const showcase = document.querySelector<HTMLElement>('[data-showcase]');
+  const video = showcase?.querySelector('video');
+  const overlay = showcase?.querySelector<HTMLButtonElement>('.play-overlay');
+  const chapters = Array.from(showcase?.querySelectorAll<HTMLAnchorElement>('[data-time]') ?? []);
+  const summary = showcase?.querySelector<HTMLElement>('[data-chapter-summary]');
+
+  const playLabel = overlay?.querySelector('span');
+  if (video && overlay && playLabel && summary) {
+    video.controls = false;
+    overlay.hidden = false;
+
+    function selectChapter(chapter?: HTMLAnchorElement) {
+      for (const link of chapters) {
+        if (link === chapter) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+      if (summary && chapter?.dataset.description) summary.textContent = chapter.dataset.description;
+    }
+
+    function updateChapter() {
+      const chapter = chapters.findLast((link) => Number(link.dataset.time) <= (video?.currentTime ?? 0));
+      selectChapter(chapter);
+    }
+
+    const play = () => void video.play().catch(() => {
+      video.controls = true;
+      overlay.hidden = true;
+    });
+
+    overlay.addEventListener('click', play);
+
+    video.addEventListener('play', () => {
+      video.controls = true;
+      if (document.activeElement === overlay) video.focus();
+      overlay.hidden = true;
+    });
+    video.addEventListener('ended', () => {
+      playLabel.textContent = 'Replay demo';
+      overlay.hidden = false;
+    });
+    video.addEventListener('timeupdate', updateChapter);
+    video.addEventListener('seeked', updateChapter);
+    selectChapter(chapters[0]);
+
+    for (const chapter of chapters) {
+      chapter.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || video.error) return;
+        event.preventDefault();
+        selectChapter(chapter);
+        video.currentTime = Number(chapter.dataset.time);
+        play();
+      });
+    }
+  }
+</script>

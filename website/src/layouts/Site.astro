@@ -1,0 +1,74 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { CodeXml, Download } from '@lucide/astro';
+import '../styles/site.css';
+import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
+import overview from '../../../Docs/screenshots/overview.png';
+import { downloadUrl, repository, sitePath } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  page: 'home' | 'changelog';
+}
+
+const { title, description, page } = Astro.props;
+const home = sitePath();
+const changelog = sitePath('changelog/');
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const socialImage = await getImage({ src: overview, width: 1200, format: 'jpeg', quality: 83 });
+const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171615" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <link rel="sitemap" href={sitePath('sitemap-index.xml')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Montra" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(socialImage.src, Astro.site)} />
+    <meta property="og:image:alt" content="Montra’s personal finance dashboard on macOS" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell flex min-h-[4.35rem] items-center justify-between gap-4">
+        <a href={home} class="brand" aria-label="Montra home">
+          <Image src={appIcon} width={36} height={36} format="webp" alt="" loading="eager" />
+          Montra
+        </a>
+        <nav class="flex items-center gap-4 sm:gap-7" aria-label="Main navigation">
+          <a class="nav-link hidden sm:inline-flex" href={`${home}#showcase`}>Showcase</a>
+          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
+          <a class="button button-nav" href={downloadUrl}><Download size={15} aria-hidden="true" /> Download<span class="sr-only"> Montra for Mac</span></a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-5 py-7">
+        <a href={home} class="brand" aria-label="Montra home">
+          <Image src={appIcon} width={30} height={30} format="webp" alt="" />
+          Montra
+        </a>
+        <nav class="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
+          <a class="nav-link" href={changelog}>Changelog</a>
+          <a class="nav-link inline-flex items-center gap-1.5" href={repository}><CodeXml size={15} aria-hidden="true" /> GitHub</a>
+          <a class="nav-link" href={sitePath('license.txt')}>MIT License</a>
+        </nav>
+        <p class="credit">Made by <a href="https://github.com/rGradov">rGradov</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -105,13 +105,13 @@ struct SpotlightCreateCategory: AppIntent {
     }
 
     @Parameter(title: "common.name") var name: String
-    @Parameter(title: "common.type") var kind: OperationKind
+    @Parameter(title: "common.type") var kind: SpotlightCategoryKind
     @Parameter(title: "common.essential_expense", default: false) var isMandatory: Bool
     @Dependency private var ledger: SpotlightLedger
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-        try ledger.createCategory(name: name, kind: kind, isMandatory: isMandatory)
+        try ledger.createCategory(name: name, kind: kind.operationKind, isMandatory: isMandatory)
         return spotlightReceipt("common.category_created")
     }
 }

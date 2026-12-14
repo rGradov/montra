@@ -41,6 +41,7 @@ enum OperationConflict {
         let accountID: PersistentIdentifier?
         let categoryID: PersistentIdentifier?
         let transferID: UUID?
+        let adjustmentRequestFingerprint: String?
         let kind: String
         let currency: String
         let amount: Decimal
@@ -56,6 +57,7 @@ enum OperationConflict {
             accountID = operation.account?.persistentModelID
             categoryID = operation.category?.persistentModelID
             transferID = operation.transferID
+            adjustmentRequestFingerprint = operation.adjustmentRequestFingerprint
             kind = operation.kindRaw
             currency = operation.currencyRaw
             amount = operation.amount
@@ -81,6 +83,7 @@ enum OperationConflict {
         (lhs.kindRaw, lhs.amount, lhs.currencyRaw, lhs.date) == (rhs.kindRaw, rhs.amount, rhs.currencyRaw, rhs.date)
             && (lhs.place, lhs.latitude, lhs.longitude, lhs.note) == (rhs.place, rhs.latitude, rhs.longitude, rhs.note)
             && (lhs.account?.id, lhs.category?.id, lhs.transferID) == (rhs.account?.id, rhs.category?.id, rhs.transferID)
+            && lhs.adjustmentRequestFingerprint == rhs.adjustmentRequestFingerprint
     }
 
     static func list(in context: ModelContext) throws -> [Group] {

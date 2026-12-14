@@ -45,7 +45,7 @@ struct PeriodRecap {
         savingsByCurrency = snapshot.savingsByCurrency
         categories = snapshot.categories
         largest = snapshot.categories.flatMap(\.operations).compactMap { operation -> (operation: Operation, amount: Decimal)? in
-            guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }
+            guard let amount = rates.convert(operation.reportingAmount, from: operation.currency, to: currency) else { return nil }
             return (operation, amount)
         }.min { lhs, rhs in
             if lhs.amount != rhs.amount { return lhs.amount > rhs.amount }

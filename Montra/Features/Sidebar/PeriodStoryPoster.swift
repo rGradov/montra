@@ -344,13 +344,15 @@ struct PeriodStoryPoster: View, Animatable {
     @ViewBuilder
     private func largestCopy(numberSize: CGFloat) -> some View {
         if let largest = recap.largest {
-            let category = largest.operation.category
+            let operation = largest.operation
+            let category = operation.category
+            let isAdjustment = operation.kind == .adjustment
             let icon = smooth(reveal / 0.32)
             let caption = smooth((reveal - 0.58) / 0.28)
             VStack(alignment: .leading, spacing: 10) {
                 IconTile(
-                    symbol: category?.iconName ?? "tag.fill",
-                    color: category?.color.color ?? AppColors.accent,
+                    symbol: isAdjustment ? operation.displayIcon : (category?.iconName ?? "tag.fill"),
+                    color: isAdjustment ? operation.displayColor : (category?.color.color ?? AppColors.accent),
                     size: layout == .card ? 44 : 56
                 )
                 .scaleEffect(0.7 + 0.3 * icon)
@@ -361,7 +363,7 @@ struct PeriodStoryPoster: View, Animatable {
                     .opacity(smooth((reveal - 0.28) / 0.24))
                 amountText(largest.amount, size: numberSize, start: 0.22, span: 0.42)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(category?.displayName ?? String(localized: "analytics.uncategorized"))
+                    Text(isAdjustment ? operation.displayTitle : (category?.displayName ?? String(localized: "analytics.uncategorized")))
                     Text(AppDate.fullDay.string(from: largest.operation.date))
                         .foregroundStyle(AppColors.textSecondary)
                 }

@@ -78,6 +78,8 @@ scanned statements, verify the recognized amounts before importing.
 | `list_operations` | Searches one or all accounts with filters and pagination |
 | `create_account`, `create_category` | Creates an account with optional `is_savings` and `is_hidden_from_overview`, or a category or subcategory using `parent_id` |
 | `create_operation` | Creates one transaction. Save `request_id` and reuse it on retry |
+| `create_adjustment` | Reconciles `account_id` with the verified `actual_balance` in its currency. Accepts an optional `note`. Save `request_id` for retries |
+| `update_adjustment` | Replaces the difference for an existing `operation_id` using the new `actual_balance`. An omitted `note` is preserved |
 | `recategorize_operations` | Moves 1 to 100 selected expenses or income transactions to a category or subcategory of the same kind |
 | `create_transfer`, `get_transfer` | Records a transfer between accounts and reads both sides |
 | `create_plan`, `list_plans` | Creates a recurring payment and lists occurrences |
@@ -91,6 +93,13 @@ scanned statements, verify the recognized amounts before importing.
 To delete accounts, transactions, or plans, enable **Allow Deletion via API**
 under **Settings → Integration** or in the Montra menu bar. Show the preview and
 submit its token after the user confirms. If the data changes, get a new preview.
+
+For balance reconciliation, send the actual balance as a signed decimal string.
+When Montra shows 309 and the actual balance is 306, send `"306"`. The operation
+is recorded as `adjustment` with amount `"-3"`. Read both signs with
+`list_operations(kind="adjustment")`. Negative adjustments also appear under
+`expense` and positive adjustments under `income`. Use the ordinary operation
+preview and deletion tools to remove an adjustment.
 
 ## Connecting to ChatGPT in a browser
 

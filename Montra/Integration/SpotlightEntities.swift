@@ -8,9 +8,16 @@ extension Currency: AppEnum {
     ]
 }
 
-extension OperationKind: AppEnum {
+enum SpotlightCategoryKind: String, AppEnum {
+    case expense
+    case income
+
+    var operationKind: OperationKind {
+        self == .expense ? .expense : .income
+    }
+
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "common.category_type"
-    static let caseDisplayRepresentations: [OperationKind: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [SpotlightCategoryKind: DisplayRepresentation] = [
         .expense: "transaction.expense", .income: "transaction.income"
     ]
 }

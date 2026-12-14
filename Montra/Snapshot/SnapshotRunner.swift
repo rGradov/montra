@@ -53,6 +53,11 @@ enum SnapshotRunner {
             source: .nbrb
         ))
 
+        if CommandLine.arguments.contains("-adjustments-only") {
+            renderBalanceAdjustment(into: directory, settings: settings, rates: previewRates)
+            return
+        }
+
         let container = ModelContainerFactory.make(inMemory: true)
         let context = ModelContext(container)
         SeedData.bootstrap(context: context, settings: settings)
@@ -760,6 +765,8 @@ enum SnapshotRunner {
         )
         settings.appearance = .dark
 
+        renderBalanceAdjustment(into: directory, settings: settings, rates: previewRates)
+
         render(
             PeriodsSheet().environmentObject(settings).environmentObject(previewRates).environmentObject(SyncService.shared).modelContainer(container),
             size: CGSize(width: 520, height: 660),
@@ -1004,6 +1011,61 @@ enum SnapshotRunner {
             size: CGSize(width: 540, height: 600),
             colorScheme: .dark,
             name: "19-delete-success",
+            in: directory
+        )
+    }
+
+    private static func renderBalanceAdjustment(into directory: URL, settings: SettingsStore, rates: RateStore) {
+        let container = ModelContainerFactory.make(inMemory: true)
+        let context = container.mainContext
+        let card = Account(
+            name: String(localized: "demo.card"), currency: .byn, initialAmount: 309,
+            iconName: "creditcard.fill", color: .blue
+        )
+        context.insert(card)
+        do {
+            try context.save()
+        } catch {
+            fatalError("Could not seed balance adjustment snapshots: \(error)")
+        }
+
+        func history() -> some View {
+            AppRootView(initialRoute: .account(card.id))
+                .environmentObject(settings).environmentObject(rates).environmentObject(SyncService.shared)
+                .modelContainer(container)
+        }
+
+        let windowSize = CGSize(width: AppWindowLayout.width, height: AppWindowLayout.minHeight)
+        let source = OperationSource(account: card, kind: nil)
+        render(history(), size: windowSize, colorScheme: .dark, name: "03c-adjustment-account-before", chrome: true, in: directory)
+        for scheme in [ColorScheme.dark, .light] {
+            settings.appearance = scheme == .dark ? .dark : .light
+            render(
+                OperationSheet(mode: .create(source), initialTab: .adjustment, initialAmount: "306")
+                    .environmentObject(settings).environmentObject(rates).environmentObject(SyncService.shared)
+                    .modelContainer(container),
+                size: CGSize(width: 470, height: 550),
+                colorScheme: scheme,
+                name: "10e-new-adjustment-\(scheme == .dark ? "dark" : "light")",
+                in: directory
+            )
+        }
+        settings.appearance = .dark
+
+        let operation: Operation
+        do {
+            operation = try OperationRepository(context: context).saveAdjustment(account: card, actualBalance: 306, note: "")
+        } catch {
+            fatalError("Could not save balance adjustment snapshot: \(error)")
+        }
+        render(history(), size: windowSize, colorScheme: .dark, name: "03d-adjustment-account-after", chrome: true, in: directory)
+        render(
+            OperationSheet(mode: .edit(operation))
+                .environmentObject(settings).environmentObject(rates).environmentObject(SyncService.shared)
+                .modelContainer(container),
+            size: CGSize(width: 470, height: 460),
+            colorScheme: .dark,
+            name: "10f-edit-adjustment-dark",
             in: directory
         )
     }

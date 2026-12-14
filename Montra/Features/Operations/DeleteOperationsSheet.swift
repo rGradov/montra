@@ -28,7 +28,7 @@ extension DeleteOperationItem {
             amountText: operation.amountText(masked: masked),
             icon: operation.displayIcon,
             color: operation.displayColor,
-            isIncome: operation.kind == .income
+            isIncome: operation.effectiveKind == .income
         )
     }
 }

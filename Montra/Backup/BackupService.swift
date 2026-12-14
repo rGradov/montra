@@ -224,6 +224,7 @@ enum BackupService {
             operation.id = row.id
             operation.createdAt = row.createdAt
             operation.transferID = row.transferID
+            operation.adjustmentRequestFingerprint = row.adjustmentRequestFingerprint
             context.insert(operation)
         }
 
@@ -433,7 +434,8 @@ private extension OperationBackup {
             createdAt: operation.createdAt,
             accountID: operation.account?.id,
             categoryID: operation.category?.id,
-            transferID: operation.transferID
+            transferID: operation.transferID,
+            adjustmentRequestFingerprint: operation.adjustmentRequestFingerprint
         )
     }
 }

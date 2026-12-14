@@ -189,6 +189,7 @@ struct AnalyticsSnapshot {
 
 enum AnalyticsEngine {
     private static let savingsTransferCategoryID = UUID(uuidString: "00000000-0000-0000-0000-000000000003")!
+    static let balanceAdjustmentCategoryID = UUID(uuidString: "00000000-0000-0000-0000-000000000004")!
     private static let uncategorizedID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     private static let noAccountID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
 
@@ -343,8 +344,8 @@ enum AnalyticsEngine {
         let displaySavings = savingsByCurrency[displayCurrency] ?? SavingsFlow()
         // Keep foreign-currency savings flows in the summary without converting them into chart spending.
         let chartDeposits = deposits.filter { $0.currency == displayCurrency }
-        let expenseOps = currentOps.filter { $0.kind == .expense } + (includeSavingsTransfers ? chartDeposits : [])
-        let incomeOps = currentOps.filter { $0.kind == .income }
+        let expenseOps = currentOps.filter { $0.effectiveKind == .expense } + (includeSavingsTransfers ? chartDeposits : [])
+        let incomeOps = currentOps.filter { $0.effectiveKind == .income }
 
         let previousFullOps: [Operation]
         let comparisonOps: [Operation]
@@ -409,7 +410,7 @@ enum AnalyticsEngine {
                 to: calendar.startOfDay(for: operation.date)
             ).day ?? -1
             guard offset >= 0, offset < range.totalDays else { continue }
-            let value = rates.convert(operation.amount, from: operation.currency, to: displayCurrency) ?? 0
+            let value = rates.convert(operation.reportingAmount, from: operation.currency, to: displayCurrency) ?? 0
             dailyAmounts[offset] += value
             dailyCounts[offset] += 1
             dailyOperations[offset].append(operation)
@@ -448,7 +449,7 @@ enum AnalyticsEngine {
             var previousDaily = [Decimal](repeating: 0, count: range.previousTotalDays)
             let previousStart = range.previousStart ?? calendarStart
             let previousCalendarStart = calendar.startOfDay(for: previousStart)
-            for operation in previousFullOps where operation.kind == .expense {
+            for operation in previousFullOps where operation.effectiveKind == .expense {
                 let offset = calendar.dateComponents(
                     [.day],
                     from: previousCalendarStart,
@@ -456,7 +457,7 @@ enum AnalyticsEngine {
                 ).day ?? -1
                 guard offset >= 0, offset < range.previousTotalDays else { continue }
                 previousDaily[offset] += rates.convert(
-                    operation.amount,
+                    operation.reportingAmount,
                     from: operation.currency,
                     to: displayCurrency
                 ) ?? 0
@@ -551,14 +552,16 @@ enum AnalyticsEngine {
         var buckets: [String: Bucket] = [:]
         for operation in operations {
             let key: String
-            if let category = operation.category {
+            if operation.kind == .adjustment {
+                key = balanceAdjustmentCategoryID.uuidString
+            } else if let category = operation.category {
                 key = category.id.uuidString
             } else if operation.isTransfer {
                 key = "transfer"
             } else {
                 key = "uncategorized"
             }
-            let value = rates.convert(operation.amount, from: operation.currency, to: currency) ?? 0
+            let value = rates.convert(operation.reportingAmount, from: operation.currency, to: currency) ?? 0
             if var bucket = buckets[key] {
                 bucket.amount += value
                 bucket.count += 1
@@ -615,18 +618,21 @@ enum AnalyticsEngine {
         for operation in operations {
             let category = operation.category
             let top = category?.parent ?? category
-            let id = operation.isTransfer ? savingsTransferCategoryID : (top?.id ?? uncategorizedID)
-            let palette = top?.color ?? .graphite
-            meta[id] = operation.isTransfer
-                ? Meta(name: String(localized: "analytics.savings_in"), symbol: "lock.fill", color: PaletteColor.green.color, mandatory: false)
-                : Meta(
+            let id = breakdownCategoryID(for: operation)
+            if operation.kind == .adjustment {
+                meta[id] = Meta(name: operation.displayTitle, symbol: operation.displayIcon, color: operation.displayColor, mandatory: false)
+            } else if operation.isTransfer {
+                meta[id] = Meta(name: String(localized: "analytics.savings_in"), symbol: "lock.fill", color: PaletteColor.green.color, mandatory: false)
+            } else {
+                meta[id] = Meta(
                     name: top?.displayName ?? String(localized: "analytics.uncategorized"),
                     symbol: top?.iconName ?? "tag.fill",
-                    color: palette.color,
+                    color: (top?.color ?? .graphite).color,
                     mandatory: top?.isMandatory ?? false
                 )
+            }
             totals[id, default: 0] += rates.convert(
-                operation.amount,
+                operation.reportingAmount,
                 from: operation.currency,
                 to: currency
             ) ?? 0
@@ -636,12 +642,10 @@ enum AnalyticsEngine {
 
         var previousTotals = [UUID: Decimal]()
         if hasComparison {
-            for operation in previous where operation.kind == .expense {
-                let category = operation.category
-                let top = category?.parent ?? category
-                let id = operation.isTransfer ? savingsTransferCategoryID : (top?.id ?? uncategorizedID)
+            for operation in previous where operation.effectiveKind == .expense {
+                let id = breakdownCategoryID(for: operation)
                 previousTotals[id, default: 0] += rates.convert(
-                    operation.amount,
+                    operation.reportingAmount,
                     from: operation.currency,
                     to: currency
                 ) ?? 0
@@ -679,6 +683,12 @@ enum AnalyticsEngine {
         }
     }
 
+    private static func breakdownCategoryID(for operation: Operation) -> UUID {
+        if operation.kind == .adjustment { return balanceAdjustmentCategoryID }
+        if operation.isTransfer { return savingsTransferCategoryID }
+        return operation.category?.parent?.id ?? operation.category?.id ?? uncategorizedID
+    }
+
     private static func accountSlices(
         operations: [Operation],
         previous: [Operation],
@@ -707,7 +717,7 @@ enum AnalyticsEngine {
                 color: palette.color
             )
             totals[id, default: 0] += rates.convert(
-                operation.amount,
+                operation.reportingAmount,
                 from: operation.currency,
                 to: currency
             ) ?? 0
@@ -717,10 +727,10 @@ enum AnalyticsEngine {
 
         var previousTotals = [UUID: Decimal]()
         if hasComparison {
-            for operation in previous where operation.kind == .expense {
+            for operation in previous where operation.effectiveKind == .expense {
                 let id = operation.account?.id ?? noAccountID
                 previousTotals[id, default: 0] += rates.convert(
-                    operation.amount,
+                    operation.reportingAmount,
                     from: operation.currency,
                     to: currency
                 ) ?? 0
@@ -762,17 +772,17 @@ enum AnalyticsEngine {
 
     static func sumExpenses(_ operations: [Operation], currency: Currency, rates: ExchangeRates) -> Decimal {
         operations
-            .filter { $0.kind == .expense }
+            .filter { $0.effectiveKind == .expense }
             .reduce(Decimal(0)) { total, operation in
-                total + (rates.convert(operation.amount, from: operation.currency, to: currency) ?? 0)
+                total + (rates.convert(operation.reportingAmount, from: operation.currency, to: currency) ?? 0)
             }
     }
 
     static func sumIncome(_ operations: [Operation], currency: Currency, rates: ExchangeRates) -> Decimal {
         operations
-            .filter { $0.kind == .income }
+            .filter { $0.effectiveKind == .income }
             .reduce(Decimal(0)) { total, operation in
-                total + (rates.convert(operation.amount, from: operation.currency, to: currency) ?? 0)
+                total + (rates.convert(operation.reportingAmount, from: operation.currency, to: currency) ?? 0)
             }
     }
 

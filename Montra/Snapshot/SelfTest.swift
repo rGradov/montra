@@ -1275,6 +1275,82 @@ enum SelfTest {
             .filter { $0.seriesID == madePlans[0].seriesID }.count ?? 0
         check(remainingPlans == 0, "вся серия планов удаляется")
 
+        // Balance adjustments use actual account balances and retain signed history.
+        do {
+            let container = ModelContainerFactory.make(inMemory: true)
+            let context = ModelContext(container)
+            let account = Account(name: "Card", currency: .byn, initialAmount: 309, iconName: "creditcard", color: .blue)
+            context.insert(account)
+            try context.save()
+            let repository = OperationRepository(context: context)
+            let settings = SettingsStore(defaults: UserDefaults(suiteName: "montra.selftest.adjustment") ?? .standard)
+            let environment = BackupService.Environment(rates: .fallback, integrationEnabled: false, integrationAllowsDelete: false)
+            var legacy = try BackupService.capture(context: context, settings: settings, environment: environment)
+            legacy.formatVersion = 3
+            legacy.schemaVersion = 1
+            let legacyData = try BackupCoding.encode(legacy)
+
+            let decrease = try repository.saveAdjustment(account: account, actualBalance: 306, note: "Card reconciliation")
+            check(account.balance == 306 && decrease.amount == -3 && decrease.kind == .adjustment
+                    && decrease.category == nil, "корректировка 309 → 306 сохраняет −3 отдельной операцией")
+            let increase = try repository.saveAdjustment(account: account, actualBalance: 308, note: "")
+            check(account.balance == 308 && increase.amount == 2, "положительная корректировка увеличивает баланс")
+            let analytics = AnalyticsEngine.snapshot(
+                range: AnalyticsEngine.monthRange(containing: increase.date),
+                operations: [decrease, increase], displayCurrency: .byn, rates: .fallback
+            )
+            check(Finance.sum([decrease, increase], kind: .expense, currency: .byn) == 3
+                    && Finance.sum([decrease, increase], kind: .income, currency: .byn) == 2
+                    && analytics.expenses == 3 && analytics.income == 2
+                    && analytics.categories.first { $0.id == AnalyticsEngine.balanceAdjustmentCategoryID }?.amount == 3,
+                  "знак корректировки определяет участие в отчётах")
+            do {
+                try repository.saveAdjustment(account: account, actualBalance: 308, note: "")
+                check(false, "нулевая корректировка отклоняется")
+            } catch OperationRepository.AdjustmentError.unchangedBalance {
+                check(account.operations?.count == 2, "нулевая корректировка отклоняется")
+            }
+            check(OperationRepository.adjustmentDelta(account: account, actualBalance: Decimal(308_001) / 1_000) == nil,
+                  "корректировка соблюдает точность валюты")
+            do {
+                try repository.saveAdjustment(account: account, actualBalance: 307, note: "", expectedDelta: -3)
+                check(false, "изменившаяся разница требует подтверждения")
+            } catch OperationRepository.AdjustmentError.balanceChanged {
+                check(account.balance == 308, "изменившаяся разница требует подтверждения")
+            }
+
+            let edited = try repository.saveAdjustment(account: account, actualBalance: 305, note: "Edited", editing: decrease)
+            check(edited.id == decrease.id && edited.amount == -6 && account.balance == 305,
+                  "редактирование корректировки заменяет прежнюю разницу")
+            decrease.adjustmentRequestFingerprint = String(repeating: "a", count: 64)
+            try context.save()
+            let archive = try BackupService.capture(context: context, settings: settings, environment: environment)
+            let decoded = try BackupCoding.decode(BackupCoding.encode(archive))
+            check(decoded.payload.operations.contains {
+                $0.id == decrease.id && $0.kind == "adjustment"
+                    && $0.adjustmentRequestFingerprint == decrease.adjustmentRequestFingerprint
+            }, "копия хранит тип корректировки и ключ повторного запроса")
+
+            let restoredContainer = ModelContainerFactory.make(inMemory: true)
+            let restoredContext = ModelContext(restoredContainer)
+            _ = try BackupService.restore(decoded, context: restoredContext, settings: settings)
+            let restoredAccount = try restoredContext.fetch(FetchDescriptor<Account>()).first
+            let restored = try restoredContext.fetch(FetchDescriptor<Operation>()).first { $0.id == decrease.id }
+            check(restoredAccount?.balance == 305 && restored?.signedAmount == -6 && restored?.kind == .adjustment
+                    && restored?.adjustmentRequestFingerprint == decrease.adjustmentRequestFingerprint,
+                  "корректировка и баланс восстанавливаются из копии")
+            _ = try BackupService.restore(BackupCoding.decode(legacyData), context: restoredContext, settings: settings)
+            let legacyAccount = try restoredContext.fetch(FetchDescriptor<Account>()).first
+            check(legacyAccount?.balance == 309 && (legacyAccount?.operations ?? []).isEmpty,
+                  "копия формата 3 открывается с исходным балансом")
+
+            repository.delete([decrease])
+            check(account.balance == 311 && account.operations?.count == 1,
+                  "удаление корректировки убирает её из баланса")
+        } catch {
+            check(false, "проверки корректировок выполнились: \(error)")
+        }
+
         // 10. Backup: every record, the settings around it and the file format.
         let decimal: (String) -> Decimal = { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX"))! }
         let base = Date(timeIntervalSince1970: 1_760_000_000)

@@ -243,7 +243,7 @@ struct CategorySheet: View {
                     )
             } else {
                 ChipGroup(
-                    options: OperationKind.allCases,
+                    options: [OperationKind.expense, .income],
                     selection: kind,
                     label: { $0 == .expense ? String(localized: "common.expense") : String(localized: "common.income_2") },
                     icon: { $0 == .expense ? "arrow.up.right" : "arrow.down.left" },

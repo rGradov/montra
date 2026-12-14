@@ -1,16 +1,19 @@
 import SwiftUI
 
 extension Operation {
-    /// Transfers have no category and use their own title, icon and color.
+    /// Transfers and balance adjustments have their own title, icon and color.
     var displayTitle: String {
-        isTransfer ? String(localized: "transaction.transfer") : (category?.displayName ?? String(localized: "common.uncategorized"))
+        if kind == .adjustment { return String(localized: "transaction.adjustment_title") }
+        return isTransfer ? String(localized: "transaction.transfer") : (category?.displayName ?? String(localized: "common.uncategorized"))
     }
 
     var displayIcon: String {
-        isTransfer ? "arrow.left.arrow.right" : (category?.iconName ?? "questionmark")
+        if kind == .adjustment { return "slider.horizontal.3" }
+        return isTransfer ? "arrow.left.arrow.right" : (category?.iconName ?? "questionmark")
     }
 
     var displayColor: Color {
-        isTransfer ? PaletteColor.sky.tileColor : (category?.color.color ?? AppColors.textTertiary)
+        if kind == .adjustment { return AppColors.textSecondary }
+        return isTransfer ? PaletteColor.sky.tileColor : (category?.color.color ?? AppColors.textTertiary)
     }
 }

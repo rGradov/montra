@@ -14,6 +14,8 @@ private enum Action: String, Decodable, CaseIterable {
     case createAccount = "create_account"
     case createCategory = "create_category"
     case createOperation = "create_operation"
+    case createAdjustment = "create_adjustment"
+    case updateAdjustment = "update_adjustment"
     case recategorizeOperations = "recategorize_operations"
     case previewImport = "preview_import"
     case importOperations = "import_operations"
@@ -35,7 +37,8 @@ private enum Action: String, Decodable, CaseIterable {
 
     var writes: Bool {
         switch self {
-        case .updateReminderSettings, .createAccount, .createCategory, .createOperation, .recategorizeOperations, .importOperations, .deleteAccount,
+        case .updateReminderSettings, .createAccount, .createCategory, .createOperation, .createAdjustment, .updateAdjustment,
+             .recategorizeOperations, .importOperations, .deleteAccount,
              .createTransfer, .createPlan, .linkPlan, .updatePlan, .recordPlan, .deletePlan, .deleteOperations, .resolveOperationConflict: true
         case .getReminderSettings, .status, .listAccounts, .listCategories, .listOperations, .previewImport, .previewDeleteAccount,
              .getPeriodRecap, .getBalances, .getTransfer, .listPlans, .previewDeletePlan, .previewDeleteOperations, .listOperationConflicts: false
@@ -104,12 +107,29 @@ private struct LedgerOperationFilter: Decodable {
 }
 
 private enum LedgerOperationKind: String, Decodable {
-    case expense, income, transfer
+    case expense, income, transfer, adjustment
 
     func matches(_ operation: Operation) -> Bool {
         if self == .transfer { return operation.isTransfer }
-        return !operation.isTransfer && rawValue == operation.kind.rawValue
+        guard !operation.isTransfer else { return false }
+        if operation.kind == .adjustment {
+            return self == .adjustment || (operation.amount < 0 ? self == .expense : self == .income)
+        }
+        return rawValue == operation.kind.rawValue
     }
+}
+
+private struct AdjustmentInput: Decodable {
+    let accountId: UUID
+    let requestId: UUID
+    let actualBalance: String
+    let note: String?
+}
+
+private struct AdjustmentUpdate: Decodable {
+    let operationId: UUID
+    let actualBalance: String
+    let note: String?
 }
 
 private struct ImportRow: Decodable {
@@ -217,6 +237,10 @@ struct LedgerAPI {
                 output = try store.createCategory(decoder.decode(CategoryInput.self, from: data))
             case .createOperation, .previewImport, .importOperations:
                 output = try store.handleImport(decoder.decode(ImportInput.self, from: data), action: action)
+            case .createAdjustment:
+                output = try store.createAdjustment(decoder.decode(AdjustmentInput.self, from: data))
+            case .updateAdjustment:
+                output = try store.updateAdjustment(decoder.decode(AdjustmentUpdate.self, from: data))
             case .recategorizeOperations:
                 output = try store.recategorizeOperations(decoder.decode(OperationRecategorization.self, from: data))
             case .previewDeleteAccount, .deleteAccount:
@@ -392,6 +416,9 @@ private struct Store {
     }
 
     func createCategory(_ input: CategoryInput) throws -> JSONObject {
+        guard input.kind != .adjustment else {
+            throw LedgerError("Balance adjustments do not have categories.")
+        }
         let categories = try context.fetch(FetchDescriptor<Category>()).filter { $0.kind == input.kind }
         let name = try clean(input.name, max: 100, required: true)
         let icon = try clean(input.iconName ?? "tag.fill", max: 100, required: true)
@@ -503,6 +530,9 @@ private struct Store {
         var expense: Decimal = 0
 
         for (index, row) in inputRows.enumerated() {
+            guard row.kind != .adjustment else {
+                throw LedgerError("Use create_adjustment to record a balance adjustment.")
+            }
             let externalId = externalIds[index]
             let operationId = rowIds[index]
             let place = try clean(row.place ?? "", max: 250)
@@ -614,8 +644,8 @@ private func strictTimestamp(_ value: String) throws -> Date {
     return date
 }
 
-private func money(_ input: String, currency: Currency) throws -> Decimal {
-    let pattern = "\\A[0-9]{1,18}(\\.[0-9]{1,\(currency.fractionDigits)})?\\z"
+private func money(_ input: String, currency: Currency, signed: Bool = false) throws -> Decimal {
+    let pattern = "\\A\(signed ? "-?" : "")[0-9]{1,18}(\\.[0-9]{1,\(currency.fractionDigits)})?\\z"
     guard input.range(of: pattern, options: .regularExpression) != nil,
           let amount = Decimal(string: input, locale: Locale(identifier: "en_US_POSIX")) else {
         throw LedgerError("Use a decimal string in \(currency.code) with up to \(currency.fractionDigits) decimal places.")
@@ -805,6 +835,55 @@ private extension Store {
         return transferJSON(transferID, legs: legs)
     }
 
+    func createAdjustment(_ input: AdjustmentInput) throws -> JSONObject {
+        let account = try findAccount(input.accountId)
+        let actualBalance = try money(input.actualBalance, currency: account.currency, signed: true)
+        let note = try clean(input.note ?? "", max: 500)
+        let fingerprint = try previewToken([
+            "account_id": id(account.id),
+            "actual_balance": amountText(actualBalance),
+            "note": note,
+        ])
+        let requestID = input.requestId
+        let previous = try context.fetch(FetchDescriptor<Operation>(predicate: #Predicate { $0.id == requestID }))
+        if let existing = previous.first {
+            guard previous.count == 1, existing.kind == .adjustment,
+                  existing.adjustmentRequestFingerprint == fingerprint else {
+                throw LedgerError("This request_id already identifies a different operation.", status: 409)
+            }
+            return ["created": false, "operation": operationJSON(existing), "account": accountJSON(account)]
+        }
+        let operation = try stageAdjustment(account: account, actualBalance: actualBalance, note: note, id: requestID)
+        operation.adjustmentRequestFingerprint = fingerprint
+        return ["created": true, "operation": operationJSON(operation), "account": accountJSON(account)]
+    }
+
+    func updateAdjustment(_ input: AdjustmentUpdate) throws -> JSONObject {
+        let operation = try findOperation(input.operationId)
+        guard operation.kind == .adjustment, !operation.isTransfer, let account = operation.account else {
+            throw LedgerError("Choose a balance adjustment attached to an account.")
+        }
+        let actualBalance = try money(input.actualBalance, currency: account.currency, signed: true)
+        let note = try input.note.map { try clean($0, max: 500) } ?? operation.note
+        try stageAdjustment(account: account, actualBalance: actualBalance, note: note, editing: operation, id: operation.id)
+        return ["operation": operationJSON(operation), "account": accountJSON(account)]
+    }
+
+    @discardableResult
+    private func stageAdjustment(
+        account: Account, actualBalance: Decimal, note: String, editing: Operation? = nil, id: UUID
+    ) throws -> Operation {
+        do {
+            return try OperationRepository(context: context).saveAdjustment(
+                account: account, actualBalance: actualBalance, note: note, editing: editing, id: id, saveImmediately: false
+            )
+        } catch OperationRepository.AdjustmentError.invalidBalance {
+            throw LedgerError("Enter a balance at the precision of the account currency.")
+        } catch OperationRepository.AdjustmentError.unchangedBalance {
+            throw LedgerError("The actual balance already matches the balance before this adjustment.")
+        }
+    }
+
     func createTransfer(_ input: TransferInput) throws -> JSONObject {
         let source = try findAccount(input.sourceAccountId)
         let destination = try findAccount(input.destinationAccountId)
@@ -866,6 +945,9 @@ private extension Store {
             throw LedgerError("Weekdays are only for weekly plans and must be integers from 1 to 7.")
         }
         let row = input.operation
+        guard row.kind != .adjustment else {
+            throw LedgerError("Balance adjustments cannot be scheduled.")
+        }
         let amount = try money(row.amount, currency: account.currency)
         guard amount > 0 else { throw LedgerError("Amount must be positive.") }
         let category = try row.categoryId.map { try findCategory($0, kind: row.kind) }
@@ -980,6 +1062,9 @@ private extension Store {
         guard operations.allSatisfy({ !$0.isTransfer }) else {
             throw LedgerError("Transfers cannot be recategorized.")
         }
+        guard operations.allSatisfy({ $0.kind != .adjustment }) else {
+            throw LedgerError("Balance adjustments cannot be recategorized.")
+        }
         guard let kind = operations.first?.kind, operations.allSatisfy({ $0.kind == kind }) else {
             throw LedgerError("Choose operations of the same kind.")
         }
@@ -1071,7 +1156,11 @@ private extension Store {
 private func matchesSearch(_ operation: Operation, tokens: [Substring]) -> Bool {
     guard !tokens.isEmpty else { return true }
     let russian = AppLocalization.russianBundle
-    let kindKey = operation.kind == .expense ? "transaction.expense" : "transaction.income"
+    let kindKey = switch operation.kind {
+    case .expense: "transaction.expense"
+    case .income: "transaction.income"
+    case .adjustment: "transaction.adjustment_title"
+    }
     let legacyKind = russian.localizedString(forKey: kindKey, value: nil, table: nil)
     let transfer = operation.isTransfer ? String(localized: "transaction.transfer") : ""
     let legacyTransfer = operation.isTransfer
@@ -1079,7 +1168,7 @@ private func matchesSearch(_ operation: Operation, tokens: [Substring]) -> Bool 
     let searchable = [
         operation.account?.name ?? "", operation.category?.name ?? "", operation.category?.displayName ?? "",
         operation.category?.parent?.name ?? "", operation.category?.parent?.displayName ?? "",
-        operation.place, operation.note, operation.kind.title, legacyKind, transfer, legacyTransfer,
+        operation.place, operation.note, operation.kind.title, legacyKind, operation.kind.rawValue, transfer, legacyTransfer,
         amountText(operation.amount), MoneyFormat.string(operation.amount, currency: operation.currency),
         operation.date.ISO8601Format(), AppDate.short(operation.date),
     ].joined(separator: " ")

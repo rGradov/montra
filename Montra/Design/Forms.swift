@@ -590,19 +590,25 @@ struct ChipGroup<Value: Hashable>: View {
     let onSelect: (Value) -> Void
     /// Background for unselected options; the selected chip stays raised.
     var chipBackground: Color? = nil
+    var wraps = false
 
     var body: some View {
-        HStack(spacing: AppStyle.Spacing.xSmall) {
+        let layout = wraps ? AnyLayout(FlowLayout()) : AnyLayout(HStackLayout(spacing: AppStyle.Spacing.xSmall))
+        layout {
             ForEach(options, id: \.self) { option in
-                FilterChip(
-                    style: .tab,
-                    label: label(option),
-                    isSelected: option == selection,
-                    leadingSystemImage: icon?(option),
-                    unselectedBackground: chipBackground
-                )
-                .onTapGesture { onSelect(option) }
-                .accessibilityAddTraits(.isButton)
+                Button {
+                    onSelect(option)
+                } label: {
+                    FilterChip(
+                        style: .tab,
+                        label: label(option),
+                        isSelected: option == selection,
+                        leadingSystemImage: icon?(option),
+                        unselectedBackground: chipBackground
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(option == selection ? .isSelected : [])
             }
         }
     }

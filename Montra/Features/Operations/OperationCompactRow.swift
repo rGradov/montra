@@ -54,7 +54,7 @@ struct OperationCompactRow: View {
                     Text(operation.amountText(masked: masked))
                         .font(AppStyle.Typography.headline.numbers)
                         .monospacedDigit()
-                        .foregroundStyle(operation.kind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
+                        .foregroundStyle(operation.effectiveKind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
                 }
                 .contentShape(Rectangle())
             }

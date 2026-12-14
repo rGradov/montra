@@ -191,6 +191,8 @@ private struct CategoryRow: View {
             parts.append(mandatory ? String(localized: "common.essential") : String(localized: "common.nonessential"))
         case .income:
             parts.append(String(localized: "common.income_2"))
+        case .adjustment:
+            break
         }
         if let parent = category.parent {
             parts.append(String(localized: "category.in \(parent.displayName)"))

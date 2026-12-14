@@ -48,6 +48,7 @@ api:PlannedOperation.createdAt           # server-assigned creation date
 # Coordinates are a UI convenience; the API accepts a human-readable place.
 api:Operation.latitude                   # location is UI-only; API accepts `place` text
 api:Operation.longitude                  # location is UI-only; API accepts `place` text
+api:Operation.adjustmentRequestFingerprint  # derived from API input and compared on creation retries
 
 # The weekly mask is stored as an integer but serialized as a `weekdays` array,
 # which is what a client actually reads and writes.

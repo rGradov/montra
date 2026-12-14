@@ -75,7 +75,8 @@ struct OperationConflictSheet: View {
         ForEach(Array(group.versions.enumerated()), id: \.element.id) { index, version in
             VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
                 Text("sync.resolve_version \(index + 1)").font(AppStyle.Typography.headline)
-                Text(MoneyFormat.string(version.kind == .income ? version.amount : -version.amount,
+                if version.kind == .adjustment { Text("transaction.adjustment_title") }
+                Text(MoneyFormat.string(version.kind == .expense ? -version.amount : version.amount,
                                         currency: version.currency, sign: .always, masked: settings.hideBalances))
                     .font(AppStyle.Typography.headline)
                 Text(version.date.formatted(date: .abbreviated, time: .shortened))

@@ -61,8 +61,8 @@ struct AccountDetailView: View {
     private var filteredOperations: [Operation] {
         switch filter {
         case .all: allOperations
-        case .expense: allOperations.filter { $0.kind == .expense }
-        case .income: allOperations.filter { $0.kind == .income }
+        case .expense: allOperations.filter { $0.effectiveKind == .expense }
+        case .income: allOperations.filter { $0.effectiveKind == .income }
         }
     }
 
@@ -590,8 +590,8 @@ struct AccountDetailView: View {
     private func matches(_ operation: Operation) -> Bool {
         switch filter {
         case .all: true
-        case .expense: operation.kind == .expense
-        case .income: operation.kind == .income
+        case .expense: operation.effectiveKind == .expense
+        case .income: operation.effectiveKind == .income
         }
     }
 
@@ -615,8 +615,8 @@ struct AccountDetailView: View {
     private func count(for filter: OperationFilter) -> Int {
         switch filter {
         case .all: allOperations.count
-        case .expense: allOperations.filter { $0.kind == .expense }.count
-        case .income: allOperations.filter { $0.kind == .income }.count
+        case .expense: allOperations.filter { $0.effectiveKind == .expense }.count
+        case .income: allOperations.filter { $0.effectiveKind == .income }.count
         }
     }
 

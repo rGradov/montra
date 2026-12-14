@@ -94,6 +94,7 @@ struct OperationBackup: Codable, Equatable {
     var accountID: UUID?
     var categoryID: UUID?
     var transferID: UUID?
+    var adjustmentRequestFingerprint: String? = nil
 }
 
 struct PlannedOperationBackup: Codable, Equatable {
@@ -186,8 +187,8 @@ extension BackupPayload {
 
 enum BackupCoding {
     static let formatIdentifier = "montra.backup"
-    static let currentFormatVersion = 3
-    static let currentSchemaVersion = 1
+    static let currentFormatVersion = 4
+    static let currentSchemaVersion = 2
 
     /// Fills in the checksum so an in-memory archive always matches the bytes
     /// that will be written.

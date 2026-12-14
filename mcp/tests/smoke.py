@@ -7,6 +7,7 @@ import socket
 import subprocess
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 
@@ -301,6 +302,44 @@ async def exercise(port: int) -> None:
         }
         assert revised["expenses"] == current["expenses"]
         assert revised["largest_expense"] == current["largest_expense"]
+
+        card = (await call("create_account", name="Adjustment card", currency="EUR", initial_amount="309"))["account"]
+        card_id = card["id"]
+        args = dict(account_id=card_id, request_id=str(uuid4()), actual_balance="306", note="Bank balance")
+        await reject("create_adjustment", "already matches", **{**args, "actual_balance": "309"})
+        await reject("create_adjustment", "decimal places", **{**args, "actual_balance": "306.001"})
+        adjusted = await call("create_adjustment", **args)
+        adjustment = adjusted["operation"]
+        assert adjusted["created"] and adjusted["account"]["balance"] == "306"
+        assert adjustment["kind"] == "adjustment" and adjustment["amount"] == "-3"
+        assert adjustment["category"] is None and adjustment["note"] == "Bank balance"
+        for kind in ("adjustment", "expense"):
+            assert (await call("list_operations", account_id=card_id, kind=kind))["operations"] == [adjustment]
+        assert (await call("list_operations", account_id=card_id, kind="income"))["total"] == 0
+        await reject("recategorize_operations", "cannot be recategorized", operation_ids=[adjustment["id"]],
+                     category_id=str(uuid4()))
+        conflict_status, _ = http_command(port, {"action": "create_adjustment", **args, "note": "Different"})
+        assert conflict_status == 409
+
+        increased = await call("create_adjustment", account_id=card_id, request_id=str(uuid4()), actual_balance="310")
+        assert increased["operation"]["amount"] == "4" and increased["account"]["balance"] == "310"
+        assert (await call("list_operations", account_id=card_id, kind="income"))["operations"] == [increased["operation"]]
+        retry = await call("create_adjustment", **{**args, "actual_balance": "306.00"})
+        assert not retry["created"] and retry["operation"] == adjustment and retry["account"]["balance"] == "310"
+        recap_adjusted = (await call("get_period_recap"))["recap"]
+        assert Decimal(recap_adjusted["expenses"]) == Decimal(revised["expenses"]) + 3
+        assert Decimal(recap_adjusted["income"]) == Decimal(revised["income"]) + 4
+        assert any(row["amount"] == "3" for row in recap_adjusted["spending_by_category"])
+
+        updated = await call("update_adjustment", operation_id=adjustment["id"], actual_balance="-2")
+        assert updated["operation"]["id"] == adjustment["id"] and updated["operation"]["date"] == adjustment["date"]
+        assert updated["operation"]["note"] == adjustment["note"]
+        assert updated["operation"]["amount"] == "-315" and updated["account"]["balance"] == "-2"
+        assert (await call("create_adjustment", **args))["operation"] == updated["operation"]
+        ids = [adjustment["id"], increased["operation"]["id"]]
+        deletion = await call("preview_delete_operations", operation_ids=ids)
+        assert (await call("delete_operations", operation_ids=ids, preview_token=deletion["preview_token"]))["deleted_operation_count"] == 2
+        assert (await call("list_operations", account_id=card_id))["account"]["balance"] == "309"
 
 
 async def main() -> None:

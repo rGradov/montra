@@ -185,6 +185,8 @@ final class Operation {
     var category: Category?
     /// Both legs of a transfer share this id; nil for ordinary operations.
     var transferID: UUID?
+    /// Digest of the original API creation input, retained when the adjustment is edited.
+    var adjustmentRequestFingerprint: String? = nil
 
     init(
         kind: OperationKind,
@@ -223,14 +225,22 @@ final class Operation {
 
     var isTransfer: Bool { transferID != nil }
 
-    /// Positive for income, negative for expense.
+    /// Adjustments store their signed delta. Ordinary operations store a magnitude.
     var signedAmount: Decimal {
-        kind == .income ? amount : -amount
+        kind == .expense ? -amount : amount
+    }
+
+    var effectiveKind: OperationKind {
+        guard kind == .adjustment else { return kind }
+        return amount < 0 ? .expense : .income
     }
 
     /// "−1 240,50 Br" for an expense, "+4 200,00 Br" for income.
     func amountText(masked: Bool = false) -> String {
-        MoneyFormat.string(signedAmount, currency: currency, sign: .always, masked: masked)
+        MoneyFormat.string(
+            signedAmount, currency: currency, sign: .always, masked: masked,
+            preservesPrecision: kind == .adjustment
+        )
     }
 
     /// The line under the title: account, then place or note when present.

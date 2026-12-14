@@ -1,6 +1,11 @@
 import Foundation
 import SwiftData
 
+extension Operation {
+    /// The positive contribution to the expense or income total.
+    var reportingAmount: Decimal { kind == .adjustment ? abs(amount) : amount }
+}
+
 /// Figures shared by the Overview, an account and the period card. All of it is
 /// pure, so the same numbers back every screen and a snapshot.
 enum Finance {
@@ -29,8 +34,8 @@ enum Finance {
 
     static func sum(_ operations: [Operation], kind: OperationKind, currency: Currency) -> Decimal {
         operations
-            .filter { $0.kind == kind && $0.currency == currency }
-            .reduce(Decimal(0)) { $0 + $1.amount }
+            .filter { $0.effectiveKind == kind && $0.currency == currency }
+            .reduce(Decimal(0)) { $0 + $1.reportingAmount }
     }
 
     static func net(_ operations: [Operation], currency: Currency) -> Decimal {
@@ -85,9 +90,9 @@ enum Finance {
         rates: ExchangeRates
     ) -> Decimal {
         operations
-            .filter { $0.kind == kind && $0.transferID == nil }
+            .filter { $0.effectiveKind == kind && $0.transferID == nil }
             .reduce(Decimal(0)) { sum, operation in
-                sum + (rates.convert(operation.amount, from: operation.currency, to: currency) ?? 0)
+                sum + (rates.convert(operation.reportingAmount, from: operation.currency, to: currency) ?? 0)
             }
     }
 

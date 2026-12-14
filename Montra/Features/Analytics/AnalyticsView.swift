@@ -223,17 +223,20 @@ struct AnalyticsView: View {
     }
 
     var body: some View {
+        let snapshot = self.snapshot
         ZStack(alignment: .topLeading) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: AppStyle.Spacing.large) {
-                        if let snapshot, snapshot.hasExpenses {
+                        if let snapshot, snapshot.hasExpenses || snapshot.income > 0 {
                             AnalyticsSummaryCard(
                                 snapshot: snapshot,
                                 currency: displayCurrency,
                                 masked: masked
                             )
+                        }
 
+                        if let snapshot, snapshot.hasExpenses {
                             #if os(macOS)
                             if let yearStory {
                                 YearStoryPlaque(year: yearStory.year) {
@@ -278,7 +281,7 @@ struct AnalyticsView: View {
                                 )
                                 .id(heatCardID)
                             }
-                        } else {
+                        } else if (snapshot?.income ?? 0) == 0 {
                             OverviewCard {
                                 if hiddenCategoryIDs.isEmpty {
                                     EmptyState(
@@ -1117,11 +1120,11 @@ private struct AnalyticsBreakdownCard: View {
             return list.map { BreakdownGroup(slice: $0, children: []) }
         }
         let threshold = snapshot.expenses / 100
-        let minor = list.filter { $0.amount < threshold }
+        let minor = list.filter { $0.id != AnalyticsEngine.balanceAdjustmentCategoryID && $0.amount < threshold }
         guard !minor.isEmpty else {
             return list.map { BreakdownGroup(slice: $0, children: []) }
         }
-        let major = list.filter { $0.amount >= threshold }
+        let major = list.filter { $0.id == AnalyticsEngine.balanceAdjustmentCategoryID || $0.amount >= threshold }
         let amount = minor.reduce(Decimal(0)) { $0 + $1.amount }
         let count = minor.reduce(0) { $0 + $1.operationCount }
         let previous = minor.reduce(Decimal(0)) { $0 + ($1.previousAmount ?? 0) }

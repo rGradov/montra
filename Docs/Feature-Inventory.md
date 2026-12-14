@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **376 checks** in `-selftest` and full screen
+> Automated coverage includes **390 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -154,7 +154,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 | ID | Feature | Key checks | Type |
 |---|---|---|---|
-| FRM-01 | Tabs | Expense, Income, and Transfer. Editing offers expense and income only. Switching clears incompatible values. New Transaction follows the active kind filter | ui |
+| FRM-01 | Tabs | Expense, Income, Transfer, and Adjustment. Ordinary operations offer expense and income when editing. Switching clears incompatible values. New Transaction follows the active kind filter | ui |
 | FRM-02 | Amount, account, category | Amount >0, parse `12,50`, spaces, and NBSP. Select the account and use its currency. Category matches kind | unit/ui |
 | FRM-03 | Quick categories | Five most frequent plus current selection. More opens hierarchy search. Parent subtitle and selection checkmark | ui/unit |
 | FRM-04 | Date and time | Defaults to now. After a transaction is saved today for another day, the next new transaction opens on that date and time. A same-day save, a new calendar day, editing, and recording a plan stay on now or the edited row. Arbitrary date and time, calendar and bounds, and a future date | ui/unit |
@@ -166,6 +166,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | FRM-10 | Record plan | Prefill amount, account, category, place, and note. Editable date defaults to today. No recurrence section. Save creates and links a transaction | ui |
 | FRM-11 | Transfer | See TRF. Hide recurrence on the transfer tab | ui |
 | FRM-12 | Sheet layout | 470×674 sheet: 48 pt amount hero, account and date side by side, category quick chips with More, grouped repeat card on the account sheet's card surface, hairline before place and note, footer switching between Add, Create Plan, and Transfer. Snapshots 10 and 10a–10d | ui |
+| FRM-13 | Balance adjustments | P1. Enter the actual account balance, preview the signed difference, verify expense and income totals, and edit or delete the history entry. Cover old and new backups plus API and MCP retries | unit/ui/integration |
 
 ### 2.6 Transfers
 
@@ -324,7 +325,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 376)
+## 4. Current automated coverage (`-selftest`, 390)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -467,7 +468,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 376
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 390
 `-selftest` checks.
 
 | ID | Check | Type | Priority |

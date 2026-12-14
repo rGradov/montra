@@ -70,6 +70,8 @@ MCP_INPUT_STRUCTS = [
     "OperationDeletion",
     "AccountSelection",
     "TransferSelection",
+    "AdjustmentInput",
+    "AdjustmentUpdate",
 ]
 
 # Read serializer + write input used when checking that a model field crosses

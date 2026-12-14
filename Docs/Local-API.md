@@ -64,6 +64,8 @@ go inside the `operation` object or each entry in `rows`.
 | `create_account` | `name`, `currency`. Optional `initial_amount`, `icon_name`, `color`, `is_savings`, and `is_hidden_from_overview` |
 | `create_category` | `name`, `kind`. Optional `is_mandatory`, `icon_name`, `color`, and `parent_id` |
 | `create_operation` | `account_id`, `currency`, `request_id`, `operation` |
+| `create_adjustment` | `account_id`, `request_id`, `actual_balance`. Optional `note` |
+| `update_adjustment` | `operation_id`, `actual_balance`. Optional `note` |
 | `recategorize_operations` | 1 to 100 unique `operation_ids` and the target category or subcategory `category_id` |
 | `create_transfer` | `source_account_id`, `destination_account_id`, `request_id`, `date`, `sent`. Different currencies require `received` |
 | `get_transfer` | `transfer_id` from the transfer creation response or transaction list |
@@ -92,16 +94,40 @@ lists, on their own pages, and in Analytics. You can set the flag at creation.
 
 `list_operations` searches all accounts when `account_id` is omitted. Filtering
 by a parent category includes its subcategories. Supported values for `kind`
-are `expense`, `income`, and `transfer`. The first two exclude transfers.
+are `expense`, `income`, `transfer`, and `adjustment`. Expense and income
+filters exclude transfers and include adjustments of the corresponding sign.
+The adjustment filter finds both signs.
 `from_date` is inclusive and `before_date` is exclusive. To create a subcategory,
 specify a top-level parent of the same kind. `list_categories` returns
 `parent_id` and `effective_is_mandatory`, which reflects inheritance from the parent.
+
+### Balance adjustments
+
+Send the verified actual balance as a signed decimal string in the account's
+currency. For example, `"306"` on an account showing 309 records an operation
+with `kind: "adjustment"`, `amount: "-3"`, and `category: null`. Montra uses
+the account's precision and records the adjustment immediately. Zero
+differences and inputs exceeding the currency precision are rejected.
+
+`create_adjustment` returns `created`, `operation`, and `account`. Save the
+request UUID and retry with the same account, actual balance and note. The
+retry returns the existing operation with `created: false`, even if the
+balance has since changed. Reusing the UUID with different input returns HTTP
+409.
+
+`update_adjustment` returns the updated `operation` and `account`. It
+recalculates the difference against the current balance with the old
+adjustment removed and retains the original account and date. Omit `note`
+to preserve it or send an empty string to clear it. Use
+`preview_delete_operations` and `delete_operations` to remove an adjustment.
+
+### Recategorizing operations
 
 Use `list_operations` to select transactions and `list_categories` to select the
 target category or subcategory. When filtering by a parent, check each result's
 `category.id` because the filter also returns subcategory transactions. All
 selected transactions must match the target category's kind. The command rejects
-transfers. It changes only the category and saves the batch in one transaction.
+transfers and balance adjustments. It changes only the category and saves the batch in one transaction.
 `updated_count` reports the number of changes, and `operations` returns the
 selected records in request order. Repeating the request on the same data
 returns an `updated_count` of zero.

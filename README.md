@@ -100,6 +100,10 @@ checks, and edge cases.
 
 ## Features
 
+- **Balance adjustments.** Enter an account's actual balance in New Transaction.
+  Montra previews the difference and records it as an editable operation.
+  Negative adjustments count as expenses and positive adjustments count as income.
+
 - **Local reminders (macOS).** Get a reminder the day after a missed scheduled
   payment, then every three days until you record or link the payment. You can
   also get an evening reminder on days with no recorded transactions. Configure

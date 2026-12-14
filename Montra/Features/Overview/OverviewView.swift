@@ -773,7 +773,7 @@ private struct RecentOperationRow: View {
                     Text(operation.amountText(masked: masked))
                         .font(AppStyle.Typography.headline.numbers)
                         .monospacedDigit()
-                        .foregroundStyle(operation.kind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
+                        .foregroundStyle(operation.effectiveKind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
                     Text(AppDate.short(operation.date))
                         .font(AppStyle.Typography.metadata)
                         .foregroundStyle(AppColors.textTertiary)

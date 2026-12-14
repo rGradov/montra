@@ -148,14 +148,14 @@ struct OperationsView: View {
         let filtered: [Operation]
         switch filter {
         case .all: filtered = searchMatchedOperations
-        case .expense: filtered = searchMatchedOperations.filter { $0.kind == .expense }
-        case .income: filtered = searchMatchedOperations.filter { $0.kind == .income }
+        case .expense: filtered = searchMatchedOperations.filter { $0.effectiveKind == .expense }
+        case .income: filtered = searchMatchedOperations.filter { $0.effectiveKind == .income }
         }
         switch sort {
         case .date:
             return filtered.sorted { $0.date > $1.date }
         case .amount:
-            return filtered.sorted { $0.amount > $1.amount }
+            return filtered.sorted { $0.reportingAmount > $1.reportingAmount }
         }
     }
 
@@ -187,12 +187,11 @@ struct OperationsView: View {
     private func matchesSearch(_ operation: Operation) -> Bool {
         guard !searchTokens.isEmpty else { return true }
         let haystack = [
-            operation.category?.displayName ?? "",
+            operation.displayTitle,
             operation.account?.name ?? "",
             operation.place,
             operation.note,
-            operation.kind.title,
-            operation.isTransfer ? String(localized: "transaction.transfer") : "",
+            operation.effectiveKind.title,
             MoneyFormat.string(operation.amount, currency: operation.currency),
             "\(operation.amount)",
             AppDate.short(operation.date),
@@ -750,8 +749,8 @@ struct OperationsView: View {
     private func count(for filter: OperationFilter) -> Int {
         switch filter {
         case .all: searchMatchedOperations.count
-        case .expense: searchMatchedOperations.filter { $0.kind == .expense }.count
-        case .income: searchMatchedOperations.filter { $0.kind == .income }.count
+        case .expense: searchMatchedOperations.filter { $0.effectiveKind == .expense }.count
+        case .income: searchMatchedOperations.filter { $0.effectiveKind == .income }.count
         }
     }
 
@@ -917,7 +916,7 @@ struct OperationListRow: View {
                         Text(operation.amountText(masked: masked))
                             .font(AppStyle.Typography.rowTitle.numbers)
                             .monospacedDigit()
-                            .foregroundStyle(operation.kind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
+                            .foregroundStyle(operation.effectiveKind == .income ? AppColors.statusSafeText : AppColors.textPrimary)
 
                         if let badge {
                             AppBadge(text: badge.0, tone: badge.1)
@@ -965,6 +964,8 @@ struct OperationListRow: View {
     private var badge: (String, AppBadge.Tone)? {
         guard !operation.isTransfer else { return nil }
         switch operation.kind {
+        case .adjustment:
+            return nil
         case .income:
             return (String(localized: "transaction.income"), .safe)
         case .expense:

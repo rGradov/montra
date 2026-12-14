@@ -16,6 +16,7 @@ struct OperationSheet: View {
         case expense
         case income
         case transfer
+        case adjustment
 
         var id: String { rawValue }
 
@@ -24,6 +25,7 @@ struct OperationSheet: View {
             case .expense: String(localized: "transaction.expense")
             case .income: String(localized: "transaction.income")
             case .transfer: String(localized: "transaction.transfer")
+            case .adjustment: String(localized: "transaction.adjustment")
             }
         }
 
@@ -32,6 +34,7 @@ struct OperationSheet: View {
             case .expense: "arrow.up.right"
             case .income: "arrow.down.left"
             case .transfer: "arrow.left.arrow.right"
+            case .adjustment: "slider.horizontal.3"
             }
         }
     }
@@ -54,6 +57,8 @@ struct OperationSheet: View {
     @State private var sentText: String
     @State private var receivedText = ""
     @State private var receivedEdited = false
+    @State private var adjustmentText = ""
+    @State private var adjustmentAlert: String?
     @State private var amountText: String
     @State private var accountID: UUID?
     @State private var categoryID: UUID?
@@ -117,6 +122,10 @@ struct OperationSheet: View {
         if case .create = mode, initialTab == .transfer {
             startsInTransfer = true
         }
+        if case .create = mode, initialTab == .adjustment {
+            _kind = State(initialValue: .adjustment)
+            _adjustmentText = State(initialValue: initialAmount)
+        }
         _isTransfer = State(initialValue: startsInTransfer)
         _sentText = State(initialValue: previewSent)
         _repeats = State(initialValue: initialRepeats)
@@ -150,12 +159,44 @@ struct OperationSheet: View {
         amount != nil && selectedAccount != nil && categoryID != nil
     }
 
+    private var isAdjustment: Bool { !isTransfer && kind == .adjustment }
+
+    private var actualBalance: Decimal? {
+        let cleaned = adjustmentText
+            .replacingOccurrences(of: "\u{202F}", with: "")
+            .replacingOccurrences(of: "\u{00A0}", with: "")
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+            .replacingOccurrences(of: "−", with: "-")
+        guard cleaned.range(of: #"^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$"#, options: .regularExpression) != nil,
+              cleaned.filter(\.isNumber).count <= 38 else { return nil }
+        return Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX"))
+    }
+
+    private var adjustmentDelta: Decimal? {
+        guard let selectedAccount, let actualBalance else { return nil }
+        return OperationRepository.adjustmentDelta(account: selectedAccount, actualBalance: actualBalance, editing: editingOperation)
+    }
+
+    private var saveDisabled: Bool {
+        if isTransfer { return !transferIsValid }
+        if isAdjustment { return adjustmentDelta.map { $0 == 0 } ?? true }
+        return !isValid || (repeats && !isEditing && !planIsValid)
+    }
+
     private var selectedTab: FormTab {
-        isTransfer ? .transfer : (kind == .income ? .income : .expense)
+        if isTransfer { return .transfer }
+        switch kind {
+        case .expense: return .expense
+        case .income: return .income
+        case .adjustment: return .adjustment
+        }
     }
 
     private var visibleTabs: [FormTab] {
-        isEditing ? [.expense, .income] : FormTab.allCases
+        if isEditing { return isAdjustment ? [.adjustment] : [.expense, .income] }
+        if sourcePlan != nil { return [.expense, .income, .transfer] }
+        return FormTab.allCases
     }
 
     private var fromAccount: Account? {
@@ -180,6 +221,7 @@ struct OperationSheet: View {
     }
 
     var body: some View {
+        let displayedAdjustment = adjustmentDelta
         VStack(spacing: 0) {
             SheetHeader(
                 title: isEditing ? String(localized: "common.transaction") : String(localized: "transaction.new"),
@@ -189,7 +231,9 @@ struct OperationSheet: View {
 
             VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
                 kindRow
-                if !isTransfer {
+                if isAdjustment {
+                    adjustmentFields
+                } else if !isTransfer {
                     amountField
                 }
             }
@@ -203,6 +247,8 @@ struct OperationSheet: View {
                         if isTransfer {
                             transferFields
                             dateField
+                        } else if isAdjustment {
+                            noteField
                         } else {
                             #if os(iOS)
                             // Two half-width values on a phone leave neither
@@ -249,7 +295,7 @@ struct OperationSheet: View {
                     }
                 }
                 #if os(macOS)
-                .frame(height: isTransfer ? 494 : 413)
+                .frame(height: isAdjustment ? 100 : (isTransfer ? 494 : 413))
                 #else
                 .frame(maxHeight: .infinity)
                 #endif
@@ -264,8 +310,8 @@ struct OperationSheet: View {
                             isConfirmingDelete = true
                         }
                     }
-                    SheetActionButton(title: footerTitle) { save() }
-                        .disabled(isTransfer ? !transferIsValid : (repeats && !isEditing ? (!isValid || !planIsValid) : !isValid))
+                    SheetActionButton(title: footerTitle) { save(displayedAdjustment: displayedAdjustment) }
+                        .disabled(saveDisabled)
                         .keyboardShortcut(.defaultAction)
                 }
                 .frame(maxWidth: .infinity)
@@ -277,9 +323,9 @@ struct OperationSheet: View {
                 Spacer(minLength: AppStyle.Spacing.small)
                 Button(String(localized: "common.cancel")) { dismiss() }
                     .buttonStyle(.montra(.quiet))
-                Button(footerTitle) { save() }
+                Button(footerTitle) { save(displayedAdjustment: displayedAdjustment) }
                     .buttonStyle(.montra(.primary))
-                    .disabled(isTransfer ? !transferIsValid : (repeats && !isEditing ? (!isValid || !planIsValid) : !isValid))
+                    .disabled(saveDisabled)
                     .keyboardShortcut(.defaultAction)
                 #endif
             }
@@ -287,6 +333,10 @@ struct OperationSheet: View {
         .sheetContentFrame(width: 470)
         .background(AppColors.surfaceBase)
         .onAppear(perform: prepare)
+        .onChange(of: selectedAccount?.balance) { oldBalance, newBalance in
+            guard isAdjustment, actualBalance != nil, oldBalance != nil, newBalance != nil else { return }
+            adjustmentAlert = String(localized: "transaction.adjustment_balance_changed")
+        }
         .onChange(of: kind) { _, _ in
             if !availableCategories.contains(where: { $0.id == categoryID }) {
                 categoryID = availableCategories.first?.id
@@ -342,6 +392,14 @@ struct OperationSheet: View {
                 longitude = nil
             }
         }
+        .alert(
+            String(localized: "transaction.adjustment_title"),
+            isPresented: Binding(get: { adjustmentAlert != nil }, set: { if !$0 { adjustmentAlert = nil } })
+        ) {
+            Button(String(localized: "common.ok")) { adjustmentAlert = nil }
+        } message: {
+            Text(adjustmentAlert ?? "")
+        }
         .alert(String(localized: "common.delete_transaction"), isPresented: $isConfirmingDelete) {
             Button(String(localized: "common.delete"), role: .destructive) { deleteOperation() }
             Button(String(localized: "common.cancel"), role: .cancel) {}
@@ -358,7 +416,8 @@ struct OperationSheet: View {
             selection: selectedTab,
             label: { $0.title },
             icon: { $0.icon },
-            onSelect: selectTab
+            onSelect: selectTab,
+            wraps: true
         )
     }
 
@@ -371,6 +430,9 @@ struct OperationSheet: View {
             case .income:
                 isTransfer = false
                 kind = .income
+            case .adjustment:
+                isTransfer = false
+                kind = .adjustment
             case .transfer:
                 isTransfer = true
                 prepareTransferAccounts()
@@ -381,12 +443,49 @@ struct OperationSheet: View {
         }
     }
 
+    private var adjustmentFields: some View {
+        VStack(alignment: .leading, spacing: AppStyle.Spacing.small) {
+            if isEditing, let selectedAccount {
+                FieldLabel(title: String(localized: "common.account"), trailing: selectedAccount.name)
+            } else {
+                accountPicker(title: String(localized: "common.account"), selected: selectedAccount, showsBalance: false) { id in
+                    guard id != selectedAccount?.id else { return }
+                    adjustmentText = ""
+                    accountID = id
+                    fromAccountID = id
+                }
+            }
+            if let selectedAccount {
+                FieldLabel(
+                    title: String(localized: "transaction.adjustment_current_balance"),
+                    trailing: settings.money(selectedAccount.balance, currency: currency)
+                )
+            }
+            amountInput(title: String(localized: "transaction.adjustment_actual_balance"), text: $adjustmentText)
+            HStack(alignment: .firstTextBaseline) {
+                FieldLabel(title: String(localized: "transaction.adjustment_difference"))
+                Text(adjustmentDelta.map {
+                    MoneyFormat.string($0, currency: currency, sign: .always, masked: settings.hideBalances, preservesPrecision: true)
+                } ?? "—")
+                    .font(AppStyle.Typography.callout.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColors.textPrimary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     private var amountField: some View {
+        amountInput(title: String(localized: "common.amount"), text: $amountText)
+    }
+
+    private func amountInput(title: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: AppStyle.Spacing.xxSmallPlus) {
-            FieldLabel(title: String(localized: "common.amount"), trailing: currency.name)
+            FieldLabel(title: title, trailing: currency.name)
 
             HStack(spacing: AppStyle.Spacing.small) {
-                TextField("0", text: $amountText)
+                TextField("0", text: text)
+                    .accessibilityLabel(title)
                     .textFieldStyle(.plain)
                     .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -419,6 +518,7 @@ struct OperationSheet: View {
     private func accountPicker(
         title: String,
         selected: Account?,
+        showsBalance: Bool = true,
         onSelect: @escaping (UUID) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: AppStyle.Spacing.xxSmallPlus) {
@@ -426,7 +526,7 @@ struct OperationSheet: View {
                 Text(title)
                     .font(AppStyle.Typography.callout.weight(.medium))
                     .foregroundStyle(AppColors.textSecondary)
-                if let selected {
+                if showsBalance, let selected {
                     Text(settings.money(selected.balance, currency: selected.currency))
                         .font(AppStyle.Typography.metadata)
                         .foregroundStyle(AppColors.textTertiary)
@@ -757,7 +857,7 @@ struct OperationSheet: View {
 
     private var footerTitle: String {
         if isTransfer { return String(localized: "common.transfer") }
-        if isEditing || sourcePlan != nil { return String(localized: "common.save") }
+        if isEditing || isAdjustment || sourcePlan != nil { return String(localized: "common.save") }
         return repeats ? String(localized: "common.create_schedule") : String(localized: "common.add")
     }
 
@@ -984,9 +1084,28 @@ struct OperationSheet: View {
         if accountID == nil { accountID = accounts.first?.id }
         if categoryID == nil { categoryID = availableCategories.first?.id }
         if isTransfer { prepareTransferAccounts() }
+        if isEditing, isAdjustment, !settings.hideBalances, let selectedAccount {
+            adjustmentText = Self.editableAmount(selectedAccount.balance)
+        }
     }
 
-    private func save() {
+    private func save(displayedAdjustment: Decimal?) {
+        if isAdjustment {
+            guard let account = selectedAccount, let actualBalance,
+                  let displayedAdjustment, displayedAdjustment != 0 else { return }
+            do {
+                try OperationRepository(context: context).saveAdjustment(
+                    account: account, actualBalance: actualBalance, note: note,
+                    editing: editingOperation, expectedDelta: displayedAdjustment
+                )
+                dismiss()
+            } catch OperationRepository.AdjustmentError.balanceChanged {
+                adjustmentAlert = String(localized: "transaction.adjustment_balance_changed")
+            } catch {
+                adjustmentAlert = String(localized: "transaction.adjustment_save_error")
+            }
+            return
+        }
         if isTransfer {
             guard let fromAccount, let toAccount,
                   let sent = sentAmount, let received = receivedAmount,

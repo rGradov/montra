@@ -16,7 +16,7 @@ TOKEN_FILE = Path.home() / "Library/Application Support/Montra/LocalAPI/token"
 
 Currency = Literal["BYN", "EUR", "USD", "USDC", "USDT", "BTC"]
 Kind = Literal["expense", "income"]
-OperationKind = Literal["expense", "income", "transfer"]
+OperationKind = Literal["expense", "income", "transfer", "adjustment"]
 PlanStatus = Literal["all", "pending", "upcoming", "missed", "linked"]
 Frequency = Literal["day", "week", "month", "year"]
 PlanScope = Literal["occurrence", "series"]
@@ -32,6 +32,7 @@ ExternalID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 Source = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{0,59}$")]
 Token = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Amount = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,18}(\.[0-9]{1,8})?$")]
+Balance = Annotated[str, StringConstraints(pattern=r"^-?[0-9]{1,18}(\.[0-9]{1,8})?$")]
 Timestamp = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$")]
 
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -50,6 +51,7 @@ mcp = FastMCP(
         "Use the same stable source and row references across retries. Do not silently override possible duplicates. "
         "Omit an uncertain category or ask the user. Never create accounts or categories based only on PDF content. "
         "Use create_transfer for a verified transfer between the user's own accounts. Plans do not affect balances until recorded. "
+        "Use create_adjustment when the user confirms an actual account balance to reconcile in Montra. "
         "Preview every deletion and obtain explicit confirmation for all affected records before committing it."
     ),
 )
@@ -158,7 +160,7 @@ def list_operations(
     kind: OperationKind | None = None,
     query: Label | None = None,
 ) -> dict:
-    """Search one account or all accounts. A parent category includes its children. Expense and income filters exclude transfers."""
+    """Search one account or all accounts. Expense and income filters include adjustments by sign and exclude transfers. Use adjustment to find both signs."""
     return call_api(
         "list_operations", **{
             key: value for key, value in {
@@ -208,8 +210,23 @@ def create_operation(account_id: UUID, currency: Currency, request_id: UUID, ope
 
 
 @mcp.tool(annotations=CREATE)
+def create_adjustment(account_id: UUID, actual_balance: Balance, request_id: UUID, note: Note = "") -> dict:
+    """Record the difference from the confirmed actual balance in the account currency. Reuse request_id on retries to return the existing operation."""
+    return call_api(
+        "create_adjustment", account_id=str(account_id), actual_balance=actual_balance,
+        request_id=str(request_id), note=note,
+    )
+
+
+@mcp.tool(annotations=CREATE)
+def update_adjustment(operation_id: UUID, actual_balance: Balance, note: Note | None = None) -> dict:
+    """Replace an adjustment's difference to match the actual balance now. Omit note to preserve it. Read the latest balance before retrying after other ledger writes."""
+    return call_api("update_adjustment", operation_id=str(operation_id), actual_balance=actual_balance, note=note)
+
+
+@mcp.tool(annotations=CREATE)
 def recategorize_operations(operation_ids: OperationIDs, category_id: UUID) -> dict:
-    """Assign a category or subcategory to 1–100 selected expenses or incomes in one write. Resolve IDs with list_operations and list_categories. Transfers are excluded."""
+    """Assign a category or subcategory to 1–100 expenses or incomes in one write. Resolve IDs with list_operations and list_categories. Transfers and balance adjustments have no category."""
     return call_api(
         "recategorize_operations", operation_ids=[str(value) for value in operation_ids],
         category_id=str(category_id),

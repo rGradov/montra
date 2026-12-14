@@ -165,15 +165,15 @@ enum Currency: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
 enum MoneyFormat {
     private static let locale = AppLocalization.locale
 
-    private static func formatter(for currency: Currency) -> NumberFormatter {
-        let key = "\(currency.rawValue)-\(currency.fractionDigits)"
+    private static func formatter(for currency: Currency, preservesPrecision: Bool) -> NumberFormatter {
+        let key = "\(currency.rawValue)-\(preservesPrecision)"
         if let cached = cache[key] { return cached }
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
         if AppLocalization.language == "ru" { formatter.groupingSeparator = "\u{202F}" }
         formatter.minimumFractionDigits = currency.fractionDigits
-        formatter.maximumFractionDigits = currency.fractionDigits
+        formatter.maximumFractionDigits = preservesPrecision ? 38 : currency.fractionDigits
         formatter.usesSignificantDigits = false
         cache[key] = formatter
         return formatter
@@ -207,11 +207,12 @@ enum MoneyFormat {
         currency: Currency,
         sign: Sign = .none,
         masked: Bool = false,
-        compact: Bool = false
+        compact: Bool = false,
+        preservesPrecision: Bool = false
     ) -> String {
         if masked { return "••••" }
         let number = NSDecimalNumber(decimal: abs(value))
-        let formatter = compact ? compactFormatter(for: currency) : formatter(for: currency)
+        let formatter = compact ? compactFormatter(for: currency) : formatter(for: currency, preservesPrecision: preservesPrecision)
         let body = formatter.string(from: number) ?? number.stringValue
         let prefix: String
         switch sign {
@@ -300,9 +301,10 @@ enum AppDate {
     }
 }
 
-enum OperationKind: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
+enum OperationKind: String, Codable, Identifiable, Hashable, Sendable {
     case expense
     case income
+    case adjustment
 
     var id: String { rawValue }
 
@@ -310,6 +312,7 @@ enum OperationKind: String, Codable, CaseIterable, Identifiable, Hashable, Senda
         switch self {
         case .expense: String(localized: "transaction.expense")
         case .income: String(localized: "transaction.income")
+        case .adjustment: String(localized: "transaction.adjustment_title")
         }
     }
 
@@ -319,6 +322,7 @@ enum OperationKind: String, Codable, CaseIterable, Identifiable, Hashable, Senda
         switch self {
         case .expense: "−"
         case .income: "+"
+        case .adjustment: ""
         }
     }
 }

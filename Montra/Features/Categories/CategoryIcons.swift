@@ -85,6 +85,8 @@ enum CategoryIcons {
             ["cart.fill", "basket.fill", "fork.knife", "cup.and.saucer.fill", "house.fill"]
         case .income:
             ["banknote.fill", "chart.line.uptrend.xyaxis", "gift.fill", "laptopcomputer", "briefcase.fill"]
+        case .adjustment:
+            []
         }
         return symbols.compactMap { symbol in options.first { $0.symbol == symbol } }
     }

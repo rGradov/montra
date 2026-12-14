@@ -121,6 +121,67 @@ struct OperationRepository {
         try? context.save()
     }
 
+    enum AdjustmentError: Error {
+        case invalidBalance
+        case unchangedBalance
+        case invalidOperation
+        case balanceChanged
+    }
+
+    static func adjustmentDelta(account: Account, actualBalance: Decimal, editing: Operation? = nil) -> Decimal? {
+        guard !actualBalance.isNaN else { return nil }
+        var input = actualBalance
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &input, account.currency.fractionDigits, .plain)
+        guard rounded == actualBalance else { return nil }
+        let original = editing?.account?.id == account.id ? editing?.signedAmount ?? 0 : 0
+        let delta = actualBalance - (account.balance - original)
+        return delta.isNaN ? nil : delta
+    }
+
+    @discardableResult
+    func saveAdjustment(
+        account: Account,
+        actualBalance: Decimal,
+        note: String,
+        editing: Operation? = nil,
+        id: UUID = UUID(),
+        expectedDelta: Decimal? = nil,
+        saveImmediately: Bool = true
+    ) throws -> Operation {
+        if let editing {
+            guard editing.kind == .adjustment, editing.account?.id == account.id else {
+                throw AdjustmentError.invalidOperation
+            }
+        }
+        guard let delta = Self.adjustmentDelta(account: account, actualBalance: actualBalance, editing: editing) else {
+            throw AdjustmentError.invalidBalance
+        }
+        if let expectedDelta, expectedDelta != delta { throw AdjustmentError.balanceChanged }
+        guard delta != 0 else { throw AdjustmentError.unchangedBalance }
+
+        let operation: Operation
+        if let editing {
+            operation = editing
+            operation.amount = delta
+            operation.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            operation = create(
+                kind: .adjustment, amount: delta, account: account, category: nil, date: .now,
+                place: "", latitude: nil, longitude: nil, note: note, saveImmediately: false
+            )
+            operation.id = id
+        }
+        guard saveImmediately else { return operation }
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        return operation
+    }
+
     func delete(_ operations: [Operation]) {
         for operation in operations { context.delete(operation) }
         try? context.save()

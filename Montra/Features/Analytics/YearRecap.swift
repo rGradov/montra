@@ -173,7 +173,8 @@ struct YearRecap {
         rates: ExchangeRates
     ) -> YearPurchaseFact? {
         snapshot.categories.flatMap(\.operations).compactMap { operation -> (Operation, Decimal)? in
-            guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }
+            guard operation.kind != .adjustment,
+                  let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }
             return (operation, amount)
         }.min { lhs, rhs in
             if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
@@ -199,7 +200,7 @@ struct YearRecap {
         rates: ExchangeRates
     ) -> (symbol: String, color: Color) {
         let ranked = day.operations.compactMap { operation -> (Operation, Decimal)? in
-            guard let amount = rates.convert(operation.amount, from: operation.currency, to: currency) else { return nil }
+            guard let amount = rates.convert(operation.reportingAmount, from: operation.currency, to: currency) else { return nil }
             return (operation, amount)
         }
         let operation = ranked.min { lhs, rhs in
@@ -207,6 +208,7 @@ struct YearRecap {
             if lhs.0.date != rhs.0.date { return lhs.0.date < rhs.0.date }
             return lhs.0.id.uuidString < rhs.0.id.uuidString
         }?.0
+        if let operation, operation.kind == .adjustment { return (operation.displayIcon, operation.displayColor) }
         let category = operation?.category
         let top = category?.parent ?? category
         return (top?.iconName ?? "tag.fill", (top?.color ?? .graphite).color)
@@ -225,11 +227,11 @@ struct YearRecap {
     ) -> YearDayFact? {
         var totals: [Date: Decimal] = [:]
         for operation in operations {
-            guard operation.transferID == nil, operation.kind == .income else { continue }
+            guard operation.transferID == nil, operation.effectiveKind == .income else { continue }
             guard operation.date >= rangeStart, operation.date <= rangeEnd else { continue }
             if let category = operation.category, hiddenCategories.contains(category.id) { continue }
             let day = calendar.startOfDay(for: operation.date)
-            totals[day, default: 0] += rates.convert(operation.amount, from: operation.currency, to: currency) ?? 0
+            totals[day, default: 0] += rates.convert(operation.reportingAmount, from: operation.currency, to: currency) ?? 0
         }
         return totals.filter { $0.value > 0 }.max { lhs, rhs in
             if lhs.value != rhs.value { return lhs.value < rhs.value }

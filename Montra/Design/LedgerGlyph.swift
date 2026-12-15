@@ -6,6 +6,9 @@ struct LedgerGlyph: View {
     let symbol: String
     let size: CGFloat
 
+    // Match the optical size of system symbols without moving neighboring labels.
+    private var vectorSize: CGFloat { size * 1.25 }
+
     private static let assets = [
         "airplane": "ph-airplane",
         "arrow.left.arrow.right": "ph-arrows-left-right",
@@ -79,6 +82,7 @@ struct LedgerGlyph: View {
                 .resizable()
                 .renderingMode(.template)
                 .scaledToFit()
+                .frame(width: vectorSize, height: vectorSize)
                 .frame(width: size, height: size)
         } else {
             Image(systemName: AppIconSymbol.resolved(symbol))

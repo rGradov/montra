@@ -1,0 +1,67 @@
+---
+import { sitePath } from '../data/site';
+const mp4 = sitePath('media/showcase.mp4');
+---
+<section id="showcase" class="shell showcase" aria-labelledby="showcase-heading" data-showcase>
+  <h2 class="sr-only" id="showcase-heading">See Montra in action</h2>
+  <video
+    id="montra-demo"
+    muted loop playsinline preload="none" width="1280" height="860"
+    poster={sitePath('media/showcase.webp')}
+    aria-label="Montra for Mac"
+    aria-describedby="showcase-description"
+  >
+    <source src={sitePath('media/showcase.webm')} type={'video/webm; codecs="vp9"'} />
+    <source src={mp4} type="video/mp4" />
+  </video>
+  <p id="showcase-description" class="sr-only">
+    Montra opens on the account overview. The cursor records an expense, then opens Analytics to explore spending by category and over time.
+  </p>
+  <button type="button" class="showcase-toggle" aria-label="Play animation" aria-controls="montra-demo" hidden></button>
+</section>
+
+<script>
+  const showcase = document.querySelector('[data-showcase]');
+  const video = showcase?.querySelector('video');
+  const toggle = showcase?.querySelector<HTMLButtonElement>('button');
+
+  if (showcase && video && toggle) {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let inView = false;
+    let manuallyPaused = false;
+    let manuallyStarted = false;
+
+    function updatePlayback() {
+      if (!video) return;
+      const shouldPlay = inView && !manuallyPaused && (!reducedMotion.matches || manuallyStarted);
+      video.autoplay = shouldPlay;
+      if (shouldPlay) void video.play().catch(() => {});
+      else video.pause();
+    }
+
+    function updateLabel() {
+      if (!toggle || !video) return;
+      const label = video.paused ? 'Play animation' : 'Pause animation';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      manuallyPaused = !video.paused;
+      manuallyStarted = video.paused;
+      updatePlayback();
+    });
+    video.addEventListener('play', updateLabel);
+    video.addEventListener('pause', updateLabel);
+    reducedMotion.addEventListener('change', () => {
+      manuallyStarted = false;
+      updatePlayback();
+    });
+
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updatePlayback();
+    }, { threshold: 0.2 }).observe(showcase);
+  }
+</script>

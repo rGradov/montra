@@ -1,0 +1,92 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { siApple, siGithub } from 'simple-icons';
+import '../styles/site.css';
+import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
+import overview from '../assets/features/overview.webp';
+import { downloadUrl, repository, sitePath } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  page: 'home' | 'changelog' | 'integrations';
+}
+
+const { title, description, page } = Astro.props;
+const home = sitePath();
+const changelog = sitePath('changelog/');
+const integrations = sitePath('integrations/');
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const socialImage = await getImage({ src: overview, width: 1200, format: 'jpeg', quality: 83 });
+const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171615" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <link rel="sitemap" href={sitePath('sitemap-index.xml')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Montra" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(socialImage.src, Astro.site)} />
+    <meta property="og:image:alt" content="Montra’s personal finance dashboard on macOS" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <nav class="header-pill" aria-label="Main navigation">
+        <a href={home} class="brand" aria-label="Montra home">
+          <Image src={appIcon} width={36} height={36} format="webp" alt="" loading="eager" />
+          Montra
+        </a>
+        <div class="header-actions">
+          <a class="header-github" href={repository} aria-label="Montra on GitHub">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg>
+            <span>GitHub</span>
+          </a>
+          <a class="button header-download" href={downloadUrl} aria-label="Download for Mac">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d={siApple.path} /></svg>
+            <span>Download<span class="header-download-platform"> for Mac</span></span>
+          </a>
+        </div>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-5 py-7">
+        <a href={home} class="brand" aria-label="Montra home">
+          <Image src={appIcon} width={30} height={30} format="webp" alt="" />
+          Montra
+        </a>
+        <nav class="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
+          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
+          <a class="nav-link" href={integrations} aria-current={page === 'integrations' ? 'page' : undefined}>Local API and MCP</a>
+          <a class="nav-link inline-flex items-center gap-1.5" href={repository}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg> GitHub</a>
+          <a class="nav-link" href={sitePath('license.txt')}>MIT License</a>
+        </nav>
+        <p class="credit">Made by <a href="https://github.com/rGradov">rGradov</a></p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<script>
+  const heroDownload = document.querySelector('.hero-install .button-primary');
+  const headerDownload = document.querySelector('.header-download');
+
+  if (heroDownload && headerDownload) {
+    new IntersectionObserver(([entry]) => {
+      headerDownload.classList.toggle('is-prominent', entry.boundingClientRect.bottom <= 0);
+    }, { rootMargin: '0px 0px 100% 0px' }).observe(heroDownload);
+  }
+</script>

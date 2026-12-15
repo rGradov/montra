@@ -1,0 +1,155 @@
+---
+import { ArrowUpRight } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import { downloadUrl, releaseHistory, repository } from '../data/site';
+
+const description = 'See what changed in recent versions of Montra, the personal finance tracker for Mac.';
+const formatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+---
+<Site title="Changelog — Montra" description={description} page="changelog">
+  <section class="shell history" aria-labelledby="history-title">
+    <h1 id="history-title">Changelog</h1>
+    <ol class="history-list" role="list">
+      {releaseHistory.map(({ version, date, notes }, index) => (
+        <li id={`v${version}`} class="history-item">
+          <header class="history-meta">
+            <h2><a href={`#v${version}`}>v{version}</a></h2>
+            <time datetime={date}>{formatter.format(new Date(date))}</time>
+            {index === 0 && <span class="history-latest">Latest</span>}
+          </header>
+          <div class="history-detail">
+            <ul>
+              {notes.map(({ topic, detail }) => (
+                <li><strong>{topic}.</strong> {detail}</li>
+              ))}
+            </ul>
+            <div class="history-links">
+              <a href={`${repository}/releases/tag/v${version}`}>Release on GitHub<span class="sr-only"> for version {version}</span> <ArrowUpRight size={13} aria-hidden="true" /></a>
+              {index === 0 && <a href={downloadUrl}>Download for Mac</a>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <a class="history-all" href={`${repository}/releases`}>All GitHub releases <ArrowUpRight size={15} aria-hidden="true" /></a>
+  </section>
+</Site>
+
+<style>
+  .history {
+    max-width: 65rem;
+    padding-block: clamp(3.6rem, 6vw, 4.5rem) max(4.5rem, 8vw);
+  }
+
+  h1 {
+    margin: 0 0 clamp(2.8rem, 5vw, 3.65rem);
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 680;
+    letter-spacing: -.055em;
+    line-height: 1.1;
+  }
+
+  .history-item {
+    display: grid;
+    grid-template-columns: minmax(8.75rem, 11rem) minmax(0, 41rem);
+    gap: 0.9rem clamp(1.25rem, 4vw, 3.5rem);
+    align-items: start;
+    border-top: 1px solid var(--color-line);
+    padding-block: clamp(1.7rem, 3.2vw, 2.3rem);
+    scroll-margin-top: 5.75rem;
+  }
+
+  .history-item:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .history-item:target {
+    border-top-color: var(--color-lilac);
+  }
+
+  .history-meta {
+    display: grid;
+    justify-items: start;
+    gap: .36rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+    font-weight: 680;
+    letter-spacing: -.025em;
+    line-height: 1.3;
+  }
+
+  time {
+    color: var(--color-muted);
+    font: .81rem/1.4 var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .history-latest {
+    border-radius: 999px;
+    background: #332741;
+    color: var(--color-lilac);
+    font-size: .73rem;
+    font-weight: 650;
+    padding: .1rem .55rem;
+  }
+
+  ul {
+    display: grid;
+    gap: .65rem;
+    list-style: circle;
+    padding-inline-start: 1.15rem;
+    line-height: 1.55;
+  }
+
+  ul li::marker {
+    color: var(--color-muted);
+  }
+
+  strong {
+    font-weight: 690;
+  }
+
+  .history-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.4rem;
+    margin-top: 1.15rem;
+    font-size: .84rem;
+    color: var(--color-muted);
+  }
+
+  .history-links a, .history-all {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+  }
+
+  .history-all {
+    margin-top: 1.5rem;
+    color: var(--color-muted);
+    font-size: .9rem;
+  }
+
+  a:hover {
+    color: var(--color-lilac);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+
+  @media (max-width: 40rem) {
+    .history-item {
+      grid-template-columns: 1fr;
+    }
+
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: .35rem .7rem;
+    }
+  }
+</style>

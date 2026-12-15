@@ -1,0 +1,44 @@
+---
+import { Image } from 'astro:assets';
+import { ArrowDownToLine } from '@lucide/astro';
+import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
+import Site from '../layouts/Site.astro';
+import Showcase from '../components/Showcase.astro';
+import Questions from '../components/Questions.astro';
+import FeatureBrowser from '../components/FeatureBrowser.astro';
+import InstallCommand from '../components/InstallCommand.astro';
+import { downloadUrl, latestRelease, sitePath } from '../data/site';
+
+const description = 'Montra is a personal finance tracker for Mac. Track spending and balances across currencies, plan bills, and see what’s left until payday.';
+const product = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Montra',
+  description,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'macOS 15 or later',
+  softwareVersion: latestRelease.version,
+  downloadUrl,
+  license: new URL(sitePath('license.txt'), Astro.site).href,
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+};
+---
+<Site title="Montra — Personal finance for Mac" description={description} page="home">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(product)} />
+  <section class="shell hero" aria-labelledby="hero-title">
+    <Image class="hero-icon" src={appIcon} width={256} height={256} format="webp" alt="Montra" loading="eager" />
+    <h1 id="hero-title">Money in <span>perspective.</span></h1>
+    <p class="hero-description">Personal finance for Mac. See where your money goes, what’s coming up, and what you have left until payday.</p>
+    <div class="hero-install">
+      <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={20} aria-hidden="true" /> Download for Mac</a>
+      <div class="install-divider">or</div>
+      <InstallCommand />
+    </div>
+    <p class="version-line">Free &amp; open source <span aria-hidden="true">·</span> <a href={sitePath(`changelog/#v${latestRelease.version}`)}>v{latestRelease.version}</a> <span aria-hidden="true">·</span> macOS 15+</p>
+  </section>
+
+  <Showcase />
+  <FeatureBrowser />
+
+  <Questions />
+</Site>

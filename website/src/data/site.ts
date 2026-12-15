@@ -1,0 +1,70 @@
+export const repository = 'https://github.com/rGradov/montra';
+export const brewCommand = 'brew install --cask rGradov/tap/mori';
+export const releaseHistory = [
+  {
+    version: '1.2.14', date: '2026-12-14',
+    notes: [
+      { topic: 'Transaction sheet', detail: 'The form stays the same height as you switch between Expense, Income, Transfer, and Adjustment. Each tab has an icon.' },
+      { topic: 'Reduce Motion', detail: 'The form changes immediately when Reduce Motion is enabled. Otherwise, it slides between tabs.' },
+    ],
+  },
+  {
+    version: '1.2.13', date: '2026-12-14',
+    notes: [
+      { topic: 'Transaction tabs', detail: 'All operation types fit on one row. An underline marks the active tab, and the form updates as soon as you switch.' },
+    ],
+  },
+  {
+    version: '1.2.12', date: '2026-12-14',
+    notes: [
+      { topic: 'Balance adjustments', detail: 'Enter an account’s actual balance under New Transaction → Adjustment. Montra previews the difference and records a decrease as an expense or an increase as income. You can edit or delete the adjustment in history.' },
+    ],
+  },
+  {
+    version: '1.2.11', date: '2026-12-12',
+    notes: [
+      { topic: 'Maintenance', detail: 'Bug fixes and improvements. The Homebrew tap updates automatically from the notarized installer attached to this release.' },
+    ],
+  },
+  {
+    version: '1.2.10', date: '2026-12-11',
+    notes: [
+      { topic: 'iCloud conflicts', detail: 'Compare conflicting copies of a transaction, see how each would affect balances, and choose which to keep. The app protects transfers, linked plans, and transactions with ambiguous accounts.' },
+      { topic: 'Sync status', detail: 'Montra requests downloads before uploading pending changes. Download and upload failures appear separately.' },
+      { topic: 'Local API and MCP', detail: 'Both can preview and resolve transaction conflicts.' },
+    ],
+  },
+  {
+    version: '1.2.9', date: '2026-12-10',
+    notes: [
+      { topic: 'Pay periods', detail: 'Switch between pay periods in Overview.' },
+      { topic: 'Year recap', detail: 'In December, opening the current year in Analytics shows its recap.' },
+    ],
+  },
+  {
+    version: '1.2.8', date: '2026-12-09',
+    notes: [
+      { topic: 'Update button', detail: 'The update button moves to the bottom center of the main window, above a short gradient. The sidebar stays in place.' },
+    ],
+  },
+  {
+    version: '1.2.7', date: '2026-12-09',
+    notes: [
+      { topic: 'Update check', detail: 'This build lets Montra 1.2.6 show the update button and install the next release. It contains no behavior changes.' },
+    ],
+  },
+  {
+    version: '1.2.6', date: '2026-12-09',
+    notes: [
+      { topic: 'Window width', detail: 'The main window stays 980 points wide. You can still resize its height.' },
+      { topic: 'Update checks', detail: 'Montra checks for updates in the background when it opens. If an update is available, Update now appears at the bottom of the window. The menu still opens Sparkle.' },
+      { topic: 'Language', detail: 'Choose System, Russian, or English under Settings → General. The change applies at the next launch, and Settings can restart the Mac app for you.' },
+    ],
+  },
+];
+export const latestRelease = releaseHistory[0];
+export const downloadUrl = `${repository}/releases/download/v${latestRelease.version}/Montra-${latestRelease.version}.dmg`;
+
+export function sitePath(path = '') {
+  return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
+}

@@ -1,0 +1,42 @@
+---
+import { Check, Copy, Terminal } from '@lucide/astro';
+import { brewCommand } from '../data/site';
+---
+<div class="install-command" data-install-command>
+  <Terminal size={16} aria-hidden="true" class="shrink-0" />
+  <code>{brewCommand}</code>
+  <button type="button" class="copy-button" aria-label="Copy Homebrew command" title="Copy Homebrew command" hidden>
+    <span data-copy-icon><Copy size={16} aria-hidden="true" /></span>
+    <span data-copy-done hidden><Check size={16} aria-hidden="true" /></span>
+  </button>
+  <span class="sr-only" role="status"></span>
+</div>
+<script>
+  for (const command of document.querySelectorAll<HTMLElement>('[data-install-command]')) {
+    const button = command.querySelector<HTMLButtonElement>('button');
+    const status = command.querySelector('[role="status"]');
+    const defaultIcon = command.querySelector('[data-copy-icon]');
+    const doneIcon = command.querySelector('[data-copy-done]');
+    if (!button || !status || !defaultIcon || !doneIcon || !navigator.clipboard) continue;
+
+    button.hidden = false;
+    let reset: ReturnType<typeof setTimeout>;
+
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(command.querySelector('code')?.textContent ?? '');
+        defaultIcon.setAttribute('hidden', '');
+        doneIcon.removeAttribute('hidden');
+        status.textContent = 'Copied Homebrew command.';
+        clearTimeout(reset);
+        reset = setTimeout(() => {
+          defaultIcon.removeAttribute('hidden');
+          doneIcon.setAttribute('hidden', '');
+          status.textContent = '';
+        }, 2000);
+      } catch {
+        status.textContent = 'Select the command to copy it manually.';
+      }
+    });
+  }
+</script>

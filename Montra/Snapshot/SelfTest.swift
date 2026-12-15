@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import CloudKit
 import Foundation
 import SwiftData
 import SwiftUI
@@ -2222,6 +2223,16 @@ enum SelfTest {
                     && (try? OperationConflict.list(in: mirror).isEmpty) == true,
                   "выбранная операция остаётся, копия удаляется и счёт сохраняется")
         }
+
+        let recordError = NSError(domain: CKErrorDomain, code: CKError.Code.serverRecordChanged.rawValue)
+        let mirrorError = NSError(domain: CKErrorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: "CKInternalErrorDomain", code: 1011, userInfo: [
+                CKPartialErrorsByItemIDKey: ["private-record": recordError],
+            ]),
+            CKPartialErrorsByItemIDKey: ["private-record": recordError],
+        ])
+        check(SyncService.nestedMirrorErrorCodes(mirrorError) == ["CKErrorDomain 14", "CKInternalErrorDomain 1011"],
+              "диагностика CloudKit показывает вложенные коды без идентификаторов записей")
 
         let failedExport = SyncService.previewWithExportFailure()
         let deferredMirror = NSError(domain: NSCocoaErrorDomain, code: 134419)

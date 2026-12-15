@@ -365,9 +365,10 @@ final class SyncService: ObservableObject {
                 return
             }
             Self.mirrorLogger.error("CloudKit event \(type.rawValue, privacy: .public) failed: \(domain, privacy: .public) \(code, privacy: .public)")
-            // Descriptions and userInfo can include records or account details.
-            if let underlyingError = error?.userInfo[NSUnderlyingErrorKey] as? NSError {
-                Self.mirrorLogger.error("Underlying CloudKit error: \(underlyingError.domain, privacy: .public) \(underlyingError.code, privacy: .public)")
+            if let error {
+                for code in Self.nestedMirrorErrorCodes(error) {
+                    Self.mirrorLogger.error("CloudKit nested error: \(code, privacy: .public)")
+                }
             }
         }
         switch type {
@@ -376,6 +377,25 @@ final class SyncService: ObservableObject {
         case .setup: break
         @unknown default: break
         }
+    }
+
+    /// Keep record IDs and descriptions out of the diagnostics.
+    static func nestedMirrorErrorCodes(_ root: NSError) -> [String] {
+        var pending = [root]
+        var visited: Set<ObjectIdentifier> = [ObjectIdentifier(root)]
+        var codes: Set<String> = []
+        while let error = pending.popLast() {
+            let partialErrors = error.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: NSError]
+            var children = partialErrors.map { Array($0.values) } ?? []
+            if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+                children.append(underlying)
+            }
+            for child in children where visited.insert(ObjectIdentifier(child)).inserted {
+                codes.insert("\(child.domain) \(child.code)")
+                pending.append(child)
+            }
+        }
+        return codes.sorted()
     }
 
     private func observeMirrorEvents() {

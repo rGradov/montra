@@ -139,7 +139,8 @@ log show --last 10m --info --style compact --predicate 'process == "Montra" AND 
 ```
 
 Mirror events report the event type (0 setup, 1 import, 2 export) and error
-domain and code. Core Data can defer a request or decline it because a
+domain and code, including per-item errors when CloudKit supplies them. The log
+contains error codes without record identifiers or contents. Core Data can defer a request or decline it because a
 duplicate is queued. These events preserve the previous result and pull time.
 
 | Symptom | Cause |

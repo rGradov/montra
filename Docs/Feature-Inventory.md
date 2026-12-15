@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **393 checks** in `-selftest` and full screen
+> Automated coverage includes **394 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -325,7 +325,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 393)
+## 4. Current automated coverage (`-selftest`, 394)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -468,7 +468,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 393
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 394
 `-selftest` checks.
 
 | ID | Check | Type | Priority |
@@ -530,7 +530,7 @@ period-rule sync and settings KVS are still open.
 | `SYN-08` | Pull and send failures are tracked independently of iCloud account availability. A successful pull leaves any send failure visible and a successful send preserves the pull time. Manual requests join any in-flight request. | unit/ui | P0 |
 | `SYN-09` | When two copies of an account, category, operation, or planned payment share an ID but differ in content, reconciliation leaves both intact and reports a conflict. Identical copies remain eligible for collapse. Different operation IDs are never matched by date or amount. | unit/manual | P0 |
 | `SYN-10` | The iCloud conflict sheet compares copies of an operation, shows the effect of each choice on the affected balances, and requires confirmation before removing other copies. It rejects stale previews and protects transfers, linked plans, and ambiguous accounts. The Local API and MCP enforce the same preview and authorization. | unit/ui/integration | P0 |
-| `SYN-11` | Deferred and duplicate CloudKit requests preserve the previous transfer status and pull timestamp. They do not finish the initial import or trigger reconciliation. Failed mirror events log error domains and codes for device-side diagnosis. | unit/manual | P1 |
+| `SYN-11` | Deferred and duplicate CloudKit requests preserve the previous transfer status and pull timestamp. They do not finish the initial import or trigger reconciliation. Failed mirror events log error domains and codes, including per-item errors, for device-side diagnosis. | unit/manual | P1 |
 
 ## Period and year stories (macOS)
 

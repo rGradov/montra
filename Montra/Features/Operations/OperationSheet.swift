@@ -846,7 +846,7 @@ struct OperationSheet: View {
                         .font(.system(size: 12))
                         .accessibilityHidden(true)
                 } else {
-                    Image(systemName: AppIconSymbol.resolved(category.iconName))
+                    LedgerGlyph(symbol: category.iconName, size: 13)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(isSelected ? AppColors.textPrimary : category.color.color)
                         .accessibilityHidden(true)

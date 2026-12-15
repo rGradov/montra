@@ -20,8 +20,10 @@ enum SelfTest {
         }
 
         let categorySymbols = CategoryIcons.options.map(\.symbol)
-        let missingSymbols = categorySymbols.filter {
-            NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil
+        let ledgerSymbols = Set(categorySymbols + AccountIconCatalog.symbols + ["arrow.left.arrow.right", "slider.horizontal.3"])
+        let missingSymbols = ledgerSymbols.filter {
+            guard let asset = LedgerGlyph.assetName(for: $0), AppAssets.image(named: asset) != nil else { return true }
+            return NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil
         }
         let entities = Dictionary(uniqueKeysWithValues: ModelContainerFactory.schema.entities.map { ($0.name, $0) })
         let unpaired = ModelContainerFactory.schema.entities.flatMap { entity in

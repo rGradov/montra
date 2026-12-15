@@ -295,7 +295,7 @@ struct IconTile: View {
                     .background { tileBackground }
                     .overlay { rim }
             } else if let symbol, !symbol.isEmpty {
-                Image(systemName: AppIconSymbol.resolved(symbol))
+                LedgerGlyph(symbol: symbol, size: size * 0.55)
                     .font(.system(size: size * 0.46, weight: .medium))
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.18), radius: 0.5, y: 0.5)
@@ -327,7 +327,7 @@ struct AccountGlyph: View {
                 Text(icon)
                     .font(.system(size: size + 1))
             } else {
-                Image(systemName: AppIconSymbol.resolved(icon))
+                LedgerGlyph(symbol: icon, size: size)
                     .font(.system(size: size, weight: .medium))
                     .foregroundStyle(color)
             }

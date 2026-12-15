@@ -18,7 +18,7 @@ struct PeriodRecap {
         PeriodService.currentPeriod(in: periods, at: now)
     }
 
-    /// A month that contains `now` is told through that instant. Any other month
+    /// A month that contains `now` is told through the current local day. Any other month
     /// is told through its last day, so a closed month is complete and a future
     /// month still includes operations already recorded in it.
     static func clock(for period: Period, now: Date) -> Date {
@@ -35,7 +35,7 @@ struct PeriodRecap {
         self.currency = currency
         let snapshot = AnalyticsEngine.snapshot(
             range: AnalyticsEngine.periodRange(period: period, previous: nil, now: now),
-            operations: operations.filter { $0.date <= now }, displayCurrency: currency, rates: rates,
+            operations: operations, displayCurrency: currency, rates: rates,
             hiddenCategoryIDs: hiddenCategories, now: now
         )
         income = snapshot.income

@@ -40,6 +40,24 @@ enum AnalyticsFilter: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    typealias Counts = (all: Int, mandatory: Int, free: Int)
+
+    func count(in counts: Counts) -> Int {
+        switch self {
+        case .all: counts.all
+        case .mandatory: counts.mandatory
+        case .free: counts.free
+        }
+    }
+
+    static func available(in counts: Counts) -> [Self] {
+        allCases.filter { $0.count(in: counts) > 0 }
+    }
+
+    func resolved(in counts: Counts) -> Self {
+        count(in: counts) > 0 ? self : .all
+    }
+
     var title: String {
         switch self {
         case .all: String(localized: "common.all")
@@ -181,7 +199,7 @@ struct AnalyticsSnapshot {
     var hasSavings: Bool { !savingsByCurrency.isEmpty }
     var todayDay: Int? { range.isCurrent && range.elapsedDays > 0 ? range.elapsedDays : nil }
 
-    var filterCounts: (all: Int, mandatory: Int, free: Int) {
+    var filterCounts: AnalyticsFilter.Counts {
         let essential = categories.filter(\.isMandatory).count
         return (categories.count, essential, max(0, categories.count - essential))
     }

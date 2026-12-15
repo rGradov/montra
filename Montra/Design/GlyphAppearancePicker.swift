@@ -287,7 +287,7 @@ struct GlyphTile: View {
             Text(value)
                 .font(.system(size: 17))
         } else {
-            Image(systemName: AppIconSymbol.resolved(value))
+            LedgerGlyph(symbol: value, size: 16)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(isSelected ? AppColors.textPrimary : AppColors.textSecondary)
         }

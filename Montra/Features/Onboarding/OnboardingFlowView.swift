@@ -1115,7 +1115,7 @@ private struct OnboardingCategoryChip: View {
                         .font(.system(size: 11))
                         .accessibilityHidden(true)
                 } else {
-                    Image(systemName: AppIconSymbol.resolved(icon))
+                    LedgerGlyph(symbol: icon, size: 12)
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(isSelected ? AppColors.textPrimary : color)
                         .accessibilityHidden(true)

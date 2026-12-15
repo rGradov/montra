@@ -20,7 +20,7 @@ struct ListRowIcon: View {
                 Text(symbol)
                     .font(.system(size: glyphSize + 1))
             } else {
-                Image(systemName: AppIconSymbol.resolved(symbol.isEmpty ? "questionmark" : symbol))
+                LedgerGlyph(symbol: symbol.isEmpty ? "questionmark" : symbol, size: glyphSize)
                     .symbolRenderingMode(.monochrome)
                     .font(.system(size: glyphSize, weight: .medium))
             }

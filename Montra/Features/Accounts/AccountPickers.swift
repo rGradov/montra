@@ -61,7 +61,7 @@ struct IconPicker: View {
                 Button {
                     selection = symbol
                 } label: {
-                    Image(systemName: symbol)
+                    LedgerGlyph(symbol: symbol, size: 16)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(selection == symbol ? AppColors.textPrimary : AppColors.textSecondary)
                         .frame(width: 34, height: 30)

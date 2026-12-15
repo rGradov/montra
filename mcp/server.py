@@ -276,7 +276,7 @@ def delete_account(account_id: UUID, preview_token: Token) -> dict:
 
 @mcp.tool(annotations=READ)
 def get_period_recap(period_id: UUID | None = None) -> dict:
-    """Return the current financial period through now, or select a past period by ID.
+    """Return the current financial period through today in Montra's time zone, or a past period by ID.
 
     Savings use the original spending-account debit or credit. Read
     savings_by_currency for all subtotals without conversion.

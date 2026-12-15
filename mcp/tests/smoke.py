@@ -341,6 +341,17 @@ async def exercise(port: int) -> None:
         assert (await call("delete_operations", operation_ids=ids, preview_token=deletion["preview_token"]))["deleted_operation_count"] == 2
         assert (await call("list_operations", account_id=card_id))["account"]["balance"] == "309"
 
+        # A recorded income later today counts, while tomorrow stays outside the current recap.
+        today_end = datetime.now().replace(hour=23, minute=59, second=59, microsecond=0)
+        tomorrow = today_end + timedelta(seconds=1)
+        baseline = Decimal((await call("get_period_recap"))["recap"]["income"])
+        for date, amount in ((today_end, "5480"), (tomorrow, "200")):
+            await call("create_operation", account_id=spending["id"], currency="EUR", request_id=str(uuid4()),
+                       operation={"kind": "income", "amount": amount, "date": date.astimezone().isoformat()})
+        status, recap_today = http_command(port, {"action": "get_period_recap"})
+        assert status == 200 and Decimal(recap_today["recap"]["income"]) == baseline + 5480
+        assert await call("get_period_recap") == recap_today
+
 
 async def main() -> None:
     with fixture() as port:

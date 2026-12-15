@@ -131,6 +131,17 @@ saves a pending context at quit.
 
 ## Troubleshooting
 
+On the Mac showing a sync error, press **Sync now**, then read the recent
+CloudKit diagnostics:
+
+```sh
+log show --last 10m --info --style compact --predicate 'process == "Montra" AND subsystem == "app.finance.montra" AND category == "cloudkit"'
+```
+
+Mirror events report the event type (0 setup, 1 import, 2 export) and error
+domain and code. Core Data can defer a request or decline it because a
+duplicate is queued. These events preserve the previous result and pull time.
+
 | Symptom | Cause |
 |---|---|
 | `No profiles for '<bundle id>' were found` | Automatic signing has no profile; pass `-allowProvisioningUpdates` or use a manual profile |

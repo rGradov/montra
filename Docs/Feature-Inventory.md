@@ -3,7 +3,7 @@
 As of **November 15, 2026**. The code in `Montra/` is the source of truth.
 Each area has IDs, checks, expected outcomes, and negative or edge cases.
 
-> Automated coverage includes **390 checks** in `-selftest` and full screen
+> Automated coverage includes **393 checks** in `-selftest` and full screen
 > rendering with `-snapshot`. See sections 4 and 5 for coverage and gaps.
 
 ## 0. How to use this inventory
@@ -325,7 +325,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 10. **Accessibility.** All actions are keyboard-accessible. Reduce Motion
     leaves content available.
 
-## 4. Current automated coverage (`-selftest`, 390)
+## 4. Current automated coverage (`-selftest`, 393)
 
 - Period generation, continuity, February clamping, fixed length, manual edits,
   and neighboring boundaries.
@@ -352,7 +352,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 - Plans cover monthly clamping, weekly days, series, unchanged balance, linking,
   missed and upcoming filters, and series deletion.
 - Analytics totals, free/mandatory split, savings in/out, including a cross-currency deposit counted once at the source debit in Analytics expenses and a withdrawal credited to the period remainder, with story spending excluding transfers and story savings using the same spending-account debit and credit grouped by original currency. Foreign-currency savings flows remain separate from the display-currency chart and remainder, category rollup, previous-period comparison, cumulative endpoint, daily heat levels and their operations, per-day category groups that add up to the day total and operation count, filter counts, average, median of the spending days and their count, chart ceiling, month range, and current-year range with elapsed days.
-- Period stories use the open salary period through the viewing time. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
+- Period stories include recorded transactions through the current local day, including a salary recorded with a later time that day. Transactions on subsequent days stay outside the current recap. The scene list skips the largest expense when there is none, an empty period stays open, the mosaic stays inside the sheet, and the poster PNG is 1080×1350.
 - The year story is derived from the same year range as Analytics. The plaque is shown only for the current year in December. The top three categories, the heaviest day, and the largest purchase exclude transfers and investment set-asides (the investments starter, or a category with that name). Those set-asides increase net savings; a transfer already counted as savings is not added again. The richest day is income with transfers and that investment income left out. A zero savings total is omitted, and the year poster PNG is 1080×1350. Digit columns of a counting figure stay on the final string. The analytics page still counts an investment-category expense as spending.
 - Formatting and pluralization.
 - Spotlight ledger covers accounts, categories, subcategories, transfers,
@@ -468,7 +468,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 
 As of **November 14, 2026**. These checks cover the iOS/iPadOS shell and its
 differences from the Mac. Automated coverage is the iOS data self-test
-(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 390
+(`-iostest`, all iOS checks) plus the iOS screenshot pass; macOS keeps its 393
 `-selftest` checks.
 
 | ID | Check | Type | Priority |
@@ -530,6 +530,7 @@ period-rule sync and settings KVS are still open.
 | `SYN-08` | Pull and send failures are tracked independently of iCloud account availability. A successful pull leaves any send failure visible and a successful send preserves the pull time. Manual requests join any in-flight request. | unit/ui | P0 |
 | `SYN-09` | When two copies of an account, category, operation, or planned payment share an ID but differ in content, reconciliation leaves both intact and reports a conflict. Identical copies remain eligible for collapse. Different operation IDs are never matched by date or amount. | unit/manual | P0 |
 | `SYN-10` | The iCloud conflict sheet compares copies of an operation, shows the effect of each choice on the affected balances, and requires confirmation before removing other copies. It rejects stale previews and protects transfers, linked plans, and ambiguous accounts. The Local API and MCP enforce the same preview and authorization. | unit/ui/integration | P0 |
+| `SYN-11` | Deferred and duplicate CloudKit requests preserve the previous transfer status and pull timestamp. They do not finish the initial import or trigger reconciliation. Failed mirror events log error domains and codes for device-side diagnosis. | unit/manual | P1 |
 
 ## Period and year stories (macOS)
 

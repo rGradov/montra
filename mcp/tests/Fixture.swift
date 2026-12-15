@@ -25,7 +25,9 @@ struct Fixture {
         closed.id = UUID(uuidString: "3b80bd27-2229-4238-8eab-3b22ef9fb700")!
         context.insert(closed)
         let now = Date.now
-        context.insert(Period(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(3600)))
+        let dayAfterTomorrow = Calendar.current.date(byAdding: .day, value: 2,
+                                                      to: Calendar.current.startOfDay(for: now))!
+        context.insert(Period(start: now.addingTimeInterval(-3_600), end: dayAfterTomorrow.addingTimeInterval(-1)))
         try context.save()
 
         let server = try LocalHTTPServer(port: port)

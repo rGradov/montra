@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import CloudKit
 import Foundation
 import SwiftData
 import SwiftUI
@@ -219,7 +220,7 @@ enum SelfTest {
         let future = fresh.first { $0.contains(date(year: 2026, month: 12, day: 20)) }!
         let open = fresh.first { $0.contains(viewing) }!
         check(PeriodRecap.clock(for: future, now: viewing) == future.end, "другой месяц итогов считается до своего конца")
-        check(PeriodRecap.clock(for: open, now: viewing) == viewing, "открытый месяц итогов считается до текущего момента")
+        check(PeriodRecap.clock(for: open, now: viewing) == viewing, "открытый месяц итогов использует текущий день")
         let edges = [open.start.addingTimeInterval(-1), open.start, open.start, open.end, open.end.addingTimeInterval(1)]
         check(PeriodService.recordCount(in: open, sortedRecords: edges, date: \.self) == 3, "счётчик включает обе границы периода и повторяющиеся даты")
         let rates = ExchangeRates(bynPerUnit: [.byn: 1], date: nil, fetchedAt: nil, source: .fallback)
@@ -239,16 +240,19 @@ enum SelfTest {
             hiddenCategories: [],
             now: PeriodRecap.clock(for: future, now: viewing)
         )
+        let openingDay = date(year: 2026, month: 12, day: 15)
+        let eveningIncome = Operation(kind: .income, amount: 5_480, currency: .byn,
+                                      date: openingDay.addingTimeInterval(7 * 3_600), account: nil, category: nil)
         let earlyRecap = PeriodRecap(
             period: future,
-            operations: [laterIncome],
+            operations: [laterIncome, eveningIncome],
             currency: .byn,
             rates: rates,
             hiddenCategories: [],
-            now: viewing
+            now: PeriodRecap.clock(for: future, now: openingDay)
         )
         check(fullRecap.income == 10, "итоги месяца включают операцию, которая в нём уже есть")
-        check(earlyRecap.income == 0, "итоги без конца периода пропускают операцию впереди")
+        check(earlyRecap.income == 5_480, "в первый день история включает вечерний доход и пропускает последующие дни")
 
         // 5. Account balance = initial + income − expense.
         let account = Account(name: "Тест", currency: .byn, initialAmount: 100, iconName: "creditcard.fill", color: .blue)
@@ -404,12 +408,12 @@ enum SelfTest {
               PeriodRecap.current(in: [analyticsPrevious, analyticsPeriod], now: closedAt) == nil,
               "история выбирает текущий зарплатный период по его фактическим границам")
         let liveAt = analyticsOps[0].date
-        let futureExpense = Operation(kind: .expense, amount: 900, currency: .byn,
-                                      date: liveAt.addingTimeInterval(1), account: analyticsAccount, category: analyticsFood)
-        let live = PeriodRecap(period: analyticsPeriod, operations: analyticsOps + [futureExpense], currency: .byn,
+        let eveningExpense = Operation(kind: .expense, amount: 900, currency: .byn,
+                                       date: liveAt.addingTimeInterval(1), account: analyticsAccount, category: analyticsFood)
+        let live = PeriodRecap(period: analyticsPeriod, operations: analyticsOps + [eveningExpense], currency: .byn,
                                rates: .fallback, hiddenCategories: [], now: liveAt)
-        check(live.expenses == 600 && live.largest?.amount == 600 && live.income == 0,
-              "текущая история исключает будущие операции, включая более поздние сегодня")
+        check(live.expenses == 1_500 && live.largest?.amount == 900 && live.income == 0,
+              "текущая история включает расходы позднее сегодня и исключает расходы следующих дней")
         let recap = PeriodRecap(period: analyticsPeriod, operations: analyticsOps, currency: .byn, rates: .fallback,
                                 hiddenCategories: [analyticsHousing.id], now: closedAt)
         check(recap.expenses == 400 && recap.income == 1000 && recap.saved == 50 && recap.largest?.amount == 400,
@@ -2220,14 +2224,37 @@ enum SelfTest {
                   "выбранная операция остаётся, копия удаляется и счёт сохраняется")
         }
 
+        let recordError = NSError(domain: CKErrorDomain, code: CKError.Code.serverRecordChanged.rawValue)
+        let mirrorError = NSError(domain: CKErrorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: "CKInternalErrorDomain", code: 1011, userInfo: [
+                CKPartialErrorsByItemIDKey: ["private-record": recordError],
+            ]),
+            CKPartialErrorsByItemIDKey: ["private-record": recordError],
+        ])
+        check(SyncService.nestedMirrorErrorCodes(mirrorError) == ["CKErrorDomain 14", "CKInternalErrorDomain 1011"],
+              "диагностика CloudKit показывает вложенные коды без идентификаторов записей")
+
         let failedExport = SyncService.previewWithExportFailure()
+        let deferredMirror = NSError(domain: NSCocoaErrorDomain, code: 134419)
+        let duplicateRequest = NSError(domain: NSCocoaErrorDomain, code: 134417)
+        failedExport.noteMirrorEvent(.import, succeeded: false, at: failedPull, error: deferredMirror)
+        check(!failedExport.importDidFinish && !failedExport.importFailed && failedExport.lastSuccessfulPull == nil,
+              "отложенный первый импорт не завершает загрузку и не показывает ошибку")
+        failedExport.noteMirrorEvent(.export, succeeded: false, at: failedPull, error: duplicateRequest)
+        check(failedExport.exportFailed, "дублирующий запрос не скрывает предыдущую ошибку отправки")
         failedExport.noteImportFinished(succeeded: true, at: firstPull)
         check(failedExport.isConnected && failedExport.appearance.needsAttention,
               "успешный импорт не скрывает ошибку отправки и позволяет повторить синхронизацию")
         failedExport.noteExportFinished(succeeded: true)
         check(!failedExport.appearance.needsAttention && failedExport.lastSuccessfulPull == firstPull,
               "успешная отправка убирает свою ошибку и не меняет время импорта")
-        failedExport.noteImportFinished(succeeded: false, at: emptyPull)
+        failedExport.noteMirrorEvent(.export, succeeded: false, at: emptyPull, error: deferredMirror)
+        failedExport.noteMirrorEvent(.import, succeeded: false, at: emptyPull, error: duplicateRequest)
+        check(!failedExport.appearance.needsAttention && failedExport.lastSuccessfulPull == firstPull
+              && failedExport.importEpoch == 1,
+              "системная отсрочка не меняет статус, время импорта и эпоху сверки")
+        failedExport.noteMirrorEvent(.import, succeeded: false, at: emptyPull,
+                                     error: NSError(domain: NSCocoaErrorDomain, code: 134410))
         check(failedExport.appearance.needsAttention && failedExport.importEpoch == 1,
               "ошибка загрузки видима и не запускает сверку записей")
 

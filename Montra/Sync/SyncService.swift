@@ -1,6 +1,7 @@
 import CloudKit
 import CoreData
 import Foundation
+import OSLog
 import SwiftData
 #if os(macOS)
 import Security
@@ -66,6 +67,7 @@ struct CloudSyncAppearance {
 @MainActor
 final class SyncService: ObservableObject {
     static let shared = SyncService()
+    private static let mirrorLogger = Logger(subsystem: "app.finance.montra", category: "cloudkit")
 
     /// The value the app uses once the container exists in the developer
     /// account and the entitlement is added. Derived from the bundle id because
@@ -283,7 +285,7 @@ final class SyncService: ObservableObject {
         isEnabled = true
         lastSuccessfulPull = UserDefaults.standard.object(forKey: Self.lastSuccessfulImportDefaultsKey) as? Date
         if !importDidFinish { importMayBePending = true }
-        observeImportEvents()
+        observeMirrorEvents()
         refresh()
         timer?.invalidate()
         // CloudKit decides when to transfer. The import event, not this timer,
@@ -346,7 +348,57 @@ final class SyncService: ObservableObject {
         exportFailed = !succeeded
     }
 
-    private func observeImportEvents() {
+    func noteMirrorEvent(
+        _ type: NSPersistentCloudKitContainer.EventType,
+        succeeded: Bool,
+        at endDate: Date,
+        error: NSError?
+    ) {
+        if !succeeded {
+            let domain = error?.domain ?? "unknown"
+            let code = error?.code ?? 0
+            // Core Data cancels redundant queued requests (TN3163) and can
+            // defer work until the system permits it to run. Neither event
+            // completes an import or supersedes any previous transfer error.
+            if type != .setup, domain == NSCocoaErrorDomain, code == 134417 || code == 134419 {
+                Self.mirrorLogger.info("CloudKit event \(type.rawValue, privacy: .public) deferred: \(domain, privacy: .public) \(code, privacy: .public)")
+                return
+            }
+            Self.mirrorLogger.error("CloudKit event \(type.rawValue, privacy: .public) failed: \(domain, privacy: .public) \(code, privacy: .public)")
+            if let error {
+                for code in Self.nestedMirrorErrorCodes(error) {
+                    Self.mirrorLogger.error("CloudKit nested error: \(code, privacy: .public)")
+                }
+            }
+        }
+        switch type {
+        case .import: noteImportFinished(succeeded: succeeded, at: endDate)
+        case .export: noteExportFinished(succeeded: succeeded)
+        case .setup: break
+        @unknown default: break
+        }
+    }
+
+    /// Keep record IDs and descriptions out of the diagnostics.
+    static func nestedMirrorErrorCodes(_ root: NSError) -> [String] {
+        var pending = [root]
+        var visited: Set<ObjectIdentifier> = [ObjectIdentifier(root)]
+        var codes: Set<String> = []
+        while let error = pending.popLast() {
+            let partialErrors = error.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: NSError]
+            var children = partialErrors.map { Array($0.values) } ?? []
+            if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+                children.append(underlying)
+            }
+            for child in children where visited.insert(ObjectIdentifier(child)).inserted {
+                codes.insert("\(child.domain) \(child.code)")
+                pending.append(child)
+            }
+        }
+        return codes.sorted()
+    }
+
+    private func observeMirrorEvents() {
         guard importObserver == nil else { return }
         importObserver = NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
@@ -358,13 +410,10 @@ final class SyncService: ObservableObject {
                   let endDate = event.endDate else { return }
             let type = event.type
             let succeeded = event.succeeded
+            let error = event.error as NSError?
             Task { @MainActor in
                 guard let self, self.isEnabled else { return }
-                if type == .import {
-                    self.noteImportFinished(succeeded: succeeded, at: endDate)
-                } else if type == .export {
-                    self.noteExportFinished(succeeded: succeeded)
-                }
+                self.noteMirrorEvent(type, succeeded: succeeded, at: endDate, error: error)
             }
         }
     }

@@ -1,7 +1,7 @@
 cask "mori" do
-  version "1.2.14"
+  version "1.2.16"
   # Later releases replace this checksum in .github/workflows/update-homebrew-tap.yml.
-  sha256 "f35096e6075381acd3956a6cdf70bda68162ea275f587bde3516393035aeda3e"
+  sha256 "422f99e438d8511fd8a9fb31b6c52055c69c4ec1aaccd7bc0b1608e8518e92da"
 
   url "https://github.com/rGradov/montra/releases/download/v#{version}/Montra-#{version}.dmg"
   name "Montra"

@@ -171,6 +171,26 @@ enum SnapshotRunner {
             pickerContext.rollback()
         }
 
+        let storyCalendar = Calendar.current
+        if let viewingDate = storyCalendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 14)),
+           let payday = storyCalendar.date(bySettingHour: 19, minute: 1, second: 0, of: viewingDate),
+           let end = storyCalendar.date(from: DateComponents(year: 2027, month: 1, day: 14, hour: 23, minute: 59)) {
+            let period = Period(start: storyCalendar.startOfDay(for: viewingDate), end: end)
+            let income = Operation(kind: .income, amount: 5_480, currency: .byn, date: payday, account: nil, category: nil)
+            let expense = Operation(kind: .expense, amount: 20, currency: .byn,
+                                    date: viewingDate.addingTimeInterval(-60), account: nil, category: nil)
+            let paydayOperations = [income, expense]
+            let previousCutoff = paydayOperations.filter { $0.date <= viewingDate }
+            for (name, operations) in [("story-payday-income-before", previousCutoff),
+                                       ("story-payday-income", paydayOperations)] {
+                let recap = PeriodRecap(period: period, operations: operations, currency: .byn,
+                                        rates: previewRates.rates, hiddenCategories: [], now: viewingDate)
+                render(PeriodStoryViewer(recap: recap, masked: false, settledScene: .income),
+                       size: CGSize(width: 1040, height: 680),
+                       colorScheme: .dark, name: name, in: directory)
+            }
+        }
+
         // Exercise the identical renderer used by the save panel, including its fixed pixel size.
         if let period = PeriodService.currentPeriod(in: PeriodService.allPeriods(context), at: .now),
            let operations = try? context.fetch(FetchDescriptor<Operation>()) {

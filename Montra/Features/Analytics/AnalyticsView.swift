@@ -750,15 +750,15 @@ struct AnalyticsView: View {
                 for: selectedMonth ?? selectedPeriod?.end ?? now
             )?.start
         }
-        withAnimation(reduceMotion ? nil : AppMotion.page) {
-            scope = newScope
-        }
+        // The year recap changes the layout. Only animate the selector.
+        scope = newScope
     }
 }
 
 // MARK: - Header controls
 
 private struct AnalyticsHeaderControls: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scope: AnalyticsScope
     let title: String
     let canGoBack: Bool
@@ -783,6 +783,7 @@ private struct AnalyticsHeaderControls: View {
                                 Capsule(style: .continuous)
                                     .fill(option == scope ? AppColors.surfaceRaised : .clear)
                             }
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: scope)
                             .contentShape(Capsule(style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -1093,8 +1094,14 @@ private struct AnalyticsBreakdownCard: View {
     let onToggleCategory: (UUID) -> Void
     let onShowAllCategories: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var otherID = UUID()
     @State private var dimension: AnalyticsDimension = .category
-    @State private var filter: AnalyticsFilter = .all
+    @State private var requestedFilter: AnalyticsFilter = .all
+
+    private var filter: AnalyticsFilter {
+        requestedFilter.resolved(in: snapshot.filterCounts)
+    }
     @State private var hoveredSliceID: UUID?
     @State private var otherExpanded = false
 
@@ -1129,7 +1136,7 @@ private struct AnalyticsBreakdownCard: View {
         let count = minor.reduce(0) { $0 + $1.operationCount }
         let previous = minor.reduce(Decimal(0)) { $0 + ($1.previousAmount ?? 0) }
         let grouped = AnalyticsSlice(
-            id: UUID(),
+            id: otherID,
             name: String(localized: "analytics.other"),
             symbol: "ellipsis",
             color: AppColors.textTertiary,
@@ -1195,11 +1202,38 @@ private struct AnalyticsBreakdownCard: View {
             .padding(.top, AppStyle.Row.cardHorizontalPadding)
             .padding(.bottom, AppStyle.Spacing.xxSmall)
 
-            if dimension == .category {
+            // Replace the layout immediately, then fade the new content in as one unit.
+            breakdown
+                .id(dimension)
+                .keyframeAnimator(initialValue: 1.0, trigger: dimension) { content, opacity in
+                    content.opacity(reduceMotion ? 1 : opacity)
+                } keyframes: { _ in
+                    MoveKeyframe(0.75)
+                    CubicKeyframe(1.0, duration: 0.16)
+                }
+        }
+        .onChange(of: snapshot.range) { _, _ in
+            hoveredSliceID = nil
+            otherExpanded = false
+        }
+        .onChange(of: dimension) { _, _ in
+            hoveredSliceID = nil
+            otherExpanded = false
+        }
+        .onChange(of: filter) { _, selection in
+            requestedFilter = selection
+            hoveredSliceID = nil
+            otherExpanded = false
+        }
+    }
+
+    private var breakdown: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if dimension == .category && filterCounts.all > 0 {
                 HStack(spacing: AppStyle.Spacing.xxSmallPlus) {
-                    filterButton(.all, count: filterCounts.all)
-                    filterButton(.mandatory, count: filterCounts.mandatory)
-                    filterButton(.free, count: filterCounts.free)
+                    ForEach(AnalyticsFilter.available(in: filterCounts)) { option in
+                        filterButton(option, count: option.count(in: filterCounts))
+                    }
                 }
                 .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
                 .padding(.bottom, AppStyle.Spacing.xxSmall)
@@ -1217,6 +1251,11 @@ private struct AnalyticsBreakdownCard: View {
                 highlightedID: hoveredSliceID,
                 onHover: { hoveredSliceID = $0 }
             )
+            // Replace the distribution as a unit instead of sliding segments past one another.
+            .transaction {
+                $0.animation = nil
+                $0.disablesAnimations = true
+            }
             .padding(.horizontal, AppStyle.Row.cardHorizontalPadding)
             .padding(.top, AppStyle.Spacing.xSmall)
 
@@ -1237,18 +1276,6 @@ private struct AnalyticsBreakdownCard: View {
                     }
                 }
             }
-        }
-        .onChange(of: snapshot.range) { _, _ in
-            hoveredSliceID = nil
-            otherExpanded = false
-        }
-        .onChange(of: dimension) { _, _ in
-            hoveredSliceID = nil
-            otherExpanded = false
-        }
-        .onChange(of: filter) { _, _ in
-            hoveredSliceID = nil
-            otherExpanded = false
         }
     }
 
@@ -1301,7 +1328,7 @@ private struct AnalyticsBreakdownCard: View {
 
     private func filterButton(_ option: AnalyticsFilter, count: Int) -> some View {
         Button {
-            filter = option
+            requestedFilter = option
             hoveredSliceID = nil
         } label: {
             HStack(spacing: AppStyle.Spacing.xxSmall) {

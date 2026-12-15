@@ -198,8 +198,9 @@ checks, and edge cases.
   or a calendar month. Savings transfers use the original spending-account
   debit or credit. Transfers in the display currency affect expenses and the
   period remainder. Other currencies appear in separate savings rows. Switch
-  between category and account breakdowns, filter
-  essential or discretionary spending, expand a row for its latest operations,
+  between category and account breakdowns. Only filters with matching expenses
+  appear. If the active filter becomes empty, the breakdown shows all categories.
+  Expand a row for its latest operations,
   compare the cumulative pace with the previous period, and scan the spending
   calendar with a day readout and above-average days in the app accent. Click a day for a
   popup with one row per category that sums the day; it opens on the side of the

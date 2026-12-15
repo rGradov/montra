@@ -729,6 +729,16 @@ enum SelfTest {
         check(chipWidth + 6 + widestAmountWidth <= AnalyticsPopupLayout.trailingWidth,
               "аналитика: чип и самая широкая сумма влезают в правый блок "
               + "(\(chipWidth + 6 + widestAmountWidth) ≤ \(AnalyticsPopupLayout.trailingWidth))")
+        check(AnalyticsFilter.available(in: (0, 0, 0)).isEmpty
+                && AnalyticsFilter.available(in: (2, 2, 0)) == [.all, .mandatory]
+                && AnalyticsFilter.available(in: (1, 0, 1)) == [.all, .free]
+                && AnalyticsFilter.available(in: analytics.filterCounts) == AnalyticsFilter.allCases,
+              "аналитика: видны только фильтры с расходами")
+        check(AnalyticsFilter.mandatory.resolved(in: (1, 0, 1)) == .all
+                && AnalyticsFilter.free.resolved(in: (1, 1, 0)) == .all
+                && AnalyticsFilter.free.resolved(in: (0, 0, 0)) == .all
+                && AnalyticsFilter.mandatory.resolved(in: analytics.filterCounts) == .mandatory,
+              "аналитика: при исчезновении выбранного фильтра показываются все категории")
         check(analytics.filterCounts.all == 2
                 && analytics.filterCounts.mandatory == 1
                 && analytics.filterCounts.free == 1,

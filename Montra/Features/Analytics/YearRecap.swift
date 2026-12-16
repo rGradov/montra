@@ -130,7 +130,7 @@ struct YearRecap {
     /// The investments starter, or any category whose name is that starter's name.
     /// A child filed under such a category counts too. Matching ignores case, so a
     /// ledger category stored as «инвестиции» is the same set-aside as «Инвестиции».
-    private static func isSetAsideInvestment(_ category: Category?) -> Bool {
+    static func isSetAsideInvestment(_ category: Category?) -> Bool {
         guard let category else { return false }
         if category.starterCategory == .investments || category.parent?.starterCategory == .investments {
             return true

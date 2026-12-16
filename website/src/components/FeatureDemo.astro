@@ -31,7 +31,7 @@ const demos: Record<string, Step[]> = {
   recap: [
     { text: 'Open Period recap in the sidebar', image: sidebar, target: [4, 48, 92, 48] },
     { text: 'Review your spending by category', image: cover },
-    { text: 'Pick a card, then click Copy image', image: share, target: [21, 76, 23, 14] },
+    { text: 'Pick a card, then click Copy image', image: share, target: [21.9, 76.5, 23.6, 13.3] },
   ],
   backups: [
     { text: 'Settings → Backup → Save a backup', image: backup, target: [2, 15, 96, 35] },
@@ -52,7 +52,7 @@ const ratio = (image: ImageMetadata) => {
       <div class="shot">
         <div class:list={['capture', { pan: image === balance || image === amount, end: index === 2 }]} style={`--ratio:${ratio(image)}`}>
           <Image src={image} alt="" loading="lazy" />
-          {target && <span class="focus-ring" style={`left:${target[0]}%;top:${target[1]}%;width:${target[2]}%;height:${target[3]}%`} />}
+          {target && <span class:list={['focus-ring', { capsule: image === share }]} style={`left:${target[0]}%;top:${target[1]}%;width:${target[2]}%;height:${target[3]}%`} />}
         </div>
         {image === cover && <Image src={spending} alt="" />}
       </div>
@@ -82,6 +82,7 @@ const ratio = (image: ImageMetadata) => {
   }
   .shot > img { width: auto; border-radius: 2cqw; }
   .focus-ring { position: absolute; border: max(1.5px,.35cqw) solid #d6c2ff; border-radius: 1.6cqw; box-shadow: 0 0 0 100cqw #0003; }
+  .focus-ring.capsule { border-radius: 999px; }
   .scene[data-current] .focus-ring { animation: highlight .55s .35s backwards; }
   @keyframes highlight { from { opacity: 0; transform: scale(1.08); } }
   p { align-self: center; font-size: clamp(.72rem, 3.1cqw, 1rem); font-weight: 550; line-height: 1.2; }

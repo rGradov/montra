@@ -64,7 +64,15 @@ const features = [
           <h3>{title}</h3>
           <figure>
             <div class="feature-preview" data-accent={id}>
-              <Image src={image} alt={alt} width={1120} format="webp" quality={84} />
+              <Image
+                src={image}
+                alt={alt}
+                width={1120}
+                widths={[400, 640, 800, 1120]}
+                sizes="(max-width: 45rem) calc(100vw - 2.5rem), min(54vw, 590px)"
+                format="webp"
+                quality={84}
+              />
             </div>
             <figcaption>
               {description}

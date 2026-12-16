@@ -1,4 +1,6 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { Image } from 'astro:assets';
 import { ArrowDownToLine } from '@lucide/astro';
 import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
@@ -9,11 +11,12 @@ import FeatureBrowser from '../components/FeatureBrowser.astro';
 import InstallCommand from '../components/InstallCommand.astro';
 import { downloadUrl, latestRelease, sitePath } from '../data/site';
 
-const description = 'Montra is a personal finance tracker for Mac. Track spending and balances across currencies, plan bills, and see what’s left until payday.';
+const description = ru ? 'Montra помогает вести личные финансы на Mac. Следите за расходами и остатками в разных валютах, планируйте платежи и узнавайте, сколько осталось до зарплаты.' : 'Montra is a personal finance tracker for Mac. Track spending and balances across currencies, plan bills, and see what’s left until payday.';
 const product = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Montra',
+  url: new URL(Astro.url.pathname, Astro.site).href,
   description,
   applicationCategory: 'FinanceApplication',
   operatingSystem: 'macOS 15 or later',
@@ -23,18 +26,18 @@ const product = {
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 };
 ---
-<Site title="Montra — Personal finance for Mac" description={description} page="home">
+<Site title={ru ? 'Montra — Личные финансы на Mac' : 'Montra — Personal finance for Mac'} description={description} page="home">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(product)} />
   <section class="shell hero" aria-labelledby="hero-title">
     <Image class="hero-icon" src={appIcon} width={256} height={256} format="webp" alt="Montra" loading="eager" />
-    <h1 id="hero-title">Money in <span>perspective.</span></h1>
-    <p class="hero-description">Personal finance for Mac. See where your money goes, what’s coming up, and what you have left until payday.</p>
+    <h1 id="hero-title">{ru ? 'Деньги' : 'Money in'} <span>{ru ? 'на виду.' : 'perspective.'}</span></h1>
+    <p class="hero-description">{ru ? 'Личные финансы на Mac. Узнайте, куда уходят деньги, какие платежи впереди и сколько осталось до зарплаты.' : 'Personal finance for Mac. See where your money goes, what’s coming up, and what you have left until payday.'}</p>
     <div class="hero-install">
-      <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={20} aria-hidden="true" /> Download for Mac</a>
-      <div class="install-divider">or</div>
+      <a class="button button-primary" href={downloadUrl}><ArrowDownToLine size={20} aria-hidden="true" /> {ru ? 'Скачать для Mac' : 'Download for Mac'}</a>
+      <div class="install-divider">{ru ? 'или' : 'or'}</div>
       <InstallCommand />
     </div>
-    <p class="version-line">Free &amp; open source <span aria-hidden="true">·</span> <a href={sitePath(`changelog/#v${latestRelease.version}`)}>v{latestRelease.version}</a> <span aria-hidden="true">·</span> macOS 15+</p>
+    <p class="version-line">{ru ? 'Бесплатно, с открытым кодом' : 'Free & open source'} <span aria-hidden="true">·</span> <a href={sitePath(`${ru ? 'ru/' : ''}changelog/#v${latestRelease.version}`)}>v{latestRelease.version}</a> <span aria-hidden="true">·</span> macOS 15+</p>
   </section>
 
   <Showcase />

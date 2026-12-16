@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy": "gh workflow run pages.yml --ref main"
+    "deploy": "gh workflow run pages.yml --ref main",
+    "releases": "node scripts/releases.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

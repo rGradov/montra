@@ -1,6 +1,34 @@
+import releases from './releases.json';
+
 export const repository = 'https://github.com/rGradov/montra';
 export const brewCommand = 'brew install --cask rGradov/tap/mori';
-export const releaseHistory = [
+const curatedHistory = [
+  {
+    version: '1.2.18', date: '2026-12-15',
+    notes: [
+      { topic: 'Analytics', detail: 'Switching between period, month, and year views is faster.' },
+    ],
+  },
+  {
+    version: '1.2.17', date: '2026-12-15',
+    notes: [
+      { topic: 'Icons', detail: 'Account, category, and transfer icons are larger. Your colors and emoji stay the same.' },
+      { topic: 'Analytics', detail: 'Transitions are smoother and filters with no spending stay hidden.' },
+    ],
+  },
+  {
+    version: '1.2.16', date: '2026-12-15',
+    notes: [
+      { topic: 'iCloud', detail: 'Sync diagnostics include nested CloudKit error codes without record IDs or contents.' },
+    ],
+  },
+  {
+    version: '1.2.15', date: '2026-12-15',
+    notes: [
+      { topic: 'Period history', detail: 'Income totals now include transactions through the end of today.' },
+      { topic: 'iCloud', detail: 'Deferred and duplicate sync requests no longer appear as new errors.' },
+    ],
+  },
   {
     version: '1.2.14', date: '2026-12-14',
     notes: [
@@ -62,8 +90,20 @@ export const releaseHistory = [
     ],
   },
 ];
+// Preserve edited notes and fill the gap between app releases and translations.
+const recent = releases.filter((release, index) =>
+  index === 0 || release.date >= curatedHistory[0].date);
+const recentVersions = new Set(recent.map(release => release.version));
+export const releaseHistory = [
+  ...recent.map(({ version, date }) =>
+    curatedHistory.find(entry => entry.version === version) ?? {
+      version, date,
+      notes: [{ topic: 'Update', detail: 'See the release on GitHub for details.' }],
+    }),
+  ...curatedHistory.filter(entry => !recentVersions.has(entry.version)),
+];
 export const latestRelease = releaseHistory[0];
-export const downloadUrl = `${repository}/releases/download/v${latestRelease.version}/Montra-${latestRelease.version}.dmg`;
+export const downloadUrl = releases[0].downloadUrl;
 
 export function sitePath(path = '') {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;

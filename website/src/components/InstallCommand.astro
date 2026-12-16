@@ -1,11 +1,13 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { Check, Copy, Terminal } from '@lucide/astro';
 import { brewCommand } from '../data/site';
 ---
 <div class="install-command" data-install-command>
   <Terminal size={16} aria-hidden="true" class="shrink-0" />
   <code>{brewCommand}</code>
-  <button type="button" class="copy-button" aria-label="Copy Homebrew command" title="Copy Homebrew command" hidden>
+  <button type="button" class="copy-button" aria-label={ru ? 'Скопировать команду Homebrew' : 'Copy Homebrew command'} title={ru ? 'Скопировать команду Homebrew' : 'Copy Homebrew command'} hidden>
     <span data-copy-icon><Copy size={16} aria-hidden="true" /></span>
     <span data-copy-done hidden><Check size={16} aria-hidden="true" /></span>
   </button>
@@ -27,7 +29,7 @@ import { brewCommand } from '../data/site';
         await navigator.clipboard.writeText(command.querySelector('code')?.textContent ?? '');
         defaultIcon.setAttribute('hidden', '');
         doneIcon.removeAttribute('hidden');
-        status.textContent = 'Copied Homebrew command.';
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Команда скопирована.' : 'Copied Homebrew command.');
         clearTimeout(reset);
         reset = setTimeout(() => {
           defaultIcon.removeAttribute('hidden');
@@ -35,7 +37,7 @@ import { brewCommand } from '../data/site';
           status.textContent = '';
         }, 2000);
       } catch {
-        status.textContent = 'Select the command to copy it manually.';
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Выделите команду и скопируйте вручную.' : 'Select the command to copy it manually.');
       }
     });
   }

@@ -1,39 +1,42 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { ArrowUpRight } from '@lucide/astro';
 import Site from '../layouts/Site.astro';
 import { downloadUrl, releaseHistory, repository } from '../data/site';
 
-const description = 'See what changed in recent versions of Montra, the personal finance tracker for Mac.';
-const formatter = new Intl.DateTimeFormat('en-US', {
+import { russianNotes } from '../data/ru';
+const description = ru ? 'Что нового в Montra, приложении для учёта личных финансов на Mac.' : 'See what changed in recent versions of Montra, the personal finance tracker for Mac.';
+const formatter = new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
 ---
-<Site title="Changelog — Montra" description={description} page="changelog">
+<Site title={ru ? 'История версий — Montra' : 'Changelog — Montra'} description={description} page="changelog">
   <section class="shell history" aria-labelledby="history-title">
-    <h1 id="history-title">Changelog</h1>
+    <h1 id="history-title">{ru ? 'История версий' : 'Changelog'}</h1>
     <ol class="history-list" role="list">
       {releaseHistory.map(({ version, date, notes }, index) => (
         <li id={`v${version}`} class="history-item">
           <header class="history-meta">
             <h2><a href={`#v${version}`}>v{version}</a></h2>
             <time datetime={date}>{formatter.format(new Date(date))}</time>
-            {index === 0 && <span class="history-latest">Latest</span>}
+            {index === 0 && <span class="history-latest">{ru ? 'Новая версия' : 'Latest'}</span>}
           </header>
           <div class="history-detail">
             <ul>
-              {notes.map(({ topic, detail }) => (
+              {(ru ? russianNotes[version] ?? [{ topic: 'Обновление', detail: 'Подробности доступны на GitHub по ссылке ниже.' }] : notes).map(({ topic, detail }) => (
                 <li><strong>{topic}.</strong> {detail}</li>
               ))}
             </ul>
             <div class="history-links">
-              <a href={`${repository}/releases/tag/v${version}`}>Release on GitHub<span class="sr-only"> for version {version}</span> <ArrowUpRight size={13} aria-hidden="true" /></a>
-              {index === 0 && <a href={downloadUrl}>Download for Mac</a>}
+              <a href={`${repository}/releases/tag/v${version}`}>{ru ? 'Релиз на GitHub' : 'Release on GitHub'}<span class="sr-only">{ru ? ' для версии' : ' for version'} {version}</span> <ArrowUpRight size={13} aria-hidden="true" /></a>
+              {index === 0 && <a href={downloadUrl}>{ru ? 'Скачать для Mac' : 'Download for Mac'}</a>}
             </div>
           </div>
         </li>
       ))}
     </ol>
-    <a class="history-all" href={`${repository}/releases`}>All GitHub releases <ArrowUpRight size={15} aria-hidden="true" /></a>
+    <a class="history-all" href={`${repository}/releases`}>{ru ? 'Все релизы на GitHub' : 'All GitHub releases'} <ArrowUpRight size={15} aria-hidden="true" /></a>
   </section>
 </Site>
 

@@ -1,31 +1,61 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { sitePath } from '../data/site';
-const mp4 = sitePath('media/showcase.mp4');
+interface Props {
+  id?: string;
+  title?: string;
+  description?: string;
+  media?: string;
+  embedded?: boolean;
+}
+
+const {
+  id = 'showcase',
+  title = ru ? 'Montra в действии' : 'See Montra in action',
+  description = ru ? 'В обзоре счетов пользователь добавляет расход, затем открывает аналитику и смотрит расходы по категориям и периодам.' : 'Montra opens on the account overview. The cursor records an expense, then opens Analytics to explore spending by category and over time.',
+  media = 'showcase',
+  embedded = false,
+} = Astro.props;
 ---
-<section id="showcase" class="shell showcase" aria-labelledby="showcase-heading" data-showcase>
-  <h2 class="sr-only" id="showcase-heading">See Montra in action</h2>
+<section id={id} class:list={['showcase', { shell: !embedded }]} aria-label={title} data-showcase>
   <video
-    id="montra-demo"
+    id={`${id}-video`}
     muted loop playsinline preload="none" width="1280" height="860"
-    poster={sitePath('media/showcase.webp')}
-    aria-label="Montra for Mac"
-    aria-describedby="showcase-description"
+    poster={sitePath(`media/${media}.webp`)}
+    aria-label={title}
+    aria-describedby={`${id}-description`}
   >
-    <source src={sitePath('media/showcase.webm')} type={'video/webm; codecs="vp9"'} />
-    <source src={mp4} type="video/mp4" />
+    <source src={sitePath(`media/${media}.webm`)} type={'video/webm; codecs="vp9"'} />
+    <source src={sitePath(`media/${media}.mp4`)} type="video/mp4" />
   </video>
-  <p id="showcase-description" class="sr-only">
-    Montra opens on the account overview. The cursor records an expense, then opens Analytics to explore spending by category and over time.
-  </p>
-  <button type="button" class="showcase-toggle" aria-label="Play animation" aria-controls="montra-demo" hidden></button>
+  <p id={`${id}-description`} class="sr-only">{description}</p>
+  <button type="button" class="showcase-toggle" aria-label={ru ? "Воспроизвести видео" : "Play animation"} aria-controls={`${id}-video`} hidden>
+    {embedded && <span aria-hidden="true">{ru ? '▶ Смотреть' : '▶ Play'}</span>}
+  </button>
 </section>
 
-<script>
-  const showcase = document.querySelector('[data-showcase]');
-  const video = showcase?.querySelector('video');
-  const toggle = showcase?.querySelector<HTMLButtonElement>('button');
+<style>
+  .showcase-toggle span {
+    position: absolute;
+    left: .8rem;
+    top: 52%;
+    padding: .35rem .85rem;
+    border-radius: 2rem;
+    background: var(--color-lilac);
+    color: var(--color-espresso);
+    font-size: .9rem;
+    font-weight: 650;
+  }
+  .showcase-toggle[data-playing] span { display: none; }
+</style>
 
-  if (showcase && video && toggle) {
+<script>
+  for (const showcase of document.querySelectorAll('[data-showcase]')) {
+    const video = showcase.querySelector('video');
+    const toggle = showcase.querySelector<HTMLButtonElement>('button');
+    if (!video || !toggle) continue;
+
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let inView = false;
     let manuallyPaused = false;
@@ -41,7 +71,8 @@ const mp4 = sitePath('media/showcase.mp4');
 
     function updateLabel() {
       if (!toggle || !video) return;
-      const label = video.paused ? 'Play animation' : 'Pause animation';
+      toggle.toggleAttribute('data-playing', !video.paused);
+      const label = video.paused ? (document.documentElement.lang === 'ru' ? 'Воспроизвести видео' : 'Play animation') : (document.documentElement.lang === 'ru' ? 'Приостановить видео' : 'Pause animation');
       toggle.setAttribute('aria-label', label);
       toggle.title = label;
     }

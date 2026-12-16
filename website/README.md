@@ -1,6 +1,6 @@
 # Montra website
 
-The home page and changelog are prerendered Astro routes styled with Tailwind CSS.
+The home page, changelog and integration guide are prerendered in English.
 Node.js 24 and npm are required. Run these commands from the repository root.
 
 | Task | Command |
@@ -32,9 +32,22 @@ For another static host, set `MONTRA_SITE_URL` to the host origin and
 and publish the contents of `website/dist`. Configure the production URL
 before building to generate matching canonical URLs and a sitemap.
 
+## Link previews and language
+
+Only English routes are published. Astro ignores the archived Russian pages
+in `src/pages/_ru/`. The shared layout uses `public/social/montra-en.jpg`
+for Open Graph and Twitter previews.
+
 ## Releases
 
-Update `src/data/site.ts` after publishing a Mac release. Its first entry
-provides the home page version, the DMG link, and the latest changelog entry.
-Update the video description in
-`src/components/Showcase.astro` when replacing the demo.
+Publishing a stable GitHub release triggers a Pages build on main. Every CI
+build refreshes the release snapshot and validates the installer before
+publishing. If verification fails, the existing site stays live. After fixing
+a missing asset, rerun the Pages workflow.
+
+Local builds use the checked-in snapshot without a network connection.
+Run `npm run releases --prefix website` to refresh it before a local build.
+The latest stable release must have a tag such as `v1.2.18` and an uploaded
+`Montra-1.2.18.dmg`. The download links and software metadata update together.
+Add detailed notes to `curatedHistory` in `src/data/site.ts` and `russianNotes`
+in `src/data/ru.ts`. Until then, new entries link to the GitHub release.

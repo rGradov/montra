@@ -1,20 +1,90 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import Site from '../layouts/Site.astro';
-import { Content, frontmatter } from '../content/integrations.md';
+import McpClients from '../components/McpClients.astro';
+import Showcase from '../components/Showcase.astro';
 
-const { title, description } = frontmatter;
+const title = ru ? 'Локальный API и MCP' : 'Local API and MCP';
+const description = ru ? 'Включите локальный API на Mac и подключите Montra к Codex, Claude, Cursor или другому клиенту MCP, чтобы узнавать остатки на счетах.' : 'Enable the Local API on your Mac and connect Montra to Codex, Claude, Cursor, or another MCP client to check your account balances.';
 ---
-<Site title={`${title} — Montra`} description={description} page="integrations">
+<Site title={ru ? 'Настройка локального API и MCP на Mac — Montra' : 'Local API and MCP setup for Mac — Montra'} description={description} page="integrations">
   <article class="shell guide" aria-labelledby="guide-title">
     <header class="guide-header">
       <h1 id="guide-title">{title}</h1>
       <p>{description}</p>
     </header>
     <div class="guide-copy">
-      <Content />
+      <h2 id="enable-the-local-api">{ru ? 'Включите локальный API' : 'Enable the Local API'}</h2>
+      {ru ? (
+        <>
+          <p>Завершите настройку Montra и выберите в строке меню macOS <strong>Интеграция → Включить локальный API</strong>. Ещё один путь — <strong>Настройки → Интеграция</strong>.</p>
+          <p>Оставьте Montra открытой на Mac. <a href="#connect-mcp">Мост MCP</a> подключит помощника к приложению и автоматически прочитает токен API. Копировать его и вставлять в чат не нужно.</p>
+        </>
+      ) : (
+        <>
+      <p>Finish setting up Montra, then choose <strong>Integration → Enable Local API</strong> from the macOS menu bar. You can also turn on Local API under <strong>Settings → Integration</strong>.</p>
+      <p>Keep Montra open on your Mac. The <a href="#connect-mcp">MCP bridge</a> connects your assistant to Montra and reads the API token automatically. You don’t need to copy it or paste it into chat.</p>
+        </>
+      )}
+      <div class="guide-walkthrough">
+        <Showcase
+          id="local-api-demo"
+          title={ru ? 'Включение локального API для MCP' : 'Enable the Local API for MCP'}
+          description={ru ? 'В меню «Интеграция» включают локальный API. Команда «Скопировать токен API» для MCP не нужна.' : 'The cursor opens the Integration menu, selects Enable Local API, then shows the optional Copy API Token command. MCP reads the token automatically.'}
+          media="local-api"
+          embedded
+        />
+      </div>
+      <McpClients />
     </div>
   </article>
 </Site>
+
+<template id="guide-copy-controls">
+  <div class="snippet-toolbar">
+    <button class="snippet-copy" type="button" aria-label={ru ? 'Копировать код' : 'Copy code'}>{ru ? 'Копировать' : 'Copy'}</button>
+    <span class="sr-only" role="status"></span>
+  </div>
+</template>
+
+<script>
+  const template = document.querySelector<HTMLTemplateElement>('#guide-copy-controls');
+
+  for (const pre of document.querySelectorAll<HTMLElement>('.guide-copy pre')) {
+    const code = pre.querySelector('code');
+    if (!template || !code) continue;
+    const controls = template.content.cloneNode(true) as DocumentFragment;
+    const button = controls.querySelector<HTMLButtonElement>('button')!;
+    const status = controls.querySelector<HTMLElement>('[role="status"]')!;
+    const snippet = document.createElement('div');
+    snippet.className = 'guide-snippet';
+    pre.before(snippet);
+    snippet.append(controls, pre);
+    let reset: ReturnType<typeof setTimeout>;
+
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent = (document.documentElement.lang === 'ru' ? 'Готово' : 'Copied');
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Код скопирован.' : 'Code copied.');
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = (document.documentElement.lang === 'ru' ? 'Выделено' : 'Selected');
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Код выделен. Нажмите ⌘C для копирования.' : 'Code selected. Use your keyboard copy shortcut.');
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.textContent = document.documentElement.lang === 'ru' ? 'Копировать' : 'Copy';
+        status.textContent = '';
+      }, 2200);
+    });
+  }
+</script>
 
 <style>
   .guide {
@@ -57,11 +127,21 @@ const { title, description } = frontmatter;
     scroll-margin-top: .75rem;
   }
 
+  .guide-copy :global(h3) {
+    margin-top: 1.35rem;
+    color: var(--color-ink);
+    font-size: 1.05rem;
+    font-weight: 640;
+  }
+
   .guide-copy :global(p),
   .guide-copy :global(pre),
-  .guide-copy :global(blockquote) {
+  .guide-copy :global(blockquote),
+  .guide-copy :global(.guide-snippet) {
     margin-top: .85rem;
   }
+
+  .guide-walkthrough { margin-top: 1.15rem; }
 
   .guide-copy :global(strong) {
     color: var(--color-ink);
@@ -89,6 +169,39 @@ const { title, description } = frontmatter;
     background-color: #201b26 !important;
     font-size: .95rem;
   }
+
+  .guide-copy :global(.guide-snippet) {
+    overflow: hidden;
+    border: 1px solid #50435c;
+    border-radius: .78rem;
+    background: #201b26;
+  }
+
+  .guide-copy :global(.guide-snippet > pre) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .guide-copy :global(.snippet-toolbar) {
+    display: flex;
+    justify-content: flex-end;
+    padding: .4rem .55rem;
+    border-bottom: 1px solid #50435c;
+  }
+
+  .snippet-copy {
+    min-width: 4.65rem;
+    padding: .24rem .55rem;
+    border: 1px solid #756580;
+    border-radius: .36rem;
+    color: var(--color-ink);
+    background: #302738;
+    font-size: .82rem;
+  }
+
+  .snippet-copy:hover { background: #453552; }
+  .guide-copy :global(.guide-snippet pre:focus-visible) { outline-offset: -3px; }
 
   .guide-copy :global(blockquote) {
     border-inline-start: 3px solid #c9b5ff;

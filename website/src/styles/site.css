@@ -109,11 +109,26 @@ button, summary { cursor: pointer; }
 .features-interactive .feature-panel { grid-area: 1 / 1; opacity: 0; filter: blur(2px); pointer-events: none; transition: opacity .85s cubic-bezier(.4,0,.2,1), filter .85s cubic-bezier(.4,0,.2,1); }
 .features-interactive .feature-panel[data-active] { opacity: 1; filter: none; pointer-events: auto; z-index: 1; }
 .features-interactive .feature-panel h3 { display: none; }
-.feature-preview { display: grid; place-items: center; aspect-ratio: 16 / 10; padding: clamp(.45rem, 2vw, 1.4rem); overflow: hidden; border: 1px solid #50465d; border-radius: clamp(.75rem, 1.65vw, 1.2rem); background: radial-gradient(ellipse at 0% 100%, #3c2c60, #211a2d 72%); }
+.feature-preview { grid-template-rows: minmax(0, 1fr); display: grid; place-items: center; aspect-ratio: 16 / 10; padding: clamp(.45rem, 2vw, 1.4rem); overflow: hidden; border: 1px solid #50465d; border-radius: clamp(.75rem, 1.65vw, 1.2rem); background: radial-gradient(ellipse at 0% 100%, #3c2c60, #211a2d 72%); }
 .feature-preview[data-accent="transactions"] { background: radial-gradient(ellipse at 100% 100%, #244f49, #1d292b 75%); border-color: #40574e; }
-.feature-preview[data-accent="analytics"] { background: radial-gradient(ellipse at 100% 100%, #334872, #1d2332 75%); border-color: #414e65; }
+.feature-preview[data-accent="analytics"] { grid-template-rows: minmax(0, 1fr); padding: 2%; background: radial-gradient(ellipse at 100% 100%, #334872, #1d2332 75%); border-color: #414e65; }
+.feature-preview[data-accent="recap"] {
+  background: radial-gradient(ellipse at 100% 0%, #394557, #211c2d 75%);
+}
 .feature-preview[data-accent="backups"] { background: radial-gradient(ellipse at 0% 100%, #503246, #2d2029 75%); border-color: #554050; }
 .feature-preview img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+/* The demo scrolls once, then holds the pace chart and the populated calendar rows. */
+.analytics-scroll { width: 100%; aspect-ratio: 1432 / 847; overflow: hidden; border-radius: .65rem; }
+.analytics-scroll img { height: auto; transform: translateY(-32.4%); }
+@media (prefers-reduced-motion: no-preference) {
+  .feature-panel[data-active] .analytics-scroll img {
+    animation: analytics-pan 2s cubic-bezier(.4,0,.2,1) 1.2s backwards;
+  }
+}
+@keyframes analytics-pan {
+  from { transform: translateY(0); }
+  to { transform: translateY(-32.4%); }
+}
 .feature-panel figcaption { margin-top: .9rem; color: var(--color-muted); font-size: clamp(.96rem, 1.55vw, 1.06rem); }
 .feature-panel figcaption a { display: flex; width: fit-content; margin-top: .55rem; }
 
@@ -133,8 +148,8 @@ button, summary { cursor: pointer; }
 
 @media (max-width: 45rem) {
   .features-interactive .features-layout { grid-template-columns: minmax(0, 1fr); }
-  .feature-tab-scroll { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: .27rem; }
-  .feature-tabs { display: flex; width: max-content; gap: .2rem; margin-inline: auto; }
+  .feature-tab-scroll { padding-block: .27rem; }
+  .feature-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem; }
   .feature-tab { display: block; width: auto; min-height: 2.75rem; padding: .55rem .6rem; white-space: nowrap; }
   .feature-tab svg, .feature-rail, .feature-summary { display: none; }
   .features-interactive .feature-panel, .features-interactive .feature-panel[data-active] { transition: none; filter: none; }

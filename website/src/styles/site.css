@@ -109,13 +109,10 @@ button, summary { cursor: pointer; }
 .features-interactive .feature-panel { grid-area: 1 / 1; opacity: 0; filter: blur(2px); pointer-events: none; transition: opacity .85s cubic-bezier(.4,0,.2,1), filter .85s cubic-bezier(.4,0,.2,1); }
 .features-interactive .feature-panel[data-active] { opacity: 1; filter: none; pointer-events: auto; z-index: 1; }
 .features-interactive .feature-panel h3 { display: none; }
-.feature-preview { display: grid; place-items: center; aspect-ratio: 16 / 10; padding: clamp(.45rem, 2vw, 1.4rem); overflow: hidden; border: 1px solid #50465d; border-radius: clamp(.75rem, 1.65vw, 1.2rem); background: radial-gradient(ellipse at 0% 100%, #3c2c60, #211a2d 72%); }
+.feature-preview { grid-template-rows: minmax(0, 1fr); display: grid; place-items: center; aspect-ratio: 16 / 10; padding: clamp(.45rem, 2vw, 1.4rem); overflow: hidden; border: 1px solid #50465d; border-radius: clamp(.75rem, 1.65vw, 1.2rem); background: radial-gradient(ellipse at 0% 100%, #3c2c60, #211a2d 72%); }
 .feature-preview[data-accent="transactions"] { background: radial-gradient(ellipse at 100% 100%, #244f49, #1d292b 75%); border-color: #40574e; }
 .feature-preview[data-accent="analytics"] { grid-template-rows: minmax(0, 1fr); padding: 2%; background: radial-gradient(ellipse at 100% 100%, #334872, #1d2332 75%); border-color: #414e65; }
 .feature-preview[data-accent="recap"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  gap: 3%;
   background: radial-gradient(ellipse at 100% 0%, #394557, #211c2d 75%);
 }
 .feature-preview[data-accent="backups"] { background: radial-gradient(ellipse at 0% 100%, #503246, #2d2029 75%); border-color: #554050; }

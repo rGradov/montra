@@ -3,44 +3,35 @@ import { isRussian } from '../data/locale';
 const ru = isRussian(Astro.url);
 import { Image } from 'astro:assets';
 import { ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
-import overview from '../assets/features/overview.webp';
-import transactions from '../assets/features/transactions.webp';
 import analytics from '../assets/features/analytics.webp';
-import recap from '../assets/features/recap-cover.webp';
-import spending from '../assets/features/recap-expenses.webp';
-import backups from '../assets/features/backups.webp';
+import FeatureDemo from './FeatureDemo.astro';
 import { sitePath } from '../data/site';
 
 const features = [
   {
     id: 'payday', icon: CalendarDays, title: ru ? 'Обзор периода' : 'Payday overview',
     summary: ru ? 'Сколько осталось до следующей зарплаты?' : 'See what’s left until your next payday.',
-    description: ru ? 'Настройте период между зарплатами. Остатки, расходы и предстоящие платежи видны вместе, даже если счета в разных валютах.' : 'Set your own pay cycle and see your balance, spending and upcoming payments together, even when your accounts use different currencies.',
-    image: overview, alt: ru ? 'Обзор баланса, счетов и текущего периода в Montra' : 'The Montra overview with a balance breakdown, account list and current pay period',
+    description: ru ? 'Настройте период между зарплатами. Остатки, расходы и предстоящие платежи видны вместе, даже если счета в разных валютах.' : 'Set your payday in Settings. In Overview, the Available row shows your income minus essential expenses for this pay period.',
   },
   {
     id: 'transactions', icon: ReceiptText, title: ru ? 'Операции' : 'Transactions',
     summary: ru ? 'Ведите учёт повседневных расходов и доходов.' : 'Track everyday spending and income.',
-    description: ru ? 'Записывайте расходы, доходы и переводы, корректируйте баланс. Ищите операции по счетам и категориям и планируйте регулярные платежи.' : 'Record expenses, income, transfers and balance adjustments. Search your history by account or category, and schedule recurring payments.',
-    image: transactions, alt: ru ? 'История операций с фильтрами по счетам и категориям' : 'The Montra transaction history with account and category filters',
+    description: ru ? 'Записывайте расходы, доходы и переводы, корректируйте баланс. Ищите операции по счетам и категориям и планируйте регулярные платежи.' : 'Choose Expense, enter the amount and select an account and category. Click Add to see the transaction in your history.',
   },
   {
     id: 'analytics', icon: ChartNoAxesColumn, title: ru ? 'Аналитика' : 'Analytics',
     summary: ru ? 'Изучайте свои привычки.' : 'Compare your spending pace.',
     description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'See where your money went, compare your daily spending with the previous period and spot high-spending days on the calendar.',
-    image: analytics, alt: ru ? 'Аналитика расходов по категориям и их динамика' : 'Spending by category, a spending pace chart and a calendar showing daily expenses',
   },
   {
     id: 'recap', icon: BookOpen, title: 'Monthly recap',
     summary: 'See your month in a few cards.',
-    description: 'Review a month of income, spending and savings from one payday to the next. Find your biggest purchase and save your favorite cards.',
-    image: recap, alt: 'Montra period recap from December 15 to January 14',
+    description: 'Open Period recap to review spending and savings from one payday to the next. On the final screen, select a card to copy or share.',
   },
   {
     id: 'backups', icon: DatabaseBackup, title: ru ? 'Копии и синхронизация' : 'Backups and sync',
     summary: ru ? 'Переносите данные между устройствами.' : 'Take your ledger with you.',
-    description: ru ? 'Импортируйте и экспортируйте CSV, восстанавливайте данные из копии .montra или включите синхронизацию в сборке с поддержкой iCloud.' : 'Import or export CSV, restore a .montra backup, or enable iCloud sync on a compatible signed build.',
-    image: backups, alt: ru ? 'Настройки резервного копирования и интеграций в Montra' : 'Montra settings with backup and integration options',
+    description: ru ? 'Импортируйте и экспортируйте CSV, восстанавливайте данные из копии .montra или включите синхронизацию в сборке с поддержкой iCloud.' : 'Save a .montra file in Settings. Restoring a backup replaces your current data, so save a fresh copy first. iCloud sync is optional on supported builds.',
   },
 ];
 ---
@@ -69,31 +60,16 @@ const features = [
       </div>
     </div>
     <div class="feature-panels">
-      {features.map(({ id, title, description, image, alt }) => (
+      {features.map(({ id, title, description }) => (
         <div class="feature-panel" id={`feature-panel-${id}`} data-feature-panel>
           <h3>{title}</h3>
           <figure>
             <div class="feature-preview" data-accent={id}>
-              {id === 'recap' ? (
-                <>
-                  <Image src={image} alt={alt} width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
-                  <Image src={spending} alt="Spending by category, with food as the largest expense category" width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
-                </>
-              ) : id === 'analytics' ? (
+              {id === 'analytics' ? (
                 <div class="analytics-scroll">
-                  <Image src={image} alt={alt} width={1200} widths={[480, 720, 960, 1200]} sizes="(max-width: 45rem) 92vw, min(54vw, 590px)" format="webp" quality={92} />
+                  <Image src={analytics} alt="Spending by category, a spending pace chart and a calendar showing daily expenses" width={1200} widths={[480, 720, 960, 1200]} sizes="(max-width: 45rem) 92vw, min(54vw, 590px)" format="webp" quality={92} />
                 </div>
-              ) : (
-                <Image
-                  src={image}
-                  alt={alt}
-                  width={1120}
-                  widths={[400, 640, 800, 1120]}
-                  sizes="(max-width: 45rem) calc(100vw - 2.5rem), min(54vw, 590px)"
-                  format="webp"
-                  quality={84}
-                />
-              )}
+              ) : <FeatureDemo id={id} />}
             </div>
             <figcaption>
               {description}
@@ -127,6 +103,56 @@ const features = [
     let pausedByUser = false;
     let timer: Animation | undefined;
 
+    let manualDemo = false;
+    let step = 0;
+    let playing = false;
+    let stepTimeout: number | undefined;
+    const stepDuration = 2800;
+
+    const showStep = () => {
+      clearTimeout(stepTimeout);
+      const demo = panels[active].querySelector<HTMLElement>('[data-demo]');
+      if (!demo) return;
+      const scenes = demo.querySelectorAll<HTMLElement>('.scene');
+      scenes.forEach((scene, i) => {
+        scene.toggleAttribute('data-current', i === step);
+        scene.setAttribute('aria-hidden', String(i !== step));
+      });
+      demo.querySelector('.counter')!.textContent = (step + 1) + ' / ' + scenes.length;
+      const last = step === scenes.length - 1;
+      if (last) playing = false;
+      demo.querySelector('.play')!.setAttribute('aria-label', last ? 'Replay demo' : playing ? 'Pause demo' : 'Play demo');
+      if (playing && inView && !document.hidden) {
+        stepTimeout = window.setTimeout(() => { step++; showStep(); }, stepDuration);
+      }
+    };
+
+    for (const panel of panels) {
+      const transport = panel.querySelector<HTMLElement>('.transport');
+      if (!transport) continue;
+      transport.hidden = false;
+      const count = panel.querySelectorAll('.scene').length;
+      transport.querySelectorAll('button').forEach((button, i) => {
+        button.addEventListener('click', () => {
+          manualDemo = true;
+          timer?.pause();
+          if (i === 2) {
+            if (step === count - 1) step = 0;
+            playing = !playing;
+          } else {
+            playing = false;
+            step = (step + (i === 0 ? -1 : 1) + count) % count;
+          }
+          if (playing) {
+            manualDemo = false;
+            if (timer) timer.currentTime = step * stepDuration;
+            updateTimer();
+          }
+          showStep();
+        });
+      });
+    }
+
     const positionPill = () => {
       const button = tabs[active];
       pill.style.width = `${button.offsetWidth}px`;
@@ -135,14 +161,18 @@ const features = [
     };
 
     const updateTimer = () => {
-      const canRotate = inView && !compact.matches && !reducedMotion.matches
+      const canRotate = !manualDemo && inView && !compact.matches && !reducedMotion.matches
         && !hovering && !pausedByUser && !document.hidden && !browser.querySelector(':focus-visible');
       if (canRotate) timer?.play();
       else timer?.pause();
     };
 
     const activate = (index: number, focus = false) => {
+      manualDemo = false;
       active = index;
+      step = 0;
+      playing = !reducedMotion.matches;
+      showStep();
       tabs.forEach((tab, position) => {
         const selected = position === index;
         tab.setAttribute('aria-selected', String(selected));
@@ -159,7 +189,7 @@ const features = [
       const progress = tabs[index].querySelector('.feature-progress');
       timer = progress?.animate(
         [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-        { duration: 5500, fill: 'both' },
+        { duration: panels[index].querySelector('[data-demo]') ? stepDuration * 3 : 5500, fill: 'both' },
       );
       if (timer) timer.onfinish = () => activate((active + 1) % tabs.length);
       updateTimer();
@@ -198,15 +228,16 @@ const features = [
     updateLayout();
     requestAnimationFrame(() => pill.setAttribute('data-ready', ''));
     compact.addEventListener('change', updateLayout);
-    reducedMotion.addEventListener('change', updateLayout);
+    reducedMotion.addEventListener('change', () => { updateLayout(); activate(active); });
     const resize = new ResizeObserver(positionPill);
     resize.observe(tablist);
     tabs.forEach((tab) => resize.observe(tab));
 
     new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
+      inView = entry.isIntersecting && entry.intersectionRatio >= .25;
+      showStep();
       updateTimer();
-    }, { threshold: .25 }).observe(tablist);
+    }, { threshold: .25 }).observe(browser.querySelector('.feature-panels')!);
 
     layout?.addEventListener('pointerenter', (event) => {
       if ((event as PointerEvent).pointerType !== 'touch') {
@@ -220,9 +251,10 @@ const features = [
     });
     browser.addEventListener('focusin', updateTimer);
     browser.addEventListener('focusout', () => queueMicrotask(updateTimer));
-    document.addEventListener('visibilitychange', updateTimer);
+    document.addEventListener('visibilitychange', () => { updateTimer(); showStep(); });
     pause.addEventListener('click', () => {
       pausedByUser = !pausedByUser;
+      if (!pausedByUser) manualDemo = false;
       pause.textContent = pausedByUser ? (document.documentElement.lang === 'ru' ? 'Продолжить показ' : 'Resume feature rotation') : (document.documentElement.lang === 'ru' ? 'Приостановить показ' : 'Pause feature rotation');
       updateTimer();
     });

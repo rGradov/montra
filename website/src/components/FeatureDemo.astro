@@ -1,0 +1,101 @@
+---
+import { Image } from 'astro:assets';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from '@lucide/astro';
+import cycle from '../assets/demos/cycle.webp';
+import balance from '../assets/demos/balance.webp';
+import newEntry from '../assets/demos/new.webp';
+import amount from '../assets/demos/amount.webp';
+import backup from '../assets/demos/backup.webp';
+import verify from '../assets/demos/verify.webp';
+import sidebar from '../assets/demos/sidebar.webp';
+import share from '../assets/demos/share.webp';
+import cover from '../assets/features/recap-cover.webp';
+import spending from '../assets/features/recap-expenses.webp';
+
+interface Step {
+  text: string;
+  image: ImageMetadata;
+  target?: [number, number, number, number];
+}
+const demos: Record<string, Step[]> = {
+  payday: [
+    { text: 'In Settings, set Payday with − / +', image: cycle, target: [70, 40, 27, 27] },
+    { text: 'Open Overview to check your balance', image: balance, target: [1, 22, 50, 18] },
+    { text: 'Scroll to Period → Available', image: balance, target: [2, 75, 96, 20] },
+  ],
+  transactions: [
+    { text: 'Click New Transaction', image: newEntry, target: [39, 18, 56, 25] },
+    { text: 'Enter amount, account and category', image: amount, target: [4, 65, 91, 34] },
+    { text: 'Click Add to save the expense', image: amount, target: [81, 74, 16, 16] },
+  ],
+  recap: [
+    { text: 'Open Period recap in the sidebar', image: sidebar, target: [4, 48, 92, 48] },
+    { text: 'Review your spending by category', image: cover },
+    { text: 'Pick a card, then click Copy image', image: share, target: [21, 76, 23, 14] },
+  ],
+  backups: [
+    { text: 'Settings → Backup → Save a backup', image: backup, target: [2, 15, 96, 35] },
+    { text: 'Restoring? Choose a .montra file', image: backup, target: [2, 51, 96, 39] },
+    { text: 'Check the date and “File verified”', image: verify, target: [75, 55, 21, 31] },
+  ],
+};
+const { id } = Astro.props;
+const ratio = (image: ImageMetadata) => {
+  if (image === balance) return 2.2;
+  if (image === amount) return 940 / 620;
+  return image.width / image.height;
+};
+---
+<div class="demo" data-demo>
+  {demos[id].map(({ text, image, target }, index) => (
+    <div class="scene" data-current={index === 0 ? '' : undefined} aria-hidden={index !== 0}>
+      <div class="shot">
+        <div class:list={['capture', { pan: image === balance || image === amount, end: index === 2 }]} style={`--ratio:${ratio(image)}`}>
+          <Image src={image} alt="" loading="lazy" />
+          {target && <span class="focus-ring" style={`left:${target[0]}%;top:${target[1]}%;width:${target[2]}%;height:${target[3]}%`} />}
+        </div>
+        {image === cover && <Image src={spending} alt="" />}
+      </div>
+      <p>{text}</p>
+    </div>
+  ))}
+  <div class="transport" hidden>
+    <button type="button" aria-label="Previous step"><ChevronLeft /></button>
+    <span class="counter">1 / 3</span>
+    <button type="button" aria-label="Next step"><ChevronRight /></button>
+    <button type="button" aria-label="Play demo" class="play"><Play /><Pause /><RotateCcw /></button>
+  </div>
+</div>
+<style>
+  .demo { container-type: size; width: 100%; height: 100%; position: relative; }
+  .scene { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) 15%; gap: 3%; opacity: 0; transform: translateY(6%); transition: opacity .35s, transform .45s; }
+  .scene[data-current] { transform: none; opacity: 1; }
+  .shot { display: flex; justify-content: center; align-items: center; gap: 3%; min-height: 0; }
+  .capture { aspect-ratio: var(--ratio); width: min(100%, calc(82cqh * var(--ratio))); position: relative; border-radius: 2cqw; overflow: hidden; }
+  .capture img { display: block; }
+  .pan img { position: absolute; top: 0; width: 100%; height: auto; }
+  .pan.end img { top: 100%; transform: translateY(-100%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene[data-current] .pan.end img { animation: scroll-form 1s ease-in-out; }
+    .scene[data-current] .pan.end .focus-ring { animation-delay: 1s; }
+    @keyframes scroll-form { from { top: 0; transform: none; } }
+  }
+  .shot > img { width: auto; border-radius: 2cqw; }
+  .focus-ring { position: absolute; border: max(1.5px,.35cqw) solid #d6c2ff; border-radius: 1.6cqw; box-shadow: 0 0 0 100cqw #0003; }
+  .scene[data-current] .focus-ring { animation: highlight .55s .35s backwards; }
+  @keyframes highlight { from { opacity: 0; transform: scale(1.08); } }
+  p { align-self: center; font-size: clamp(.72rem, 3.1cqw, 1rem); font-weight: 550; line-height: 1.2; }
+  .demo:has(.transport:not([hidden])) p { padding-right: max(33%, 132px); }
+  .transport:not([hidden]) { position: absolute; bottom: 7.5%; right: 0; transform: translateY(50%); display: flex; align-items: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
+  button { width: clamp(34px,7cqw,40px); aspect-ratio: 1; display: flex; justify-content: center; align-items: center; border-radius: 50%; }
+  button:hover, .play { background: #ffffff1f; }
+  button :global(svg) { width: 16px; height: 16px; }
+  .play :global(svg) { display: none; }
+  .play[aria-label="Play demo"] :global(svg:first-child),
+  .play[aria-label="Pause demo"] :global(svg:nth-child(2)),
+  .play[aria-label="Replay demo"] :global(svg:nth-child(3)) { display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    .scene { transition: none; }
+    .scene[data-current] .focus-ring { animation: none; }
+  }
+</style>

@@ -2,10 +2,12 @@
 import { isRussian } from '../data/locale';
 const ru = isRussian(Astro.url);
 import { Image } from 'astro:assets';
-import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
+import { ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
 import overview from '../assets/features/overview.webp';
 import transactions from '../assets/features/transactions.webp';
 import analytics from '../assets/features/analytics.webp';
+import recap from '../assets/features/recap-cover.webp';
+import spending from '../assets/features/recap-expenses.webp';
 import backups from '../assets/features/backups.webp';
 import { sitePath } from '../data/site';
 
@@ -25,8 +27,14 @@ const features = [
   {
     id: 'analytics', icon: ChartNoAxesColumn, title: ru ? 'Аналитика' : 'Analytics',
     summary: ru ? 'Изучайте свои привычки.' : 'Explore your spending patterns.',
-    description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'Break spending down by category, look for busy days on a calendar heatmap, and revisit your results in a period or year recap.',
+    description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'Break down spending by category and spot your busiest days on the calendar heatmap.',
     image: analytics, alt: ru ? 'Аналитика расходов по категориям и их динамика' : 'Montra analytics showing category spending and changes over time',
+  },
+  {
+    id: 'recap', icon: BookOpen, title: 'Monthly recap',
+    summary: 'See your month in a few cards.',
+    description: 'Review a month of income, spending and savings from one payday to the next. Find your biggest purchase and save your favorite cards.',
+    image: recap, alt: 'Montra period recap from December 15 to January 14',
   },
   {
     id: 'backups', icon: DatabaseBackup, title: ru ? 'Копии и синхронизация' : 'Backups and sync',
@@ -66,15 +74,22 @@ const features = [
           <h3>{title}</h3>
           <figure>
             <div class="feature-preview" data-accent={id}>
-              <Image
-                src={image}
-                alt={alt}
-                width={1120}
-                widths={[400, 640, 800, 1120]}
-                sizes="(max-width: 45rem) calc(100vw - 2.5rem), min(54vw, 590px)"
-                format="webp"
-                quality={84}
-              />
+              {id === 'recap' ? (
+                <>
+                  <Image src={image} alt={alt} width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
+                  <Image src={spending} alt="Spending by category, with food as the largest expense category" width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
+                </>
+              ) : (
+                <Image
+                  src={image}
+                  alt={alt}
+                  width={1120}
+                  widths={[400, 640, 800, 1120]}
+                  sizes="(max-width: 45rem) calc(100vw - 2.5rem), min(54vw, 590px)"
+                  format="webp"
+                  quality={84}
+                />
+              )}
             </div>
             <figcaption>
               {description}
@@ -181,6 +196,7 @@ const features = [
     compact.addEventListener('change', updateLayout);
     reducedMotion.addEventListener('change', updateLayout);
     const resize = new ResizeObserver(positionPill);
+    resize.observe(tablist);
     tabs.forEach((tab) => resize.observe(tab));
 
     new IntersectionObserver(([entry]) => {

@@ -3,7 +3,6 @@ import Site from '../layouts/Site.astro';
 import McpClients from '../components/McpClients.astro';
 import Showcase from '../components/Showcase.astro';
 import { Content, frontmatter } from '../content/integrations.md';
-import { sitePath } from '../data/site';
 
 const { title, description } = frontmatter;
 ---
@@ -27,10 +26,6 @@ const { title, description } = frontmatter;
           media="local-api"
           embedded
         />
-        <details class="guide-screenshot">
-          <summary>View the enabled Integration menu</summary>
-          <img src={sitePath('media/local-api-menu.webp')} alt="Montra’s Integration menu with Local API enabled and Copy API Token available" loading="lazy" />
-        </details>
       </div>
       <Content />
       <McpClients />
@@ -139,9 +134,6 @@ const { title, description } = frontmatter;
   }
 
   .guide-walkthrough { margin-top: 1.15rem; }
-  .guide-screenshot { margin-top: .75rem; }
-  .guide-screenshot summary { width: fit-content; color: var(--color-lilac); }
-  .guide-screenshot img { width: 100%; max-width: 34rem; border-radius: .65rem; margin-top: .65rem; }
 
   .guide-copy :global(strong) {
     color: var(--color-ink);

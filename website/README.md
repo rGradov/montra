@@ -1,6 +1,6 @@
 # Montra website
 
-The home page, changelog and integration guide are prerendered in English and Russian.
+The home page, changelog and integration guide are prerendered in English.
 Node.js 24 and npm are required. Run these commands from the repository root.
 
 | Task | Command |
@@ -32,11 +32,11 @@ For another static host, set `MONTRA_SITE_URL` to the host origin and
 and publish the contents of `website/dist`. Configure the production URL
 before building to generate matching canonical URLs and a sitemap.
 
-## Languages and link previews
+## Link previews and language
 
-Open `/montra/ru/` for Russian. Each language switch keeps the current page.
-The shared layout sets canonical links, alternate languages and a localized
-1200 × 630 JPEG from `public/social/`. Both locales share the app recordings.
+Only English routes are published. Astro ignores the archived Russian pages
+in `src/pages/_ru/`. The shared layout uses `public/social/montra-en.jpg`
+for Open Graph and Twitter previews.
 
 ## Releases
 

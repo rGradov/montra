@@ -17,13 +17,10 @@ const { title, description, page } = Astro.props;
 const home = sitePath(ru ? 'ru/' : '');
 const changelog = home + 'changelog/';
 const integrations = home + 'integrations/';
-const route = page === 'home' ? '' : page + '/';
-const enUrl = new URL(sitePath(route), Astro.site);
-const ruUrl = new URL(sitePath('ru/' + route), Astro.site);
 const historyTitle = ru ? 'История версий' : 'Changelog';
 const guideTitle = ru ? 'Локальный API и MCP' : 'Local API and MCP';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageUrl = new URL(sitePath(ru ? 'social/montra-ru.jpg' : 'social/montra-en.jpg'), Astro.site).href;
+const imageUrl = new URL(sitePath('social/montra-en.jpg'), Astro.site).href;
 const imageAlt = ru ? 'Montra для Mac с обзором счетов и расходов' : 'Montra for Mac showing account balances and spending';
 const breadcrumbs = page !== 'home' && {
   '@context': 'https://schema.org',
@@ -43,9 +40,6 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
     <meta name="theme-color" content="#171615" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="ru" href={ruUrl} />
-    <link rel="alternate" hreflang="x-default" href={enUrl} />
     <meta property="og:locale" content={ru ? 'ru_RU' : 'en_US'} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href={favicon.src} />
@@ -76,7 +70,6 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
           Montra
         </a>
         <div class="header-actions">
-          <a class="language-link" href={ru ? enUrl.pathname : ruUrl.pathname} lang={ru ? 'en' : 'ru'} hreflang={ru ? 'en' : 'ru'} aria-label={ru ? 'EN — English' : 'RU — Русский'}>{ru ? 'EN' : 'RU'}</a>
           <a class="header-github" href={repository} aria-label={ru ? 'Montra на GitHub' : 'Montra on GitHub'}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg>
             <span>GitHub</span>

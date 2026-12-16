@@ -153,18 +153,3 @@ button, summary { cursor: pointer; }
   *, *::before, *::after { transition: none !important; }
   .feature-tab[aria-selected="true"] .feature-progress { transform: scaleY(1) !important; }
 }
-
-@font-face {
-  font-family: "Onest Variable";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0400-045F;
-  src: url("@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2") format("woff2");
-}
-
-.language-link { font-size: .9rem; padding: .45rem .2rem; }
-@media (max-width: 24rem) {
-  .header-github { display: none; }
-  .header-pill { padding-inline: .45rem; gap: .25rem; }
-}

@@ -2,9 +2,9 @@
 import Site from '../layouts/Site.astro';
 import McpClients from '../components/McpClients.astro';
 import Showcase from '../components/Showcase.astro';
-import { Content, frontmatter } from '../content/integrations.md';
 
-const { title, description } = frontmatter;
+const title = 'Local API and MCP';
+const description = 'Connect Montra to an AI assistant so you can ask about your accounts and balances.';
 ---
 <Site title={`${title} — Montra`} description={description} page="integrations">
   <article class="shell guide" aria-labelledby="guide-title">
@@ -15,19 +15,16 @@ const { title, description } = frontmatter;
     <div class="guide-copy">
       <h2 id="enable-the-local-api">Enable the Local API</h2>
       <p>Finish setting up Montra, then choose <strong>Integration → Enable Local API</strong> from the macOS menu bar. You can also turn on Local API under <strong>Settings → Integration</strong>.</p>
-      <p>Keep Montra running on the same Mac as your script or MCP bridge. The API listens at <code>127.0.0.1:8766</code>.</p>
-
-      <p>The <a href="#connect-mcp">MCP bridge</a> and the Terminal example below read the token automatically. Only use <strong>Integration → Copy API Token</strong> if you’re configuring another trusted app manually. Keep the token out of chats and shared files.</p>
+      <p>Keep Montra open on your Mac. The <a href="#connect-mcp">MCP bridge</a> connects your assistant to Montra and reads the API token automatically. You don’t need to copy it or paste it into chat.</p>
       <div class="guide-walkthrough">
         <Showcase
           id="local-api-demo"
-          title="Enable Local API and copy the token"
+          title="Enable the Local API for MCP"
           description="The cursor opens the Integration menu, selects Enable Local API, then shows the optional Copy API Token command. MCP reads the token automatically."
           media="local-api"
           embedded
         />
       </div>
-      <Content />
       <McpClients />
     </div>
   </article>

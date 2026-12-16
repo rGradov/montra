@@ -26,9 +26,9 @@ const features = [
   },
   {
     id: 'analytics', icon: ChartNoAxesColumn, title: ru ? 'Аналитика' : 'Analytics',
-    summary: ru ? 'Изучайте свои привычки.' : 'Explore your spending patterns.',
-    description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'Break down spending by category and spot your busiest days on the calendar heatmap.',
-    image: analytics, alt: ru ? 'Аналитика расходов по категориям и их динамика' : 'Montra analytics showing category spending and changes over time',
+    summary: ru ? 'Изучайте свои привычки.' : 'Compare your spending pace.',
+    description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'See where your money went, compare your daily spending with the previous period and spot high-spending days on the calendar.',
+    image: analytics, alt: ru ? 'Аналитика расходов по категориям и их динамика' : 'Spending by category, a spending pace chart and a calendar showing daily expenses',
   },
   {
     id: 'recap', icon: BookOpen, title: 'Monthly recap',
@@ -79,6 +79,10 @@ const features = [
                   <Image src={image} alt={alt} width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
                   <Image src={spending} alt="Spending by category, with food as the largest expense category" width={600} widths={[240, 400, 600]} sizes="(max-width: 45rem) 40vw, min(24vw, 265px)" format="webp" quality={90} />
                 </>
+              ) : id === 'analytics' ? (
+                <div class="analytics-scroll">
+                  <Image src={image} alt={alt} width={1200} widths={[480, 720, 960, 1200]} sizes="(max-width: 45rem) 92vw, min(54vw, 590px)" format="webp" quality={92} />
+                </div>
               ) : (
                 <Image
                   src={image}

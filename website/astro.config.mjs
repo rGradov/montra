@@ -4,8 +4,8 @@ import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
-  site: process.env.MONTRA_SITE_URL || 'https://rgradov.github.io',
-  base: process.env.MONTRA_SITE_BASE ?? '/montra/',
+  site: process.env.MONTRA_SITE_URL || 'https://getmori.dev',
+  base: process.env.MONTRA_SITE_BASE ?? '/',
   output: 'static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },

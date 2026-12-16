@@ -1,6 +1,9 @@
 ---
 import Site from '../layouts/Site.astro';
+import McpClients from '../components/McpClients.astro';
+import Showcase from '../components/Showcase.astro';
 import { Content, frontmatter } from '../content/integrations.md';
+import { sitePath } from '../data/site';
 
 const { title, description } = frontmatter;
 ---
@@ -11,10 +14,74 @@ const { title, description } = frontmatter;
       <p>{description}</p>
     </header>
     <div class="guide-copy">
+      <h2 id="enable-the-local-api">Enable the Local API</h2>
+      <p>Finish setting up Montra, then choose <strong>Integration → Enable Local API</strong> from the macOS menu bar. You can also turn on Local API under <strong>Settings → Integration</strong>.</p>
+      <p>Keep Montra running on the same Mac as your script or MCP bridge. The API listens at <code>127.0.0.1:8766</code>.</p>
+
+      <p>The <a href="#connect-mcp">MCP bridge</a> and the Terminal example below read the token automatically. Only use <strong>Integration → Copy API Token</strong> if you’re configuring another trusted app manually. Keep the token out of chats and shared files.</p>
+      <div class="guide-walkthrough">
+        <Showcase
+          id="local-api-demo"
+          title="Enable Local API and copy the token"
+          description="The cursor opens the Integration menu, selects Enable Local API, then shows the optional Copy API Token command. MCP reads the token automatically."
+          media="local-api"
+          embedded
+        />
+        <details class="guide-screenshot">
+          <summary>View the enabled Integration menu</summary>
+          <img src={sitePath('media/local-api-menu.webp')} alt="Montra’s Integration menu with Local API enabled and Copy API Token available" loading="lazy" />
+        </details>
+      </div>
       <Content />
+      <McpClients />
     </div>
   </article>
 </Site>
+
+<template id="guide-copy-controls">
+  <div class="snippet-toolbar">
+    <button class="snippet-copy" type="button" aria-label="Copy code">Copy</button>
+    <span class="sr-only" role="status"></span>
+  </div>
+</template>
+
+<script>
+  const template = document.querySelector<HTMLTemplateElement>('#guide-copy-controls');
+
+  for (const pre of document.querySelectorAll<HTMLElement>('.guide-copy pre')) {
+    const code = pre.querySelector('code');
+    if (!template || !code) continue;
+    const controls = template.content.cloneNode(true) as DocumentFragment;
+    const button = controls.querySelector<HTMLButtonElement>('button')!;
+    const status = controls.querySelector<HTMLElement>('[role="status"]')!;
+    const snippet = document.createElement('div');
+    snippet.className = 'guide-snippet';
+    pre.before(snippet);
+    snippet.append(controls, pre);
+    let reset: ReturnType<typeof setTimeout>;
+
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent = 'Copied';
+        status.textContent = 'Code copied.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = 'Selected';
+        status.textContent = 'Code selected. Use your keyboard copy shortcut.';
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.textContent = 'Copy';
+        status.textContent = '';
+      }, 2200);
+    });
+  }
+</script>
 
 <style>
   .guide {
@@ -57,11 +124,24 @@ const { title, description } = frontmatter;
     scroll-margin-top: .75rem;
   }
 
+  .guide-copy :global(h3) {
+    margin-top: 1.35rem;
+    color: var(--color-ink);
+    font-size: 1.05rem;
+    font-weight: 640;
+  }
+
   .guide-copy :global(p),
   .guide-copy :global(pre),
-  .guide-copy :global(blockquote) {
+  .guide-copy :global(blockquote),
+  .guide-copy :global(.guide-snippet) {
     margin-top: .85rem;
   }
+
+  .guide-walkthrough { margin-top: 1.15rem; }
+  .guide-screenshot { margin-top: .75rem; }
+  .guide-screenshot summary { width: fit-content; color: var(--color-lilac); }
+  .guide-screenshot img { width: 100%; max-width: 34rem; border-radius: .65rem; margin-top: .65rem; }
 
   .guide-copy :global(strong) {
     color: var(--color-ink);
@@ -89,6 +169,39 @@ const { title, description } = frontmatter;
     background-color: #201b26 !important;
     font-size: .95rem;
   }
+
+  .guide-copy :global(.guide-snippet) {
+    overflow: hidden;
+    border: 1px solid #50435c;
+    border-radius: .78rem;
+    background: #201b26;
+  }
+
+  .guide-copy :global(.guide-snippet > pre) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .guide-copy :global(.snippet-toolbar) {
+    display: flex;
+    justify-content: flex-end;
+    padding: .4rem .55rem;
+    border-bottom: 1px solid #50435c;
+  }
+
+  .snippet-copy {
+    min-width: 4.65rem;
+    padding: .24rem .55rem;
+    border: 1px solid #756580;
+    border-radius: .36rem;
+    color: var(--color-ink);
+    background: #302738;
+    font-size: .82rem;
+  }
+
+  .snippet-copy:hover { background: #453552; }
+  .guide-copy :global(.guide-snippet pre:focus-visible) { outline-offset: -3px; }
 
   .guide-copy :global(blockquote) {
     border-inline-start: 3px solid #c9b5ff;

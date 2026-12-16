@@ -2,6 +2,32 @@ export const repository = 'https://github.com/rGradov/montra';
 export const brewCommand = 'brew install --cask rGradov/tap/mori';
 export const releaseHistory = [
   {
+    version: '1.2.18', date: '2026-12-15',
+    notes: [
+      { topic: 'Analytics', detail: 'Switching between period, month, and year views is faster.' },
+    ],
+  },
+  {
+    version: '1.2.17', date: '2026-12-15',
+    notes: [
+      { topic: 'Icons', detail: 'Account, category, and transfer icons are larger. Your colors and emoji stay the same.' },
+      { topic: 'Analytics', detail: 'Transitions are smoother and filters with no spending stay hidden.' },
+    ],
+  },
+  {
+    version: '1.2.16', date: '2026-12-15',
+    notes: [
+      { topic: 'iCloud', detail: 'Sync diagnostics include nested CloudKit error codes without record IDs or contents.' },
+    ],
+  },
+  {
+    version: '1.2.15', date: '2026-12-15',
+    notes: [
+      { topic: 'Period history', detail: 'Income totals now include transactions through the end of today.' },
+      { topic: 'iCloud', detail: 'Deferred and duplicate sync requests no longer appear as new errors.' },
+    ],
+  },
+  {
     version: '1.2.14', date: '2026-12-14',
     notes: [
       { topic: 'Transaction sheet', detail: 'The form stays the same height as you switch between Expense, Income, Transfer, and Adjustment. Each tab has an icon.' },

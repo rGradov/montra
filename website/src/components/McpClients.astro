@@ -1,0 +1,168 @@
+---
+import { Code } from 'astro:components';
+import { ArrowDown, ArrowUpRight, CodeXml, MessageCircle, Sparkles, Terminal } from '@lucide/astro';
+import { siClaude, siCursor } from 'simple-icons';
+
+const launcher = { command: '/bin/sh', args: ['-c', 'exec "$HOME/montra/mcp/run.sh"'] };
+const cursorInstall = `cursor://anysphere.cursor-deeplink/mcp/install?name=montra&config=${encodeURIComponent(Buffer.from(JSON.stringify(launcher)).toString('base64'))}`;
+const vscodeInstall = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'montra', type: 'stdio', ...launcher }))}`;
+const claudeConfig = JSON.stringify({ mcpServers: { montra: launcher } }, null, 2);
+const cursorConfig = claudeConfig;
+const vscodeConfig = JSON.stringify({ servers: { montra: { type: 'stdio', ...launcher } } }, null, 2);
+
+const clients = [
+  { name: 'Cursor', path: cursorInstall, detail: 'Open the Cursor installer', brand: siCursor.path },
+  { name: 'VS Code', path: vscodeInstall, detail: 'Open the VS Code installer', icon: CodeXml },
+  { name: 'Codex', path: '#codex-setup', detail: 'CLI or desktop setup', icon: Terminal },
+  { name: 'Claude', path: '#claude-setup', detail: 'Claude Desktop or Claude Code', brand: siClaude.path },
+  { name: 'Grok Build', path: '#grok-setup', detail: 'Terminal or Agents Window', icon: Sparkles },
+  { name: 'ChatGPT Web', path: '#chatgpt-setup', detail: 'Set up Secure MCP Tunnel', icon: MessageCircle },
+];
+---
+<section class="mcp-guide" aria-labelledby="connect-mcp">
+  <h2 id="connect-mcp">Connect with MCP</h2>
+  <p>Install Git and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> on your Mac. Run these commands in Terminal to set up the bridge with Python 3.13. The install buttons expect the checkout at <code>~/montra</code>.</p>
+  <Code lang="bash" code={`git clone https://github.com/rGradov/montra.git "$HOME/montra"
+cd "$HOME/montra"
+uv sync --project mcp --locked --python 3.13`} />
+  <p>If you already have a checkout, run the last command from that checkout and use its absolute launcher path in your client’s configuration.</p>
+
+  <p>Choose a client you trust. MCP tools can read and change financial data. Review write requests before approving them. Leave <strong>Allow Deletion via API</strong> off unless you need it.</p>
+  <nav aria-label="MCP clients" class="mcp-clients">
+    {clients.map(({ name, path, detail, brand, icon: Icon }) => (
+      <a class="mcp-client" href={path}>
+        {brand
+          ? <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d={brand} /></svg>
+          : Icon && <Icon size={21} aria-hidden="true" />}
+        <span><strong>Connect with {name}</strong><span class="mcp-detail">{detail}</span></span>
+        {path.startsWith('#') ? <ArrowDown class="mcp-arrow" size={15} aria-hidden="true" /> : <ArrowUpRight class="mcp-arrow" size={15} aria-hidden="true" />}
+      </a>
+    ))}
+  </nav>
+
+  <p>If the installer doesn’t open, <a href="#cursor-setup">configure Cursor or VS Code manually</a>.</p>
+  <div class="mcp-options">
+    <details id="codex-setup">
+      <summary>Codex CLI and Desktop</summary>
+      <div class="mcp-option">
+        <p>Register the bridge from your Montra checkout.</p>
+        <Code lang="bash" code={`codex mcp add montra -- "$PWD/mcp/run.sh"
+codex mcp list`} />
+        <p>In the desktop app, use <strong>Settings → MCP servers → Add server → STDIO</strong>. Set the command to the absolute path to <code>mcp/run.sh</code>, then save and restart. <a href="https://learn.chatgpt.com/docs/extend/mcp?surface=desktop">Codex MCP setup</a></p>
+      </div>
+    </details>
+
+    <details id="cursor-setup">
+      <summary>Cursor and VS Code manual configuration</summary>
+      <div class="mcp-option">
+        <p>In Cursor, add the <code>montra</code> entry under <code>mcpServers</code> in <code>~/.cursor/mcp.json</code>.</p>
+        <Code lang="json" code={cursorConfig} />
+        <p>In VS Code, run <strong>MCP: Open User Configuration</strong> and add the entry under <code>servers</code>. For a native Copilot session, use <strong>Chat: Open Customizations → MCP Servers → Add Server</strong> and enter the absolute launcher path. <a href="https://code.visualstudio.com/docs/agent-customization/mcp-servers">VS Code MCP setup</a></p>
+        <Code lang="json" code={vscodeConfig} />
+      </div>
+    </details>
+
+    <details id="claude-setup">
+      <summary>Claude Desktop and Claude Code</summary>
+      <div class="mcp-option">
+        <p>In Claude Desktop, open <strong>Settings → Developer → Edit Config</strong>. Add the <code>montra</code> entry under <code>mcpServers</code>, keep your existing entries, then quit and reopen Claude. <a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers">Claude Desktop setup</a></p>
+        <Code lang="json" code={claudeConfig} />
+        <p>For Claude Code, add the bridge from your Montra checkout. <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP setup</a></p>
+        <Code lang="bash" code={`claude mcp add --transport stdio --scope user montra -- "$PWD/mcp/run.sh"
+claude mcp list`} />
+      </div>
+    </details>
+
+    <details id="grok-setup">
+      <summary>Grok Build</summary>
+      <div class="mcp-option">
+        <p>From your Montra checkout, register the local bridge in Grok Build. In Agents Window, you can also <a href={cursorInstall}>open the MCP installer</a> if Grok Build handles Cursor install links on your Mac. <a href="https://docs.grok.com/build/features/mcp-servers">Grok Build MCP setup</a></p>
+        <Code lang="bash" code={`grok mcp add montra -- "$PWD/mcp/run.sh"
+grok mcp list`} />
+      </div>
+    </details>
+
+    <details id="chatgpt-setup">
+      <summary>ChatGPT Web</summary>
+      <div class="mcp-option">
+        <p>If your workspace supports custom MCP plugins, set up a <a href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">Secure MCP Tunnel</a> on the Mac running Montra. Use the absolute path to <code>mcp/run.sh</code> as the tunnel profile’s stdio command and keep the tunnel client running.</p>
+        <p>In ChatGPT’s custom MCP setup, choose <strong>Tunnel</strong> and select your tunnel. <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">Open ChatGPT setup instructions</a></p>
+      </div>
+    </details>
+  </div>
+
+  <p>To check the connection, ask your client to read your accounts.</p>
+  <blockquote><p>Use list_accounts to show my Montra accounts and get_balances for totals by currency. Do not make any changes.</p></blockquote>
+  <p>If the bridge won’t start, check the absolute path to <code>mcp/run.sh</code> and confirm that <code>mcp/.venv/bin/python</code> exists. If it’s missing, run the uv sync command again from your checkout. Restart the client after changing its configuration.</p>
+  <p><a href="https://github.com/rGradov/montra/blob/main/Docs/Local-API.md">Local API command reference</a> · <a href="https://github.com/rGradov/montra/tree/main/mcp">MCP tools and statement imports</a></p>
+</section>
+
+<script>
+  const openSetup = () => {
+    const id = window.location.hash.slice(1);
+    const details = document.getElementById(id);
+    if (details instanceof HTMLDetailsElement && details.closest('.mcp-options')) details.open = true;
+  };
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.mcp-guide a[href^="#"]')) {
+    link.addEventListener('click', () => {
+      const panel = document.getElementById(link.hash.slice(1));
+      if (panel instanceof HTMLDetailsElement) panel.open = true;
+    });
+  }
+  openSetup();
+  window.addEventListener('hashchange', openSetup);
+</script>
+
+<style>
+  .mcp-clients {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+    margin-block: 1.2rem;
+  }
+
+  .mcp-clients .mcp-client {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .62rem;
+    padding: .74rem .82rem;
+    border: 1px solid var(--color-line);
+    border-radius: .65rem;
+    background: var(--color-card);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background .18s, border-color .18s;
+  }
+
+  .mcp-clients .mcp-client:hover {
+    background: #29232e;
+    border-color: #756580;
+  }
+
+  .mcp-client :global(svg) { color: var(--color-lilac); }
+  .mcp-client strong { display: block; font-size: .95rem; }
+  .mcp-detail { display: block; color: var(--color-muted); font-size: .83rem; }
+  .mcp-arrow { margin-inline-start: .2rem; }
+
+  .mcp-options {
+    margin-block: 1.35rem;
+    border-block: 1px solid var(--color-line);
+  }
+
+  details { scroll-margin-top: .75rem; }
+  details + details { border-top: 1px solid var(--color-line); }
+
+  summary {
+    color: var(--color-ink);
+    font-weight: 610;
+    padding-block: .75rem;
+  }
+
+  .mcp-option { padding-bottom: 1.15rem; }
+
+  @media (max-width: 33rem) {
+    .mcp-clients { grid-template-columns: 1fr; }
+  }
+</style>

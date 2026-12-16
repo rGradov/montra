@@ -1,4 +1,6 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { sitePath } from '../data/site';
 interface Props {
   id?: string;
@@ -10,8 +12,8 @@ interface Props {
 
 const {
   id = 'showcase',
-  title = 'See Montra in action',
-  description = 'Montra opens on the account overview. The cursor records an expense, then opens Analytics to explore spending by category and over time.',
+  title = ru ? 'Montra в действии' : 'See Montra in action',
+  description = ru ? 'В обзоре счетов пользователь добавляет расход, затем открывает аналитику и смотрит расходы по категориям и периодам.' : 'Montra opens on the account overview. The cursor records an expense, then opens Analytics to explore spending by category and over time.',
   media = 'showcase',
   embedded = false,
 } = Astro.props;
@@ -28,8 +30,8 @@ const {
     <source src={sitePath(`media/${media}.mp4`)} type="video/mp4" />
   </video>
   <p id={`${id}-description`} class="sr-only">{description}</p>
-  <button type="button" class="showcase-toggle" aria-label="Play animation" aria-controls={`${id}-video`} hidden>
-    {embedded && <span aria-hidden="true">▶ Play</span>}
+  <button type="button" class="showcase-toggle" aria-label={ru ? "Воспроизвести видео" : "Play animation"} aria-controls={`${id}-video`} hidden>
+    {embedded && <span aria-hidden="true">{ru ? '▶ Смотреть' : '▶ Play'}</span>}
   </button>
 </section>
 
@@ -45,7 +47,7 @@ const {
     font-size: .9rem;
     font-weight: 650;
   }
-  .showcase-toggle[aria-label="Pause animation"] span { display: none; }
+  .showcase-toggle[data-playing] span { display: none; }
 </style>
 
 <script>
@@ -69,7 +71,8 @@ const {
 
     function updateLabel() {
       if (!toggle || !video) return;
-      const label = video.paused ? 'Play animation' : 'Pause animation';
+      toggle.toggleAttribute('data-playing', !video.paused);
+      const label = video.paused ? (document.documentElement.lang === 'ru' ? 'Воспроизвести видео' : 'Play animation') : (document.documentElement.lang === 'ru' ? 'Приостановить видео' : 'Pause animation');
       toggle.setAttribute('aria-label', label);
       toggle.title = label;
     }

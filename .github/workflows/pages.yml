@@ -14,17 +14,37 @@ on:
       - 'LICENSE'
       - 'Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png'
       - '.github/workflows/pages.yml'
+  release:
+    types: [released]
   workflow_dispatch:
+    inputs:
+      expected_tag:
+        description: Stable release tag to wait for
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: montra-pages-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  group: montra-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Pages allows deployments from main. A release event itself runs on a tag.
+  rebuild-on-release:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f "expected_tag=$RELEASE_TAG"
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,6 +56,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
+      - run: node scripts/releases.mjs
+        env:
+          EXPECTED_TAG: ${{ inputs.expected_tag }}
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm ci
       - run: npm run check
       - run: npm run build

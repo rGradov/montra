@@ -1,15 +1,22 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { ChevronDown } from '@lucide/astro';
 
-const questions = [
-  { question: 'Which Macs can run Montra?', answer: 'The Mac installer requires macOS 15 or later. Download the DMG and drag Montra into Applications, or install the Homebrew cask.' },
+const questions = ru ? [
+  { question: 'На каких Mac работает Montra?', answer: 'Понадобится macOS 15 или новее. Скачайте и откройте DMG, затем перетащите Montra в папку «Программы» или установите приложение через Homebrew.' },
+  { question: 'Нужно ли создавать аккаунт?', answer: 'Нет, можно хранить данные на Mac. Синхронизация через iCloud доступна по желанию в сборках с поддержкой iCloud.' },
+  { question: 'Как перенести свои операции?', answer: 'В настройках можно импортировать операции из CSV, экспортировать их обратно или создать резервную копию .montra со счетами, категориями, операциями и настройками.' },
+  { question: 'Можно ли подключить другие инструменты?', answer: 'Включите локальный API в настройках Montra на Mac. Через MCP совместимые приложения смогут работать с вашими финансовыми данными.' },
+] : [
+  { question: 'Which Macs can run Montra?', answer: 'The Mac installer requires macOS 15 or later. Download and open the DMG, then drag Montra into Applications, or install the Homebrew cask.' },
   { question: 'Do I need an account to get started?', answer: 'You can start with a local ledger on your Mac. iCloud sync is optional and requires a build with the iCloud entitlement.' },
   { question: 'Can I import my existing transactions?', answer: 'Yes. Import transactions from CSV in Settings. You can export CSV again or create a .montra backup with your accounts, categories, transactions and settings.' },
   { question: 'Can I connect Montra to my own tools?', answer: 'On macOS, enable the Local API in Settings. The MCP bridge gives compatible clients access to supported ledger actions.' },
 ];
 ---
 <section class="shell faq-section" aria-labelledby="faq-heading">
-  <h2 id="faq-heading">Questions</h2>
+  <h2 id="faq-heading">{ru ? 'Частые вопросы' : 'Questions'}</h2>
   <div class="faq-list">
     {questions.map(({ question, answer }) => (
       <details name="montra-questions">

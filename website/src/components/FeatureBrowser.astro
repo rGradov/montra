@@ -1,4 +1,6 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { Image } from 'astro:assets';
 import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, DatabaseBackup, ReceiptText } from '@lucide/astro';
 import overview from '../assets/features/overview.webp';
@@ -9,41 +11,41 @@ import { sitePath } from '../data/site';
 
 const features = [
   {
-    id: 'payday', icon: CalendarDays, title: 'Payday overview',
-    summary: 'See what’s left until your next payday.',
-    description: 'Set your own pay cycle and see your balance, spending and upcoming payments together, even when your accounts use different currencies.',
-    image: overview, alt: 'The Montra overview with a balance breakdown, account list and current pay period',
+    id: 'payday', icon: CalendarDays, title: ru ? 'Обзор периода' : 'Payday overview',
+    summary: ru ? 'Сколько осталось до следующей зарплаты?' : 'See what’s left until your next payday.',
+    description: ru ? 'Настройте период между зарплатами. Остатки, расходы и предстоящие платежи видны вместе, даже если счета в разных валютах.' : 'Set your own pay cycle and see your balance, spending and upcoming payments together, even when your accounts use different currencies.',
+    image: overview, alt: ru ? 'Обзор баланса, счетов и текущего периода в Montra' : 'The Montra overview with a balance breakdown, account list and current pay period',
   },
   {
-    id: 'transactions', icon: ReceiptText, title: 'Transactions',
-    summary: 'Track everyday spending and income.',
-    description: 'Record expenses, income, transfers and balance adjustments. Search your history by account or category, and schedule recurring payments.',
-    image: transactions, alt: 'The Montra transaction history with account and category filters',
+    id: 'transactions', icon: ReceiptText, title: ru ? 'Операции' : 'Transactions',
+    summary: ru ? 'Ведите учёт повседневных расходов и доходов.' : 'Track everyday spending and income.',
+    description: ru ? 'Записывайте расходы, доходы и переводы, корректируйте баланс. Ищите операции по счетам и категориям и планируйте регулярные платежи.' : 'Record expenses, income, transfers and balance adjustments. Search your history by account or category, and schedule recurring payments.',
+    image: transactions, alt: ru ? 'История операций с фильтрами по счетам и категориям' : 'The Montra transaction history with account and category filters',
   },
   {
-    id: 'analytics', icon: ChartNoAxesColumn, title: 'Analytics',
-    summary: 'Explore your spending patterns.',
-    description: 'Break spending down by category, look for busy days on a calendar heatmap, and revisit your results in a period or year recap.',
-    image: analytics, alt: 'Montra analytics showing category spending and changes over time',
+    id: 'analytics', icon: ChartNoAxesColumn, title: ru ? 'Аналитика' : 'Analytics',
+    summary: ru ? 'Изучайте свои привычки.' : 'Explore your spending patterns.',
+    description: ru ? 'Сравнивайте расходы по категориям, находите дни с наибольшими тратами в календаре и смотрите итоги периода или года.' : 'Break spending down by category, look for busy days on a calendar heatmap, and revisit your results in a period or year recap.',
+    image: analytics, alt: ru ? 'Аналитика расходов по категориям и их динамика' : 'Montra analytics showing category spending and changes over time',
   },
   {
-    id: 'backups', icon: DatabaseBackup, title: 'Backups and sync',
-    summary: 'Take your ledger with you.',
-    description: 'Import or export CSV, restore a .montra backup, or enable iCloud sync on a compatible signed build.',
-    image: backups, alt: 'Montra settings with backup and integration options',
+    id: 'backups', icon: DatabaseBackup, title: ru ? 'Копии и синхронизация' : 'Backups and sync',
+    summary: ru ? 'Переносите данные между устройствами.' : 'Take your ledger with you.',
+    description: ru ? 'Импортируйте и экспортируйте CSV, восстанавливайте данные из копии .montra или включите синхронизацию в сборке с поддержкой iCloud.' : 'Import or export CSV, restore a .montra backup, or enable iCloud sync on a compatible signed build.',
+    image: backups, alt: ru ? 'Настройки резервного копирования и интеграций в Montra' : 'Montra settings with backup and integration options',
   },
 ];
 ---
 <section class="shell features" aria-labelledby="features-heading" data-feature-browser>
   <header class="features-heading">
-    <h2 id="features-heading">See where your money goes.</h2>
-    <p>From the first expense to the end of your pay cycle.</p>
+    <h2 id="features-heading">{ru ? 'Куда уходят деньги?' : 'See where your money goes.'}</h2>
+    <p>{ru ? 'От первой покупки до следующей зарплаты.' : 'From the first expense to the end of your pay cycle.'}</p>
   </header>
   <div class="features-layout">
     <div class="feature-controls" hidden>
-      <button class="feature-motion-toggle" type="button">Pause feature rotation</button>
+      <button class="feature-motion-toggle" type="button">{ru ? 'Приостановить показ' : 'Pause feature rotation'}</button>
       <div class="feature-tab-scroll">
-        <div class="feature-tabs" role="tablist" aria-label="Montra features" aria-orientation="vertical">
+        <div class="feature-tabs" role="tablist" aria-label={ru ? 'Возможности Montra' : 'Montra features'} aria-orientation="vertical">
           <span class="feature-pill" aria-hidden="true"></span>
           {features.map(({ id, icon: Icon, title, summary }) => (
             <button type="button" class="feature-tab" role="tab" id={`feature-tab-${id}`} aria-controls={`feature-panel-${id}`} aria-selected="false" tabindex="-1">
@@ -77,7 +79,7 @@ const features = [
             <figcaption>
               {description}
               {id === 'backups' && (
-                <a class="text-link" href={sitePath('integrations/')}>Local API and MCP <ArrowUpRight size={15} aria-hidden="true" /></a>
+                <a class="text-link" href={sitePath(ru ? 'ru/integrations/' : 'integrations/')}>{ru ? 'Локальный API и MCP' : 'Local API and MCP'} <ArrowUpRight size={15} aria-hidden="true" /></a>
               )}
             </figcaption>
           </figure>
@@ -201,7 +203,7 @@ const features = [
     document.addEventListener('visibilitychange', updateTimer);
     pause.addEventListener('click', () => {
       pausedByUser = !pausedByUser;
-      pause.textContent = pausedByUser ? 'Resume feature rotation' : 'Pause feature rotation';
+      pause.textContent = pausedByUser ? (document.documentElement.lang === 'ru' ? 'Продолжить показ' : 'Resume feature rotation') : (document.documentElement.lang === 'ru' ? 'Приостановить показ' : 'Pause feature rotation');
       updateTimer();
     });
   }

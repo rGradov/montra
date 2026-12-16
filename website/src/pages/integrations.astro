@@ -1,26 +1,37 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import Site from '../layouts/Site.astro';
 import McpClients from '../components/McpClients.astro';
 import Showcase from '../components/Showcase.astro';
 
-const title = 'Local API and MCP';
-const description = 'Enable the Local API on your Mac and connect Montra to Codex, Claude, Cursor, or another MCP client to check your account balances.';
+const title = ru ? 'Локальный API и MCP' : 'Local API and MCP';
+const description = ru ? 'Включите локальный API на Mac и подключите Montra к Codex, Claude, Cursor или другому клиенту MCP, чтобы узнавать остатки на счетах.' : 'Enable the Local API on your Mac and connect Montra to Codex, Claude, Cursor, or another MCP client to check your account balances.';
 ---
-<Site title="Local API and MCP setup for Mac — Montra" description={description} page="integrations">
+<Site title={ru ? 'Настройка локального API и MCP на Mac — Montra' : 'Local API and MCP setup for Mac — Montra'} description={description} page="integrations">
   <article class="shell guide" aria-labelledby="guide-title">
     <header class="guide-header">
       <h1 id="guide-title">{title}</h1>
       <p>{description}</p>
     </header>
     <div class="guide-copy">
-      <h2 id="enable-the-local-api">Enable the Local API</h2>
+      <h2 id="enable-the-local-api">{ru ? 'Включите локальный API' : 'Enable the Local API'}</h2>
+      {ru ? (
+        <>
+          <p>Завершите настройку Montra и выберите в строке меню macOS <strong>Интеграция → Включить локальный API</strong>. Ещё один путь — <strong>Настройки → Интеграция</strong>.</p>
+          <p>Оставьте Montra открытой на Mac. <a href="#connect-mcp">Мост MCP</a> подключит помощника к приложению и автоматически прочитает токен API. Копировать его и вставлять в чат не нужно.</p>
+        </>
+      ) : (
+        <>
       <p>Finish setting up Montra, then choose <strong>Integration → Enable Local API</strong> from the macOS menu bar. You can also turn on Local API under <strong>Settings → Integration</strong>.</p>
       <p>Keep Montra open on your Mac. The <a href="#connect-mcp">MCP bridge</a> connects your assistant to Montra and reads the API token automatically. You don’t need to copy it or paste it into chat.</p>
+        </>
+      )}
       <div class="guide-walkthrough">
         <Showcase
           id="local-api-demo"
-          title="Enable the Local API for MCP"
-          description="The cursor opens the Integration menu, selects Enable Local API, then shows the optional Copy API Token command. MCP reads the token automatically."
+          title={ru ? 'Включение локального API для MCP' : 'Enable the Local API for MCP'}
+          description={ru ? 'В меню «Интеграция» включают локальный API. Команда «Скопировать токен API» для MCP не нужна.' : 'The cursor opens the Integration menu, selects Enable Local API, then shows the optional Copy API Token command. MCP reads the token automatically.'}
           media="local-api"
           embedded
         />
@@ -32,7 +43,7 @@ const description = 'Enable the Local API on your Mac and connect Montra to Code
 
 <template id="guide-copy-controls">
   <div class="snippet-toolbar">
-    <button class="snippet-copy" type="button" aria-label="Copy code">Copy</button>
+    <button class="snippet-copy" type="button" aria-label={ru ? 'Скопировать код' : 'Copy code'}>{ru ? 'Копировать' : 'Copy'}</button>
     <span class="sr-only" role="status"></span>
   </div>
 </template>
@@ -55,20 +66,20 @@ const description = 'Enable the Local API on your Mac and connect Montra to Code
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent ?? '');
-        button.textContent = 'Copied';
-        status.textContent = 'Code copied.';
+        button.textContent = (document.documentElement.lang === 'ru' ? 'Готово' : 'Copied');
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Код скопирован.' : 'Code copied.');
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
-        button.textContent = 'Selected';
-        status.textContent = 'Code selected. Use your keyboard copy shortcut.';
+        button.textContent = (document.documentElement.lang === 'ru' ? 'Выделено' : 'Selected');
+        status.textContent = (document.documentElement.lang === 'ru' ? 'Код выделен. Нажмите ⌘C для копирования.' : 'Code selected. Use your keyboard copy shortcut.');
       }
       clearTimeout(reset);
       reset = setTimeout(() => {
-        button.textContent = 'Copy';
+        button.textContent = document.documentElement.lang === 'ru' ? 'Копировать' : 'Copy';
         status.textContent = '';
       }, 2200);
     });

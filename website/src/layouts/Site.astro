@@ -1,9 +1,10 @@
 ---
+import { isRussian } from '../data/locale';
+const ru = isRussian(Astro.url);
 import { Image, getImage } from 'astro:assets';
 import { siApple, siGithub } from 'simple-icons';
 import '../styles/site.css';
 import appIcon from '../../../Montra/Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png';
-import overview from '../assets/features/overview.webp';
 import { downloadUrl, repository, sitePath } from '../data/site';
 
 interface Props {
@@ -13,31 +14,39 @@ interface Props {
 }
 
 const { title, description, page } = Astro.props;
-const home = sitePath();
-const changelog = sitePath('changelog/');
-const integrations = sitePath('integrations/');
+const home = sitePath(ru ? 'ru/' : '');
+const changelog = home + 'changelog/';
+const integrations = home + 'integrations/';
+const route = page === 'home' ? '' : page + '/';
+const enUrl = new URL(sitePath(route), Astro.site);
+const ruUrl = new URL(sitePath('ru/' + route), Astro.site);
+const historyTitle = ru ? 'История версий' : 'Changelog';
+const guideTitle = ru ? 'Локальный API и MCP' : 'Local API and MCP';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const socialImage = await getImage({ src: overview, width: 1200, format: 'jpeg', quality: 83 });
-const imageUrl = new URL(socialImage.src, Astro.site).href;
-const imageAlt = 'Montra’s personal finance dashboard on macOS';
+const imageUrl = new URL(sitePath(ru ? 'social/montra-ru.jpg' : 'social/montra-en.jpg'), Astro.site).href;
+const imageAlt = ru ? 'Montra для Mac с обзором счетов и расходов' : 'Montra for Mac showing account balances and spending';
 const breadcrumbs = page !== 'home' && {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Montra', item: new URL(home, Astro.site).href },
-    { '@type': 'ListItem', position: 2, name: page === 'changelog' ? 'Changelog' : 'Local API and MCP', item: canonical.href },
+    { '@type': 'ListItem', position: 2, name: page === 'changelog' ? historyTitle : guideTitle, item: canonical.href },
   ],
 };
 const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
 ---
 <!doctype html>
-<html lang="en">
+<html lang={ru ? 'ru' : 'en'}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#171615" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <meta property="og:locale" content={ru ? 'ru_RU' : 'en_US'} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href={favicon.src} />
     <link rel="sitemap" href={sitePath('sitemap-index.xml')} />
@@ -49,8 +58,8 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
     <meta property="og:image" content={imageUrl} />
     <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="og:image:width" content={String(socialImage.attributes.width)} />
-    <meta property="og:image:height" content={String(socialImage.attributes.height)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
@@ -59,21 +68,22 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{ru ? 'Перейти к содержанию' : 'Skip to content'}</a>
     <header class="site-header">
-      <nav class="header-pill" aria-label="Main navigation">
-        <a href={home} class="brand" aria-label="Montra home">
-          <Image src={appIcon} width={36} height={36} format="webp" alt="" loading="eager" />
+      <nav class="header-pill" aria-label={ru ? 'Основная навигация' : 'Main navigation'}>
+        <a href={home} class="brand" aria-label={ru ? 'Главная страница Montra' : 'Montra home'}>
+          <Image src={appIcon} width={36} height={36} format="webp" densities={[1, 2]} alt="" loading="eager" />
           Montra
         </a>
         <div class="header-actions">
-          <a class="header-github" href={repository} aria-label="Montra on GitHub">
+          <a class="language-link" href={ru ? enUrl.pathname : ruUrl.pathname} lang={ru ? 'en' : 'ru'} hreflang={ru ? 'en' : 'ru'} aria-label={ru ? 'EN — English' : 'RU — Русский'}>{ru ? 'EN' : 'RU'}</a>
+          <a class="header-github" href={repository} aria-label={ru ? 'Montra на GitHub' : 'Montra on GitHub'}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg>
             <span>GitHub</span>
           </a>
-          <a class="button header-download" href={downloadUrl} aria-label="Download for Mac">
+          <a class="button header-download" href={downloadUrl} aria-label={ru ? 'Скачать для Mac' : 'Download for Mac'}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d={siApple.path} /></svg>
-            <span>Download<span class="header-download-platform"> for Mac</span></span>
+            <span>{ru ? 'Скачать' : 'Download'}<span class="header-download-platform">{ru ? ' для Mac' : ' for Mac'}</span></span>
           </a>
         </div>
       </nav>
@@ -81,17 +91,17 @@ const favicon = await getImage({ src: appIcon, width: 48, format: 'png' });
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <div class="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-5 py-7">
-        <a href={home} class="brand" aria-label="Montra home">
-          <Image src={appIcon} width={30} height={30} format="webp" alt="" />
+        <a href={home} class="brand" aria-label={ru ? 'Главная страница Montra' : 'Montra home'}>
+          <Image src={appIcon} width={30} height={30} format="webp" densities={[1, 2]} alt="" />
           Montra
         </a>
-        <nav class="flex flex-wrap items-center gap-5" aria-label="Footer navigation">
-          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>Changelog</a>
-          <a class="nav-link" href={integrations} aria-current={page === 'integrations' ? 'page' : undefined}>Local API and MCP</a>
+        <nav class="flex flex-wrap items-center gap-5" aria-label={ru ? 'Навигация внизу страницы' : 'Footer navigation'}>
+          <a class="nav-link" href={changelog} aria-current={page === 'changelog' ? 'page' : undefined}>{historyTitle}</a>
+          <a class="nav-link" href={integrations} aria-current={page === 'integrations' ? 'page' : undefined}>{guideTitle}</a>
           <a class="nav-link inline-flex items-center gap-1.5" href={repository}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d={siGithub.path} /></svg> GitHub</a>
-          <a class="nav-link" href={sitePath('license.txt')}>MIT License</a>
+          <a class="nav-link" href={sitePath('license.txt')}>{ru ? 'Лицензия MIT' : 'MIT License'}</a>
         </nav>
-        <p class="credit">Made by <a href="https://github.com/rGradov">rGradov</a></p>
+        <p class="credit">{ru ? 'Автор' : 'Made by'} <a href="https://github.com/rGradov">rGradov</a></p>
       </div>
     </footer>
   </body>

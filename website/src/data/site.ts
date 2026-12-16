@@ -1,6 +1,8 @@
+import releases from './releases.json';
+
 export const repository = 'https://github.com/rGradov/montra';
 export const brewCommand = 'brew install --cask rGradov/tap/mori';
-export const releaseHistory = [
+const curatedHistory = [
   {
     version: '1.2.18', date: '2026-12-15',
     notes: [
@@ -88,8 +90,20 @@ export const releaseHistory = [
     ],
   },
 ];
+// Preserve edited notes and fill the gap between app releases and translations.
+const recent = releases.filter((release, index) =>
+  index === 0 || release.date >= curatedHistory[0].date);
+const recentVersions = new Set(recent.map(release => release.version));
+export const releaseHistory = [
+  ...recent.map(({ version, date }) =>
+    curatedHistory.find(entry => entry.version === version) ?? {
+      version, date,
+      notes: [{ topic: 'Update', detail: 'See the release on GitHub for details.' }],
+    }),
+  ...curatedHistory.filter(entry => !recentVersions.has(entry.version)),
+];
 export const latestRelease = releaseHistory[0];
-export const downloadUrl = `${repository}/releases/download/v${latestRelease.version}/Montra-${latestRelease.version}.dmg`;
+export const downloadUrl = releases[0].downloadUrl;
 
 export function sitePath(path = '') {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;

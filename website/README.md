@@ -11,13 +11,13 @@ Node.js 24 and npm are required. Run these commands from the repository root.
 | Build the static site | `npm run build --prefix website` |
 | Preview the production build | `npm run preview --prefix website` |
 
-Open `/montra/` in the development or production preview. The build writes
+Open `/` in the development or production preview. The build writes
 static files to `website/dist`. Astro and Sharp generate optimized imagery.
 The silent showcase uses VP9 WebM with an H.264 MP4 fallback and a WebP poster.
 
 ## GitHub Pages
 
-The production URL is `https://rgradov.github.io/montra/`. The Pages source
+The production URL is `https://getmori.dev/`. The Pages source
 for `rGradov/montra` is set to GitHub Actions, so website changes to `main`
 deploy automatically. In a fork, select **Settings → Pages → Build and
 deployment → Source → GitHub Actions**. To start a deployment manually from a

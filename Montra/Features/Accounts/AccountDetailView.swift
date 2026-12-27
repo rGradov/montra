@@ -231,16 +231,17 @@ struct AccountDetailView: View {
 
     private var hero: some View {
         let payment = previewPayment
-        let displayedBalance = balance - (payment?.amount ?? 0)
+        let deduction = payment?.amount ?? 0
+        let animatesPreview = !reduceMotion && !settings.hideBalances
 
         return HStack(alignment: .firstTextBaseline, spacing: AppStyle.Spacing.xSmall) {
-            Text(settings.money(displayedBalance, currency: account.currency))
-                .font(AppStyle.Typography.title.weight(.bold).numbers)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(reduceMotion ? .identity : .numericText(value: NSDecimalNumber(decimal: displayedBalance).doubleValue))
-                .animation(reduceMotion || settings.hideBalances ? nil : AppMotion.number, value: payment?.id)
+            AccountBalancePreview(balance: balance, deduction: deduction) { amount in
+                settings.money(amount, currency: account.currency)
+            }
+            .font(AppStyle.Typography.title.weight(.bold).numbers)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
 
             Text(payment == nil
                 ? String(localized: "account.in_this_account")
@@ -248,6 +249,18 @@ struct AccountDetailView: View {
                 .font(AppStyle.Typography.rowTitle.numbers)
                 .foregroundStyle(AppColors.textSecondary)
                 .lineLimit(1)
+
+            if payment != nil {
+                Text(settings.money(-deduction, currency: account.currency, sign: .always))
+                    .font(AppStyle.Typography.metadataEmphasis.numbers)
+                    .monospacedDigit()
+                    .foregroundStyle(AppColors.statusCheckText)
+                    .padding(.horizontal, AppStyle.Spacing.xxSmallPlus)
+                    .padding(.vertical, AppStyle.Spacing.xxxSmall)
+                    .background(AppColors.statusCheckText.opacity(0.12), in: Capsule())
+                    .lineLimit(1)
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+            }
 
             Spacer(minLength: AppStyle.Spacing.small)
 
@@ -261,6 +274,8 @@ struct AccountDetailView: View {
                     .foregroundStyle(net >= 0 ? AppColors.statusSafeText : AppColors.textPrimary)
             }
         }
+        .animation(animatesPreview ? AppMotion.number : nil, value: deduction)
+        .id(settings.hideBalances)
         .accessibilityElement(children: .combine)
     }
 
@@ -658,5 +673,32 @@ struct AccountDetailView: View {
         case .missed: missedPlans.count
         case .upcoming: upcomingPlans.count
         }
+    }
+}
+
+/// Interpolate the deduction while keeping the actual balance and final result in Decimal.
+private struct AccountBalancePreview: View, Animatable {
+    let balance: Decimal
+    let deduction: Decimal
+    let format: (Decimal) -> String
+    var animatedDeduction: Double
+
+    init(balance: Decimal, deduction: Decimal, format: @escaping (Decimal) -> String) {
+        self.balance = balance
+        self.deduction = deduction
+        self.format = format
+        animatedDeduction = NSDecimalNumber(decimal: deduction).doubleValue
+    }
+
+    var animatableData: Double {
+        get { animatedDeduction }
+        set { animatedDeduction = newValue }
+    }
+
+    var body: some View {
+        let target = NSDecimalNumber(decimal: deduction).doubleValue
+        let amount = animatedDeduction == target ? deduction : Decimal(animatedDeduction)
+        Text(format(balance - amount))
+            .accessibilityLabel(format(balance - deduction))
     }
 }

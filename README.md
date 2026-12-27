@@ -103,6 +103,9 @@ checks, and edge cases.
 
 ## Features
 
+- **Scheduled payment preview.** Hover over a scheduled expense in an account
+  to see the remaining balance, then move away to return to the current balance.
+
 - **Balance adjustments.** Enter an account's actual balance in New Transaction.
   Montra previews the difference and records it as an editable operation.
   Negative adjustments count as expenses and positive adjustments count as income.

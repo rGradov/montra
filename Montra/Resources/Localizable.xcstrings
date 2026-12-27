@@ -381,6 +381,22 @@
         }
       }
     },
+    "account.balance_after_payment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after payment"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "после платежа"
+          }
+        }
+      }
+    },
     "account.in_this_account": {
       "extractionState": "manual",
       "localizations": {

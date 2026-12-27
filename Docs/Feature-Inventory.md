@@ -130,6 +130,7 @@ Use a 980×700 window with a 240 pt sidebar and `hiddenTitleBar`.
 | ACC-10 | Sidebar | Sorted accounts, balances and currencies, compact BTC, masked amounts, separate Savings group, and account navigation | ui |
 | ACC-11 | Savings account | Persist and edit the flag. Show savings label in detail and Overview. Preserve balance, income, expenses, and transfers. API returns `is_savings` | unit/ui/API |
 | ACC-12 | Hide from Overview | Persist and edit the flag. Exclude hidden accounts from Overview total, allocation bar, currency chips, and account list. Keep sidebar, detail, transactions, and Analytics behavior. Hidden from Overview: N opens the account. All hidden shows an empty state. Balance and savings flag are unaffected. The account sheet uses a full-width Hide from Overview card with its switch aligned to the savings switch | unit/ui |
+| ACC-13 | Scheduled payment balance preview | Hover a pending expense in the account list to subtract that occurrence from the balance. Move away or switch filters to restore the balance. Verify all list variants, masked balances, and Reduce Motion | manual/ui |
 
 ### 2.4 Transaction list, day groups, search, and filters
 

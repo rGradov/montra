@@ -67,3 +67,6 @@ backup:ReminderService.pendingRequests # The queue is derived from ledger data a
 api:ReminderService.authorization # System permission is granted through macOS.
 api:ReminderService.loginItem # macOS login registration requires local user interaction.
 api:ReminderService.pendingRequests # Notification queue is runtime state, derived on this Mac.
+
+# AccountDetailView.hoveredPaymentID is transient pointer state. The displayed
+# balance is derived from the ledger and is excluded from backups and the API.

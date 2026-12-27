@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct AccountDetailView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var rates: RateStore
@@ -23,6 +24,7 @@ struct AccountDetailView: View {
 
     @State private var filter: OperationFilter = .all
     @State private var planFilter: PlanFilter = .all
+    @State private var hoveredPaymentID: UUID?
     @State private var isScrolling = false
     @State private var selected: Set<UUID> = []
     @State private var deleteRequest: DeleteRequest?
@@ -116,6 +118,14 @@ struct AccountDetailView: View {
         }
     }
 
+    private var previewPayment: PlannedOperation? {
+        guard !settings.hideBalances, let hoveredPaymentID else { return nil }
+        let displayedPlans = planFilter == .all ? filteredPlans : visiblePlans
+        return displayedPlans.first {
+            $0.id == hoveredPaymentID && $0.kind == .expense && $0.currency == account.currency
+        }
+    }
+
     private var net: Decimal {
         allOperations.reduce(Decimal(0)) { $0 + $1.signedAmount }
     }
@@ -149,9 +159,11 @@ struct AccountDetailView: View {
             }
         }
         .onChange(of: filter) { _, _ in
+            hoveredPaymentID = nil
             withAnimation(AppMotion.row) { selected.removeAll() }
         }
         .onChange(of: planFilter) { _, _ in
+            hoveredPaymentID = nil
             withAnimation(AppMotion.row) { selected.removeAll() }
         }
         .onAppear {
@@ -218,17 +230,37 @@ struct AccountDetailView: View {
     }
 
     private var hero: some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppStyle.Spacing.xSmall) {
-            Text(settings.money(balance, currency: account.currency))
-                .font(AppStyle.Typography.title.weight(.bold).numbers)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
+        let payment = previewPayment
+        let deduction = payment?.amount ?? 0
+        let animatesPreview = !reduceMotion && !settings.hideBalances
 
-            Text(String(localized: "account.in_this_account"))
+        return HStack(alignment: .firstTextBaseline, spacing: AppStyle.Spacing.xSmall) {
+            AccountBalancePreview(balance: balance, deduction: deduction) { amount in
+                settings.money(amount, currency: account.currency)
+            }
+            .font(AppStyle.Typography.title.weight(.bold).numbers)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+
+            Text(payment == nil
+                ? String(localized: "account.in_this_account")
+                : String(localized: "account.balance_after_payment"))
                 .font(AppStyle.Typography.rowTitle.numbers)
                 .foregroundStyle(AppColors.textSecondary)
+                .lineLimit(1)
+
+            if payment != nil {
+                Text(settings.money(-deduction, currency: account.currency, sign: .always))
+                    .font(AppStyle.Typography.metadataEmphasis.numbers)
+                    .monospacedDigit()
+                    .foregroundStyle(AppColors.statusCheckText)
+                    .padding(.horizontal, AppStyle.Spacing.xxSmallPlus)
+                    .padding(.vertical, AppStyle.Spacing.xxxSmall)
+                    .background(AppColors.statusCheckText.opacity(0.12), in: Capsule())
+                    .lineLimit(1)
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+            }
 
             Spacer(minLength: AppStyle.Spacing.small)
 
@@ -242,6 +274,8 @@ struct AccountDetailView: View {
                     .foregroundStyle(net >= 0 ? AppColors.statusSafeText : AppColors.textPrimary)
             }
         }
+        .animation(animatesPreview ? AppMotion.number : nil, value: deduction)
+        .id(settings.hideBalances)
         .accessibilityElement(children: .combine)
     }
 
@@ -528,13 +562,9 @@ struct AccountDetailView: View {
                                         .padding(.bottom, AppStyle.Spacing.xSmall)
                                         .transition(.rowReveal)
                                 case .plan(let plan):
-                                    PlannedOperationRow(
-                                        plan: plan,
-                                        masked: settings.hideBalances,
-                                        onOpen: { onOpenPlan(plan) }
-                                    )
-                                    .padding(.bottom, AppStyle.Spacing.xSmall)
-                                    .transition(.rowReveal)
+                                    planRow(plan, alignsWithSelection: false, showsAccount: true)
+                                        .padding(.bottom, AppStyle.Spacing.xSmall)
+                                        .transition(.rowReveal)
                                 }
                             }
                         } header: {
@@ -575,16 +605,33 @@ struct AccountDetailView: View {
         )
     }
 
-    /// The account page names the account in its header, so its plan cards do
-    /// not repeat it in the metadata line.
-    private func planRow(_ plan: PlannedOperation, alignsWithSelection: Bool) -> some View {
+    private func planRow(
+        _ plan: PlannedOperation,
+        alignsWithSelection: Bool,
+        showsAccount: Bool = false
+    ) -> some View {
         PlannedOperationRow(
             plan: plan,
             masked: settings.hideBalances,
-            showsAccount: false,
+            showsAccount: showsAccount,
             alignsWithSelection: alignsWithSelection,
-            onOpen: { onOpenPlan(plan) }
+            onOpen: {
+                hoveredPaymentID = nil
+                onOpenPlan(plan)
+            },
+            onHoverChange: { hovering in
+                if hovering {
+                    hoveredPaymentID = plan.id
+                } else if hoveredPaymentID == plan.id {
+                    hoveredPaymentID = nil
+                }
+            }
         )
+        .onDisappear {
+            if hoveredPaymentID == plan.id {
+                hoveredPaymentID = nil
+            }
+        }
     }
 
     private func matches(_ operation: Operation) -> Bool {
@@ -626,5 +673,32 @@ struct AccountDetailView: View {
         case .missed: missedPlans.count
         case .upcoming: upcomingPlans.count
         }
+    }
+}
+
+/// Interpolate the deduction while keeping the actual balance and final result in Decimal.
+private struct AccountBalancePreview: View, Animatable {
+    let balance: Decimal
+    let deduction: Decimal
+    let format: (Decimal) -> String
+    var animatedDeduction: Double
+
+    init(balance: Decimal, deduction: Decimal, format: @escaping (Decimal) -> String) {
+        self.balance = balance
+        self.deduction = deduction
+        self.format = format
+        animatedDeduction = NSDecimalNumber(decimal: deduction).doubleValue
+    }
+
+    var animatableData: Double {
+        get { animatedDeduction }
+        set { animatedDeduction = newValue }
+    }
+
+    var body: some View {
+        let target = NSDecimalNumber(decimal: deduction).doubleValue
+        let amount = animatedDeduction == target ? deduction : Decimal(animatedDeduction)
+        Text(format(balance - amount))
+            .accessibilityLabel(format(balance - deduction))
     }
 }

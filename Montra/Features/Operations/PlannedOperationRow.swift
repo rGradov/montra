@@ -14,6 +14,7 @@ struct PlannedOperationRow: View {
     /// that slot and keeps its icon and title in the same column as the facts.
     var alignsWithSelection = false
     let onOpen: () -> Void
+    var onHoverChange: ((Bool) -> Void)? = nil
 
     @State private var management: PlanManagement?
     @State private var isHovering = false
@@ -112,17 +113,21 @@ struct PlannedOperationRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.12), value: isHovering)
         .pointingHandOnHover()
         .accessibilityLabel(accessibilityText)
         .platformHelp(String(localized: "schedule.open_scheduled_payment"))
         .overlay(alignment: .trailing) {
             Menu {
-                Button { management = .edit } label: {
+                Button {
+                    onHoverChange?(false)
+                    management = .edit
+                } label: {
                     Label(String(localized: "common.edit"), systemImage: "pencil")
                 }
-                Button(role: .destructive) { management = .delete } label: {
+                Button(role: .destructive) {
+                    onHoverChange?(false)
+                    management = .delete
+                } label: {
                     Label(String(localized: "common.delete"), systemImage: "trash")
                 }
             } label: {
@@ -135,6 +140,11 @@ struct PlannedOperationRow: View {
             .padding(.trailing, AppStyle.Spacing.small)
             .accessibilityLabel(String(localized: "plan.edit.actions"))
         }
+        .onHover { hovering in
+            isHovering = hovering
+            onHoverChange?(hovering)
+        }
+        .animation(.easeOut(duration: 0.12), value: isHovering)
         .sheet(item: $management) { action in
             PlanManagementSheet(plan: plan, action: action)
         }

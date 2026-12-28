@@ -140,6 +140,23 @@ struct AnalyticsView: View {
     }
 
     #if os(macOS)
+    // A regular purchase guarantees a largest-purchase scene. For years
+    // with only transfers or adjustments, retain the full eligibility check.
+    private func storyYear(for snapshot: AnalyticsSnapshot) -> Int? {
+        guard scope == .year, let selectedYear,
+              YearRecap.showsPlaque(scope: scope, selectedYear: selectedYear, now: now) else { return nil }
+        for slice in snapshot.categories {
+            if slice.operations.contains(where: { op in
+                op.transferID == nil && op.kind != .adjustment &&
+                !YearRecap.isSetAsideInvestment(op.category) &&
+                rates.rates.convert(op.amount, from: op.currency, to: displayCurrency) != nil
+            }) {
+                return calendar.component(.year, from: selectedYear)
+            }
+        }
+        return yearStory?.year
+    }
+
     /// December of the open year only. A year with nothing to tell stays quiet.
     private var yearStory: YearRecap? {
         guard let selectedYear else { return nil }
@@ -172,7 +189,7 @@ struct AnalyticsView: View {
         return Int(raw)
     }
 
-    private var subtitle: String {
+    private func subtitle(for snapshot: AnalyticsSnapshot?) -> String {
         guard let snapshot else { return String(localized: "analytics.no_data") }
         var parts = [
             snapshot.range.spanTitle,
@@ -218,12 +235,13 @@ struct AnalyticsView: View {
         }
     }
 
-    private var headerKey: String {
+    private func headerKey(_ subtitle: String) -> String {
         "\(scope.rawValue)|\(range?.title ?? "")|\(subtitle)|\(canGoBack)|\(canGoForward)"
     }
 
     var body: some View {
         let snapshot = self.snapshot
+        let subtitle = subtitle(for: snapshot)
         ZStack(alignment: .topLeading) {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -238,12 +256,14 @@ struct AnalyticsView: View {
 
                         if let snapshot, snapshot.hasExpenses {
                             #if os(macOS)
-                            if let yearStory {
-                                YearStoryPlaque(year: yearStory.year) {
+                            if let year = storyYear(for: snapshot) {
+                                YearStoryPlaque(year: year) {
                                     showingYearStory = true
                                 }
                                 .sheet(isPresented: $showingYearStory) {
-                                    YearStoryViewer(recap: yearStory, masked: masked)
+                                    if let yearStory {
+                                        YearStoryViewer(recap: yearStory, masked: masked)
+                                    }
                                 }
                             }
                             #endif
@@ -324,7 +344,7 @@ struct AnalyticsView: View {
             }
             #if os(macOS)
             .overlayPreferenceValue(AnalyticsHeatAnchorKey.self) { anchors in
-                popupOverlay(anchors)
+                if popupDay != nil { popupOverlay(anchors, snapshot: snapshot) }
             }
             #endif
         }
@@ -349,9 +369,9 @@ struct AnalyticsView: View {
                monthStarts.contains(where: { calendar.isDate($0, equalTo: requested, toGranularity: .month) }) {
                 selectedMonthStart = requested
             }
-            syncHeader()
+            syncHeader(subtitle: subtitle)
         }
-        .onChange(of: headerKey) { _, _ in syncHeader() }
+        .onChange(of: headerKey(subtitle)) { _, _ in syncHeader(subtitle: subtitle) }
         .onChange(of: snapshot?.range) { _, _ in closePopup() }
         .onKeyPress(.escape) {
             guard popupDay != nil else { return .ignored }
@@ -408,7 +428,7 @@ struct AnalyticsView: View {
 
     /// The snapshot is rebuilt on every body pass, so resolve the popup by id and
     /// fall back to the stored day only when the day disappeared.
-    private var popupDayResolved: AnalyticsDay? {
+    private func popupDayResolved(_ snapshot: AnalyticsSnapshot?) -> AnalyticsDay? {
         guard let popupDay else { return nil }
         return snapshot?.days.first(where: { $0.id == popupDay.id }) ?? popupDay
     }
@@ -423,9 +443,9 @@ struct AnalyticsView: View {
     }
 
     @ViewBuilder
-    private func popupOverlay(_ anchors: [Int: Anchor<CGRect>]) -> some View {
+    private func popupOverlay(_ anchors: [Int: Anchor<CGRect>], snapshot: AnalyticsSnapshot?) -> some View {
         GeometryReader { geometry in
-            if let day = popupDayResolved,
+            if let day = popupDayResolved(snapshot),
                let anchor = anchors[day.id],
                !day.groups.isEmpty {
                 let cell = geometry[anchor]
@@ -677,7 +697,7 @@ struct AnalyticsView: View {
         return calendar.date(from: components)
     }
 
-    private func syncHeader() {
+    private func syncHeader(subtitle: String) {
         headerHost.config = DetailHeaderConfig(
             title: String(localized: "navigation.analytics"),
             subtitle: subtitle,
@@ -1919,7 +1939,7 @@ private struct AnalyticsHeatCard: View {
         }
         .opacity(day.isFuture ? 0.5 : 1)
         .contentShape(Rectangle())
-        .anchorPreference(key: AnalyticsHeatAnchorKey.self, value: .bounds) { [day.id: $0] }
+        .anchorPreference(key: AnalyticsHeatAnchorKey.self, value: .bounds) { popupDay?.id == day.id ? [day.id: $0] : [:] }
         .onTapGesture {
             handleSelection(of: day)
         }

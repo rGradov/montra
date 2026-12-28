@@ -4,6 +4,12 @@ export const repository = 'https://github.com/rGradov/montra';
 export const brewCommand = 'brew install --cask rGradov/tap/mori';
 const curatedHistory = [
   {
+    version: '1.2.19', date: '2026-12-28',
+    notes: [
+      { topic: 'Scheduled payment preview', detail: 'Hover over a pending or scheduled expense in the same currency as the account to preview the balance after that payment. Montra animates the balance down and shows the deduction as a negative amount. Move the pointer away or change the filter to restore the current balance. No preview is shown when balances are masked, and Reduce Motion disables the count-down animation.' },
+    ],
+  },
+  {
     version: '1.2.18', date: '2026-12-15',
     notes: [
       { topic: 'Analytics', detail: 'Switching between period, month, and year views is faster.' },
